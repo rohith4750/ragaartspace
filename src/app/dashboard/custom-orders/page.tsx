@@ -19,7 +19,7 @@ export default function AdminCustomOrdersPage() {
   const { data: customOrders = [], isLoading, error } = useCustomOrders();
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <div>
         <h1 className="font-serif text-3xl text-brand-dark mb-2">Custom Orders</h1>
         <p className="text-sm text-brand-dark/60">

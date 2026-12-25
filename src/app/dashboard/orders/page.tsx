@@ -27,7 +27,7 @@ export default function AdminOrdersPage() {
   const shown = orders.filter((order) => matchesFilter(order, filter));
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <div className="space-y-4">
         <div>
           <h1 className="font-serif text-3xl text-brand-dark mb-2">Order Management</h1>

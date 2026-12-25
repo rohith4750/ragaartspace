@@ -12,6 +12,9 @@ export const CATEGORY_TEXT: Record<Category, string> = {
   Paintings: 'Paintings and mandalas for your home.',
 };
 
+/** The address of the shop with only one category. */
+export const categoryUrl = (name: string) => `/shop?category=${encodeURIComponent(name)}`;
+
 /** How many photos and choices one product can have. */
 export const MAX_PRODUCT_PHOTOS = 8;
 export const MAX_CHOICES = 6;
@@ -23,6 +26,16 @@ export const isOffered = ({ choices }: { choices: string[] }, choice: string | n
 /** What customers can ask for on the custom order page. */
 export const CUSTOM_ORDER_KINDS: readonly string[] = [...CATEGORIES, 'Something else'];
 export const MAX_CUSTOM_ORDER_PHOTOS = 3;
+
+/** What happens after someone asks for a custom order. */
+export const CUSTOM_ORDER_STEPS = [
+  'Tell us your idea. Photos help.',
+  'We reply with a price and a date.',
+  'You say yes, and we start painting.',
+];
+
+/** The buttons above the videos. */
+export const VIDEO_TOPICS = ['Little Ganesha', 'Orders', 'Gods', 'Drawings'] as const;
 
 /** How long an unpaid order keeps its artworks on hold. */
 export const PAYMENT_WINDOW_MINUTES = 30;

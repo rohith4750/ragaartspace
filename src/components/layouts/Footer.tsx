@@ -1,83 +1,89 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
-import { INSTAGRAM_URL } from '@/lib/contact';
+import Gadapa from '@/components/ui/Gadapa';
+import { INSTAGRAM_URL, YOUTUBE_URL } from '@/lib/contact';
+import { CATEGORIES, categoryUrl } from '@/lib/shop';
+import logo from './logo.svg';
 
 export default function Footer({ whatsappUrl }: { whatsappUrl: string | null }) {
   const { data: session } = useSession();
   const pathname = usePathname();
 
-  const isControlCenter = pathname?.startsWith('/dashboard') || pathname?.startsWith('/admin');
-
-  if (isControlCenter) {
-    return null;
-  }
+  if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/admin')) return null;
 
   return (
-    <footer className="w-full bg-brand-light border-t border-[#EAE3DB] py-12 pb-24 md:pb-12 px-6 mt-auto">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="text-center md:text-left">
-          <div className="flex items-center space-x-2.5 mb-4">
-            <img
-              src="/images/logo.jpg"
-              alt="RAAGA Artspace"
-              className="w-8 h-8 rounded-full object-cover border border-[#EAE3DB]"
-            />
-            <h3 className="font-serif text-xl tracking-wider text-brand-dark">RAAGA Artspace</h3>
+    <footer className="mt-auto text-rice [--focus:var(--turmeric)]">
+      <Gadapa />
+      <div className="bg-floor pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">
+        <div className="wrap grid grid-cols-2 gap-x-6 gap-y-4 py-5 md:grid-cols-[1.7fr_1fr_1fr_1fr] md:py-7 lg:py-9">
+          <div className="flex items-center gap-4 max-md:col-span-2 md:flex-col md:items-start lg:flex-row lg:items-center lg:gap-6">
+            <Image src={logo} alt="Raaga Artspace" className="h-20 w-auto shrink-0 md:h-24 lg:h-36" />
+            <p className="max-w-[17rem] text-[0.9375rem] leading-relaxed">
+              Hand-painted trays, Little Ganeshas, frames and paintings, made with old school Telugu charm.
+            </p>
           </div>
-          <p className="text-sm text-brand-dark/70 max-w-xs leading-relaxed">
-            A digital sanctuary showcasing mindful, spiritual, and calming artwork. Designed to bring peaceful energy and soulful aesthetics into your home.
-          </p>
+          {/* A phone has these in its menu. */}
+          <Links
+            title="Shop"
+            className="max-md:hidden"
+            links={[
+              ...CATEGORIES.map((name) => ({ label: name, href: categoryUrl(name) })),
+              { label: 'Custom orders', href: '/custom-orders' },
+            ]}
+          />
+          <Links
+            title="Help"
+            links={[
+              { label: 'Track an order', href: '/orders/track' },
+              ...(session ? [{ label: 'My orders', href: '/orders' }] : []),
+              { label: 'Our story', href: '/about' },
+            ]}
+          />
+          <Links
+            title="Follow us"
+            links={[
+              { label: 'Instagram', href: INSTAGRAM_URL },
+              { label: 'YouTube', href: YOUTUBE_URL },
+              ...(whatsappUrl ? [{ label: 'WhatsApp', href: whatsappUrl }] : []),
+            ]}
+          />
         </div>
-        <div>
-          <h4 className="font-semibold text-xs tracking-widest text-brand-dark/80 uppercase mb-4">Explore</h4>
-          <ul className="space-y-2 text-sm text-brand-dark/70">
-            <li>
-              <Link href="/" className="hover:text-brand-accent transition-colors">Art Gallery</Link>
-            </li>
-            <li>
-              <Link href="/custom-orders" className="hover:text-brand-accent transition-colors">Custom Orders</Link>
-            </li>
-            <li>
-              <Link href="/blog" className="hover:text-brand-accent transition-colors">Video Meditations (Blog)</Link>
-            </li>
-            <li>
-              <Link href="/about" className="hover:text-brand-accent transition-colors">About Raaga Artspace</Link>
-            </li>
-            <li>
-              <Link href="/wishlist" className="hover:text-brand-accent transition-colors">My Wishlist</Link>
-            </li>
-            {session && (
-              <li>
-                <Link href="/orders" className="hover:text-brand-accent transition-colors">My Orders</Link>
-              </li>
-            )}
-            <li>
-              <Link href="/orders/track" className="hover:text-brand-accent transition-colors">Track an Order</Link>
-            </li>
-            <li>
-              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">Instagram</a>
-            </li>
-            {whatsappUrl && (
-              <li>
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">WhatsApp</a>
-              </li>
-            )}
-          </ul>
-        </div>
-        <div>
-          <h4 className="font-semibold text-xs tracking-widest text-brand-dark/80 uppercase mb-4">Mindful Statement</h4>
-          <p className="text-xs text-brand-dark/65 italic leading-relaxed">
-            "Art is not what you see, but what you make others feel. Let every canvas be a visual meditation for your home."
-          </p>
-          <div className="mt-4 text-xs text-brand-dark/50">
-            © {new Date().getFullYear()} Raaga Artspace. All rights reserved.
-          </div>
-        </div>
+        <p className="wrap border-t border-rice/20 py-3 text-sm md:py-4">
+          © {new Date().getFullYear()} Raaga Artspace
+        </p>
       </div>
     </footer>
+  );
+}
+
+interface LinksProps {
+  title: string;
+  links: { label: string; href: string }[];
+  className?: string;
+}
+
+function Links({ title, links, className }: LinksProps) {
+  return (
+    <div className={className}>
+      <h2 className="title-small text-turmeric">{title}</h2>
+      <ul className="md:mt-1">
+        {links.map(({ label, href }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              {...(href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
+              className="inline-block py-2.5 underline-offset-4 hover:underline pointer-fine:py-1.5"
+            >
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

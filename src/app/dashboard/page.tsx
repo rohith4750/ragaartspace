@@ -11,7 +11,6 @@ import {
   ArrowUpRight, 
   ShoppingBag, 
   ShieldAlert, 
-  Sparkles, 
   Truck, 
   TrendingUp, 
   Compass,
@@ -74,7 +73,7 @@ export default function DashboardOverviewPage() {
   const repeatCustomersCount = Object.values(emailCounts).filter((count) => count > 1).length;
   const repeatCustomerRate = totalUniqueCustomers > 0 ? (repeatCustomersCount / totalUniqueCustomers) * 100 : 0;
 
-  // 4. Best Performing Category & Spiritual Resonance
+  // 4. Best category
   const categorySales = paidOrders
     .flatMap((o) => o.items)
     .reduce((acc: { [key: string]: number }, item) => {
@@ -98,14 +97,14 @@ export default function DashboardOverviewPage() {
     if (art.stock <= 2 && art.stock > 0) {
       alerts.push({
         type: 'warning',
-        title: `Low Stock: ${art.title}`,
-        desc: `Only ${art.stock} prints remaining in inventory.`
+        title: `Low stock: ${art.title}`,
+        desc: `Only ${art.stock} left.`
       });
     } else if (art.stock === 0) {
       alerts.push({
         type: 'danger',
-        title: `Sold Out: ${art.title}`,
-        desc: `Customers cannot place new bookings for this artwork.`
+        title: `Sold out: ${art.title}`,
+        desc: `Customers cannot buy it now.`
       });
     }
   });
@@ -115,8 +114,8 @@ export default function DashboardOverviewPage() {
     if (o.amount >= 15000) {
       alerts.push({
         type: 'info',
-        title: `High-Value Order Received`,
-        desc: `${o.customerName} purchased ${itemTitles(o)} for ₹${o.amount.toLocaleString('en-IN')}.`
+        title: 'Big order',
+        desc: `${o.customerName} bought ${itemTitles(o)} for ₹${o.amount.toLocaleString('en-IN')}.`
       });
     }
   });
@@ -128,8 +127,8 @@ export default function DashboardOverviewPage() {
     if ((o.orderStatus === 'Pending' || o.orderStatus === 'Processing') && new Date(o.createdAt) < fiveDaysAgo) {
       alerts.push({
         type: 'danger',
-        title: `Delayed Fulfillment Alert`,
-        desc: `Order #${orderNumber(o.id)} has been pending for over 5 days.`
+        title: 'Late order',
+        desc: `Order #${orderNumber(o.id)} has been waiting for more than 5 days.`
       });
     }
   });
@@ -146,65 +145,56 @@ export default function DashboardOverviewPage() {
   const recentOrders = orders.slice(0, 5);
 
   return (
-    <div className="space-y-10 relative">
-      {/* Decorative Aura Background Blobs for Luxury/Spiritual Feel */}
-      <div className="absolute top-0 right-1/4 w-80 h-80 bg-brand-accent/5 rounded-full filter blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-10 left-10 w-96 h-96 bg-[#DB7093]/3 rounded-full filter blur-3xl pointer-events-none -z-10" />
-
-      {/* Header and Vision */}
+    <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center space-x-1.5 bg-[#D4AF37]/10 border border-[#D4AF37]/20 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider text-[#B8860B] mb-2 uppercase">
-            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] animate-pulse" />
-            <span>Raaga Control System v2.0</span>
-          </div>
           <h1 className="font-serif text-3xl md:text-4xl text-brand-dark tracking-wide">
-            Operational Command Center
+            Your shop today
           </h1>
           <p className="text-sm text-brand-dark/60 max-w-xl leading-relaxed mt-1">
-            Real-time logistics control, revenue intelligence, and spiritual inventory forecasting.
+            Sales, orders and stock in one place.
           </p>
         </div>
         <div className="text-xs text-brand-dark/50 bg-brand-card px-4 py-2 border border-[#EAE3DB] rounded-2xl self-start font-mono">
-          Last sync: {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : '…'}
+          Updated: {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : '…'}
         </div>
       </div>
 
-      {/* Core Command Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+      {/* Numbers */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-5">
         {[
           {
-            title: 'Revenue Flow',
+            title: 'Sales',
             value: stats ? `₹${stats.totalRevenue.toLocaleString('en-IN')}` : '₹0',
             subtitle: `Today: ₹${todaysRevenue.toLocaleString('en-IN')}`,
             icon: DollarSign,
             color: 'text-emerald-600 bg-emerald-50 border-emerald-100',
           },
           {
-            title: 'Meditation Orders',
+            title: 'Orders',
             value: stats ? stats.totalOrders : 0,
-            subtitle: `${stats ? stats.pendingOrders : 0} awaiting prep`,
+            subtitle: `${stats ? stats.pendingOrders : 0} to prepare`,
             icon: FileText,
             color: 'text-blue-600 bg-blue-50 border-blue-100',
           },
           {
             title: 'Products',
             value: stats ? stats.totalArtworks : 0,
-            subtitle: `${artworks.filter(a => a.stock === 0).length} items sold out`,
+            subtitle: `${artworks.filter(a => a.stock === 0).length} sold out`,
             icon: Palette,
             color: 'text-brand-accent bg-brand-accent/10 border-brand-accent/20',
           },
           {
-            title: 'Active Pipeline',
+            title: 'On the way',
             value: orders.filter(o => o.orderStatus === 'Shipped').length,
-            subtitle: 'En route with couriers',
+            subtitle: 'With the courier',
             icon: Truck,
             color: 'text-purple-600 bg-purple-50 border-purple-100',
           },
           {
-            title: 'Unique Patrons',
+            title: 'Customers',
             value: stats ? stats.totalCustomers : 0,
-            subtitle: `Rate: ${repeatCustomerRate.toFixed(1)}% returning`,
+            subtitle: `${repeatCustomerRate.toFixed(1)}% came back`,
             icon: Users,
             color: 'text-rose-600 bg-rose-50 border-rose-100',
           },
@@ -213,7 +203,7 @@ export default function DashboardOverviewPage() {
           return (
             <div
               key={i}
-              className="bg-brand-card p-5 rounded-3xl border border-[#EAE3DB] flex flex-col justify-between shadow-2xs hover:shadow-xs transition-all duration-300"
+              className="bg-brand-card p-4 lg:p-5 rounded-3xl border border-[#EAE3DB] flex flex-col justify-between shadow-2xs hover:shadow-xs transition-all duration-300 last:max-lg:col-span-2"
             >
               <div className="flex items-center justify-between mb-4">
                 <span className="text-[10px] uppercase tracking-widest text-brand-dark/50 font-bold">
@@ -236,7 +226,7 @@ export default function DashboardOverviewPage() {
         })}
       </div>
 
-      {/* Split view: Intelligence & Actions */}
+      {/* Orders and things to check */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Left Column: Recent Activity & Logs */}
@@ -244,12 +234,12 @@ export default function DashboardOverviewPage() {
           {/* Recent Orders */}
           <div className="bg-brand-card p-6 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-6">
             <div className="flex items-center justify-between border-b border-[#F8F4EF] pb-4">
-              <h2 className="font-serif text-lg text-brand-dark">Active Fulfillment Pipeline</h2>
+              <h2 className="font-serif text-lg text-brand-dark">Latest orders</h2>
               <Link
                 href="/dashboard/orders"
                 className="text-xs text-brand-accent font-semibold flex items-center space-x-1 hover:underline"
               >
-                <span>Logistics Tower</span>
+                <span>All orders</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -272,7 +262,7 @@ export default function DashboardOverviewPage() {
                       <th className="pb-3 font-semibold">Order</th>
                       <th className="pb-3 font-semibold">Customer</th>
                       <th className="pb-3 font-semibold">Items</th>
-                      <th className="pb-3 font-semibold">Pipeline Status</th>
+                      <th className="pb-3 font-semibold">Status</th>
                       <th className="pb-3 font-semibold text-right">Amount</th>
                     </tr>
                   </thead>
@@ -313,19 +303,19 @@ export default function DashboardOverviewPage() {
             <div className="bg-brand-card p-5 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-4">
               <h3 className="font-serif font-semibold text-sm text-brand-dark flex items-center gap-1.5 border-b border-[#F8F4EF] pb-3">
                 <TrendingUp className="w-4 h-4 text-brand-accent" />
-                Revenue Intelligence
+                Sales
               </h3>
               <div className="space-y-3.5 text-xs text-brand-dark/85 font-sans">
                 <div className="flex justify-between items-center">
-                  <span className="text-brand-dark/65">AOV (Average Order Value)</span>
+                  <span className="text-brand-dark/65">Average order</span>
                   <span className="font-semibold text-brand-dark">₹{averageOrderValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-brand-dark/65">Leading Theme / Category</span>
+                  <span className="text-brand-dark/65">Best category</span>
                   <span className="font-semibold text-brand-accent uppercase tracking-wider text-[10px] bg-brand-accent/15 px-2 py-0.5 rounded-full">{bestCategory}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-brand-dark/65">Repeat Buyer Rate</span>
+                  <span className="text-brand-dark/65">Customers who came back</span>
                   <span className="font-semibold text-brand-dark">{repeatCustomerRate.toFixed(1)}%</span>
                 </div>
               </div>
@@ -335,11 +325,11 @@ export default function DashboardOverviewPage() {
             <div className="bg-brand-card p-5 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-4">
               <h3 className="font-serif font-semibold text-sm text-brand-dark flex items-center gap-1.5 border-b border-[#F8F4EF] pb-3">
                 <Compass className="w-4 h-4 text-brand-accent animate-spin-slow" />
-                Courier Performance
+                Couriers
               </h3>
               <div className="space-y-3">
                 {Object.keys(carrierCounts).length === 0 ? (
-                  <p className="text-[11px] text-brand-dark/50 italic py-2 text-center">No carriers assigned to active shipments yet.</p>
+                  <p className="text-[11px] text-brand-dark/50 italic py-2 text-center">No parcels sent yet.</p>
                 ) : (
                   Object.entries(carrierCounts).map(([carrier, count]) => (
                     <div key={carrier} className="flex justify-between items-center text-xs text-brand-dark/85">
@@ -353,7 +343,7 @@ export default function DashboardOverviewPage() {
           </div>
         </div>
 
-        {/* Right Column: Alerts Panel & Command Actions */}
+        {/* Right column: things to check and links */}
         <div className="space-y-8">
           
           {/* Smart Operational Alerts */}
@@ -361,7 +351,7 @@ export default function DashboardOverviewPage() {
             <div className="border-b border-[#F8F4EF] pb-3 flex items-center justify-between">
               <h2 className="font-serif text-base text-brand-dark flex items-center gap-1.5">
                 <ShieldAlert className="w-4.5 h-4.5 text-[#FF8C00]" />
-                Command Center Alerts
+                Please check
               </h2>
               <span className="bg-[#FF8C00]/10 text-[#FF8C00] font-bold text-[9px] px-2 py-0.5 rounded-full">
                 {alerts.length} Active
@@ -371,7 +361,7 @@ export default function DashboardOverviewPage() {
             <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
               {alerts.length === 0 ? (
                 <div className="text-center py-8 text-brand-dark/45 text-[11px] font-sans">
-                  ✨ Clear skies: All logs and stock lists running at 100% capacity.
+                  Nothing to check. All is well.
                 </div>
               ) : (
                 alerts.map((alert, idx) => (
@@ -404,10 +394,10 @@ export default function DashboardOverviewPage() {
           <div className="bg-brand-card p-6 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-6 flex flex-col justify-between">
             <div>
               <h2 className="font-serif text-base text-brand-dark border-b border-[#F8F4EF] pb-3 mb-3">
-                Command Actions
+                Quick links
               </h2>
               <p className="text-[11px] text-brand-dark/65 leading-relaxed">
-                Execute catalog restock modifications, audit ship records, or adjust inventory thresholds.
+                Change your products and stock, or send orders.
               </p>
             </div>
 
@@ -417,7 +407,7 @@ export default function DashboardOverviewPage() {
                 className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-bold tracking-widest uppercase py-3.5 rounded-2xl transition-all duration-300 shadow-xs flex items-center justify-center space-x-1.5 cursor-pointer"
               >
                 <Palette className="w-4 h-4" />
-                <span>Manage Artworks</span>
+                <span>Products</span>
                 <ArrowRight className="w-3.5 h-3.5 translate-x-0.5" />
               </Link>
 
@@ -426,7 +416,7 @@ export default function DashboardOverviewPage() {
                 className="w-full border border-[#EAE3DB] bg-[#FAF8F5] text-brand-dark hover:bg-[#EAE3DB] text-[10px] font-bold tracking-widest uppercase py-3.5 rounded-2xl transition-all duration-300 flex items-center justify-center space-x-1.5 cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Fulfill Shipments</span>
+                <span>Orders</span>
                 <ArrowRight className="w-3.5 h-3.5 translate-x-0.5" />
               </Link>
             </div>

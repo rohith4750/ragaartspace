@@ -1,0 +1,37 @@
+.petals {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.petals i {
+  position: absolute;
+  top: -1.5rem;
+  width: 1.1rem;
+  height: 0.75rem;
+  border-radius: 90% 15% 90% 40%;
+  background: var(--turmeric);
+  animation: fall 4s cubic-bezier(0.35, 0.1, 0.7, 0.9) both;
+}
+
+.petals i:nth-child(3n) {
+  background: #ef8416;
+}
+
+.petals i:nth-child(7n) {
+  background: var(--saree);
+}
+
+@keyframes fall {
+  to {
+    transform: translate(var(--drift), calc(100vh + 3rem)) rotate3d(1, 0.6, 1, var(--turn));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petals {
+    display: none;
+  }
+}

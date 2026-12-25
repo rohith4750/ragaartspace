@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
         description,
         youtubeId: cleanYoutubeId,
         category,
-        views: views || `${Math.floor(Math.random() * 8 + 1)}.${Math.floor(Math.random() * 9)}k views`,
+        views: views || undefined,
       },
     });
 

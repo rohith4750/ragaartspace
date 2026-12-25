@@ -1,0 +1,562 @@
+/* The top of the page: a red floor with a white muggu, and our trays on it. */
+.doorstep {
+  --focus: var(--turmeric);
+  position: relative;
+  overflow: hidden;
+  color: var(--rice);
+  background: radial-gradient(62rem 44rem at 74% 56%, #a02c21, var(--floor) 62%);
+}
+
+.doorstepGrid {
+  display: grid;
+  grid-template: 'welcome' 'art' 'invite' / minmax(0, 1fr);
+  gap: 0.75rem 3rem;
+  padding-block: 1.25rem;
+}
+
+.welcome {
+  grid-area: welcome;
+}
+
+.telugu {
+  font-family: var(--font-telugu), sans-serif;
+  font-size: clamp(1.2rem, 0.9rem + 1.25vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--turmeric);
+}
+
+.headline {
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 1.3rem + 4.1vw, 5.2rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.art {
+  grid-area: art;
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  aspect-ratio: 1.2;
+}
+
+.muggu {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  --draw: 5.5s;
+}
+
+/* Only the trays themselves can be clicked, not the floor between them. */
+.trays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tray {
+  position: absolute;
+  width: 27%;
+  border-radius: 999rem;
+  box-shadow: 0 1.6rem 2.2rem -0.6rem rgb(30 4 2 / 0.75);
+  transition: translate 0.5s ease-out;
+  pointer-events: auto;
+  animation: settle 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.tray img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.trayLeft {
+  left: 6%;
+  top: 19%;
+  rotate: -9deg;
+  translate: calc(var(--lean-x, 0) * 0.8rem) calc(var(--lean-y, 0) * 0.8rem);
+  animation-delay: 0.15s;
+}
+
+.trayMiddle {
+  left: 35%;
+  top: 6%;
+  width: 30%;
+  rotate: 2deg;
+  translate: calc(var(--lean-x, 0) * 1.8rem) calc(var(--lean-y, 0) * 1.8rem);
+}
+
+.trayRight {
+  right: 6%;
+  top: 21%;
+  rotate: 10deg;
+  translate: calc(var(--lean-x, 0) * 1.1rem) calc(var(--lean-y, 0) * 1.1rem);
+  animation-delay: 0.3s;
+}
+
+/* The trays are put down on the floor, one after the other. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+
+.note {
+  position: absolute;
+  inset: auto 0 -0.4rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.invite {
+  grid-area: invite;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* The muggu turns a little while you scroll, in browsers that can do this by themselves. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .muggu {
+      animation: turn linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 55rem;
+    }
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 45deg;
+  }
+}
+
+/* What we make: patches of colour, side by side like a quilt. */
+.quilt {
+  /* Lines the words in the outer patches up with the rest of the page. */
+  --side: 1rem;
+  display: grid;
+}
+
+.wall {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 10rem));
+  place-content: center;
+  gap: 0.9rem;
+  padding: 1.75rem var(--side) 2.25rem;
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 6rem rgb(0 0 0 / 0.12);
+  transition: background-color 0.5s;
+}
+
+.hanging {
+  align-self: start;
+  border-radius: 999rem;
+  box-shadow: 0.4rem 0.9rem 1.4rem -0.3rem rgb(20 10 5 / 0.5);
+  transform-origin: 50% -1rem;
+}
+
+.hanging:nth-child(even) {
+  translate: 0 0.9rem;
+}
+
+.hanging img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wallChoice {
+  --focus: var(--turmeric);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.1rem;
+  padding: 0.6rem var(--side);
+  color: var(--rice);
+  background: var(--ink);
+}
+
+.swatch {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.4rem;
+  cursor: pointer;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch input + span {
+  display: block;
+  height: 100%;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.swatch input:checked + span {
+  outline: 3px solid var(--turmeric);
+  outline-offset: 2px;
+}
+
+.swatch input:focus-visible + span,
+.wallPhoto:focus-within {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+
+.anyColor {
+  background: conic-gradient(#e33, #fb3, #7c3, #3bb, #46d, #c4c, #e33);
+}
+
+.wallPhoto {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.wallPhoto input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.patches {
+  display: grid;
+}
+
+.patch {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  padding: 1rem var(--side);
+}
+
+/* The patches touch each other, so the ring goes inside. */
+.patch:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -0.6rem;
+}
+
+.patchPhoto {
+  flex: none;
+  width: 6.25rem;
+  height: 8.5rem;
+  overflow: hidden;
+  border-radius: 999rem;
+}
+
+.patchPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.6s ease-out;
+}
+
+/* How it is made: a white line goes around the videos, the way it goes around dots. */
+.made {
+  display: grid;
+  gap: 1.25rem;
+  padding-block: 1.75rem;
+}
+
+.steps {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  scroll-padding-inline: 1rem;
+  text-align: center;
+}
+
+.step {
+  width: min(42vw, 12rem);
+}
+
+.stepVideo {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 1.35rem 1.2rem;
+  cursor: pointer;
+}
+
+.stepLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--rice);
+  stroke-width: 3;
+}
+
+.stepLine path {
+  vector-effect: non-scaling-stroke;
+}
+
+.stepPhoto {
+  position: relative;
+  display: block;
+  aspect-ratio: 0.68;
+  overflow: hidden;
+  border-radius: 999rem;
+}
+
+.stepPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.6s ease-out;
+}
+
+.playMark {
+  position: absolute;
+  inset: auto 0 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--turmeric);
+  transition: scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Custom orders and what is good to know share a row on a big screen. */
+.halves {
+  display: grid;
+}
+
+.half {
+  --side: 1rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 1.75rem var(--side);
+}
+
+.halfPhoto {
+  width: 6rem;
+  height: 9rem;
+  object-fit: cover;
+  border-radius: 999rem;
+}
+
+/* On a phone the photo sits next to the title, and the rest goes around it. */
+@media (max-width: 47.99rem) {
+  .half {
+    display: block;
+  }
+
+  .halfPhoto {
+    position: absolute;
+    top: 1.5rem;
+    right: var(--side);
+    width: 5.25rem;
+    height: 7.5rem;
+  }
+
+  .half h2,
+  .half h2 + p {
+    margin-right: 6.25rem;
+  }
+
+  .half h2 {
+    min-height: 7.5rem;
+  }
+
+  .half h2:has(+ p) {
+    min-height: 0;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .patch:hover .patchPhoto img,
+  .stepVideo:hover .stepPhoto img {
+    scale: 1.08;
+  }
+
+  .stepVideo:hover .playMark {
+    scale: 1.18;
+  }
+}
+
+@media (min-width: 44rem) {
+  .quilt,
+  .half {
+    --side: 1.5rem;
+  }
+
+  .doorstepGrid {
+    grid-template: 'welcome art' auto 'invite art' auto / minmax(0, 1fr) minmax(0, 1.05fr);
+    align-content: center;
+    gap: 1rem 1.5rem;
+    padding-block: 1.75rem;
+  }
+
+  .welcome {
+    align-self: end;
+  }
+
+  .headline {
+    font-size: clamp(2.6rem, 0.9rem + 4.4vw, 5.2rem);
+  }
+
+  .art {
+    align-self: center;
+    aspect-ratio: 1;
+  }
+
+  .patches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .patches .patch {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding-block: 1.5rem;
+  }
+
+  .patchPhoto {
+    width: 100%;
+    height: 9rem;
+  }
+
+  .halfPhoto {
+    align-self: center;
+    width: 12rem;
+    height: 17rem;
+  }
+
+  .steps {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .step {
+    width: 25%;
+  }
+}
+
+@media (min-width: 64rem) and (orientation: landscape) {
+  .doorstepGrid {
+    min-height: min(calc(100svh - var(--bar)), 46rem);
+  }
+}
+
+@media (min-width: 64rem) {
+  .quilt,
+  .half {
+    --side: max(2rem, calc((100vw - 84rem) / 2 + 2rem));
+  }
+
+  .doorstepGrid {
+    grid-template-columns: minmax(0, 5.2fr) minmax(0, 6fr);
+    gap: 1.25rem 3rem;
+    padding-block: 1.75rem;
+  }
+
+  .art {
+    max-width: 38rem;
+    max-height: calc(100svh - var(--bar) - 3.5rem);
+  }
+
+  .note {
+    inset: auto auto 0 0;
+    max-width: min(10.5rem, 13vw);
+  }
+
+  .quilt {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .wall {
+    gap: 1.75rem;
+    padding: 2.5rem 2rem 3rem var(--side);
+  }
+
+  .patches {
+    grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr);
+  }
+
+  .patches .patch {
+    flex-direction: row;
+    align-items: center;
+    padding: 1.1rem var(--side) 1.1rem 2rem;
+  }
+
+  .patchPhoto {
+    width: 8.5rem;
+    height: 11rem;
+  }
+
+  .made {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+    align-items: center;
+    gap: 3rem;
+    padding-block: 2.25rem;
+  }
+
+  .stepVideo {
+    padding: 1.6rem 1.7rem;
+  }
+
+  .halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .half {
+    gap: 2rem;
+    align-items: center;
+    padding: 2.5rem 2rem 2.5rem var(--side);
+  }
+
+  .half + .half {
+    padding: 2.5rem var(--side) 2.5rem 2rem;
+  }
+
+  .halfPhoto {
+    width: 13.5rem;
+    height: 19rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tray {
+    translate: none;
+    transition: none;
+    animation: none;
+  }
+}

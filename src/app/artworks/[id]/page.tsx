@@ -1,13 +1,16 @@
+import React from 'react';
 import { after } from 'next/server';
 import { releaseExpiredOrders } from '@/lib/orders';
 import { prisma } from '@/lib/prisma';
+import { categoryUrl, DELIVERY_DAYS, RETURN_WINDOW_DAYS } from '@/lib/shop';
+import { formatRupees } from '@/lib/money';
 import { notFound } from 'next/navigation';
 import AddToCartButton from './AddToCartButton';
 import PincodeChecker from './PincodeChecker';
 import ProductGallery from './ProductGallery';
 import ArtCard from '@/components/gallery/ArtCard';
 import Link from 'next/link';
-import { Check, ShieldCheck, Truck, RefreshCw, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +25,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: artwork ? `${artwork.title} | Raaga Artspace` : 'Artwork Details | Raaga Artspace',
-    description: artwork ? artwork.description : 'View details of our spiritual artworks.',
+    description: artwork ? artwork.description : 'Hand-painted art from Raaga Artspace.',
+    // What WhatsApp and Instagram show for a link to this product.
+    openGraph: artwork
+      ? { title: artwork.title, description: artwork.description, images: [artwork.imageUrl] }
+      : undefined,
   };
 }
 
@@ -129,212 +136,128 @@ export default async function ArtworkPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 w-full">
-        {/* Myntra-style Breadcrumb */}
-        <nav className="text-xs text-brand-dark/55 mb-6 flex flex-wrap items-center gap-1.5">
-          <Link href="/" className="hover:text-brand-dark">
-            Home
+      <div className="wrap pb-8 pt-2 lg:pb-12 lg:pt-5">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2">
+          <Link href="/shop" className="-mx-1.5 px-1.5 py-2.5 underline-offset-4 hover:underline">
+            Shop
           </Link>
-          <span>/</span>
-          <Link
-            href={`/?category=${encodeURIComponent(artwork.category)}`}
-            className="hover:text-brand-dark"
-          >
+          <span aria-hidden="true">/</span>
+          <Link href={categoryUrl(artwork.category)} className="py-2.5 underline-offset-4 hover:underline">
             {artwork.category}
           </Link>
-          <span>/</span>
-          <span className="text-brand-dark font-semibold truncate">{artwork.title}</span>
         </nav>
 
-        {/* On a phone: photos, then price and buying, then the guide. On a computer the
-            photos and the guide are on the left. */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-10 gap-y-6 lg:gap-y-8">
-          <div className="lg:col-span-7 min-w-0">
-            <ProductGallery photos={photos} title={artwork.title} />
+        {/* Next to the text, the photo is a square that fits on the screen, and it stays in view. */}
+        <div className="mt-1 grid gap-x-8 gap-y-4 md:grid-cols-[min(50%,40rem,max(18rem,100svh-var(--bar)-9rem))_minmax(0,1fr)] lg:gap-x-12">
+          <div className="min-w-0 md:sticky md:top-[calc(var(--bar)+1.25rem)] md:self-start">
+            <ProductGallery id={artwork.id} photos={photos} title={artwork.title} />
           </div>
 
-          {/* Right: Myntra-style Product Details & Purchase Panel */}
-          <div className="lg:col-span-5 lg:row-span-2 space-y-6">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-xs font-bold uppercase tracking-widest text-brand-accent">
-                  Raaga Artspace
-                </span>
-                <span className="inline-flex items-center gap-1 bg-brand-light border border-[#EAE3DB] px-2.5 py-0.5 rounded text-xs font-bold text-brand-dark">
-                  4.9 <Star className="w-3 h-3 fill-brand-accent text-brand-accent" />
-                  <span className="text-brand-dark/45 font-normal">| Authentic</span>
-                </span>
-              </div>
-
-              <h1 className="font-serif text-2xl md:text-3xl text-brand-dark mb-1">
-                {artwork.title}
-              </h1>
-              <p className="text-xs text-brand-dark/60 mb-4">
-                {artwork.category} Collection &bull; {artwork.dimensions}
+          <div className="min-w-0">
+            <h1 className="title">{artwork.title}</h1>
+            <p className="mt-1 text-ink/75">
+              {[artwork.dimensions, artwork.material].filter(Boolean).join(', ')}
+            </p>
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
+              <span className="text-[2rem] font-bold leading-tight">{formatRupees(artwork.price)}</span>
+              <span className="text-ink/75">Includes all taxes. Free delivery in India.</span>
+            </p>
+            {artwork.stock > 0 && artwork.stock < 5 && (
+              <p className="mt-2 inline-block rounded-full bg-turmeric px-3 py-0.5 font-semibold">
+                Only {artwork.stock} left
               </p>
-
-              <div className="border-t border-[#EAE3DB] pt-4 pb-2">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-serif text-2xl md:text-3xl font-bold text-brand-dark">
-                    ₹{artwork.price.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-xs font-semibold text-brand-accent">
-                    inclusive of all taxes
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Low Stock Warning */}
-            {artwork.stock < 5 && artwork.stock > 0 && (
-              <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2.5 rounded-lg flex items-center gap-2 font-medium">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                <span>Hurry! Only {artwork.stock} left in stock.</span>
-              </div>
             )}
 
-            {/* Size, Options, Quantity, Add to Bag + Wishlist */}
             <AddToCartButton artwork={serializableArtwork} />
 
-            <p className="text-xs text-brand-dark/70">
+            <p className="mt-4">
               Want another size, colour or design?{' '}
-              <Link
-                href={`/custom-orders?like=${artwork.id}`}
-                className="font-semibold text-brand-accent hover:underline"
-              >
+              <Link href={`/custom-orders?like=${artwork.id}`} className="link">
                 Ask for a custom order
               </Link>
             </p>
 
-            {/* Delivery Pincode Checker */}
             <PincodeChecker shopState={process.env.SHOP_STATE} />
 
-            {/* Product Details & Specifications */}
-            <div className="border-t border-[#EAE3DB] pt-5 space-y-4">
-              <h3 className="font-bold text-xs tracking-widest text-brand-dark uppercase">
-                Product Details
-              </h3>
-              <p className="text-xs md:text-sm text-brand-dark/75 leading-relaxed whitespace-pre-line">
-                {artwork.description}
-              </p>
-
+            <div className="mt-5 divide-y divide-edge border-y border-edge">
+              {artwork.description && (
+                <Fold title="About this piece" isOpen>
+                  <p className="whitespace-pre-line leading-relaxed">{artwork.description}</p>
+                </Fold>
+              )}
               {boxContents.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="text-xs font-semibold text-brand-dark">In the box</h4>
-                  <ul className="space-y-1.5 text-xs md:text-sm text-brand-dark/75">
+                <Fold title="In the box" isOpen>
+                  <ul className="space-y-1">
                     {boxContents.map((line) => (
                       <li key={line} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 shrink-0 text-brand-accent" />
+                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" />
                         {line}
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Fold>
               )}
-
-              <div className="grid grid-cols-2 gap-3 bg-brand-light p-4 rounded-xl text-xs border border-[#EAE3DB]">
-                <div>
-                  <span className="text-brand-dark/50 block">Size</span>
-                  <span className="font-semibold text-brand-dark">{artwork.dimensions}</span>
-                </div>
-                {artwork.material && (
-                  <div>
-                    <span className="text-brand-dark/50 block">Material</span>
-                    <span className="font-semibold text-brand-dark">{artwork.material}</span>
-                  </div>
-                )}
-                <div>
-                  <span className="text-brand-dark/50 block">Craftsmanship</span>
-                  <span className="font-semibold text-brand-accent flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Authentic Art
-                  </span>
-                </div>
-                <div>
-                  <span className="text-brand-dark/50 block">Category</span>
-                  <span className="font-semibold text-brand-dark">{artwork.category}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Trust Badges */}
-            <div className="grid grid-cols-3 gap-2 pt-4 text-[10px] text-brand-dark/65 text-center border-t border-[#EAE3DB]">
-              <div className="flex flex-col items-center space-y-1">
-                <Truck className="w-4 h-4 text-brand-accent" />
-                <span>Free Safe Shipping</span>
-              </div>
-              <div className="flex flex-col items-center space-y-1">
-                <ShieldCheck className="w-4 h-4 text-brand-accent" />
-                <span>100% Original</span>
-              </div>
-              <div className="flex flex-col items-center space-y-1">
-                <RefreshCw className="w-4 h-4 text-brand-accent" />
-                <span>Secure Checkout</span>
-              </div>
+              <Fold title="Delivery and returns">
+                <p className="leading-relaxed">
+                  Delivery takes {DELIVERY_DAYS.sameState[0]} to {DELIVERY_DAYS.remote[1]} days, and it is
+                  free. Not happy? Ask for a return within {RETURN_WINDOW_DAYS} days of delivery.
+                </p>
+              </Fold>
+              {zenGuide && (
+                <Fold title="Mindful resonance guide">
+                  <dl className="space-y-3 leading-relaxed">
+                    {[
+                      ['Spiritual vibration', zenGuide.resonance],
+                      ['Where to hang it', zenGuide.placement],
+                      ['Meditation practice', zenGuide.meditation],
+                    ].map(([name, text]) => (
+                      <div key={name}>
+                        <dt className="font-semibold">{name}</dt>
+                        <dd>{text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Fold>
+              )}
             </div>
           </div>
-
-          {zenGuide && (
-            <div className="lg:col-span-7 self-start bg-brand-card border border-[#EAE3DB] rounded-2xl p-6 md:p-8 space-y-6 shadow-2xs">
-              <div className="border-b border-[#F8F4EF] pb-4">
-                <h2 className="font-serif text-xl md:text-2xl text-brand-dark">
-                  Mindful Resonance Guide
-                </h2>
-                <p className="text-xs text-brand-dark/50 mt-1">
-                  Understanding the energy and purpose of this canvas
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed text-brand-dark/75">
-                <div className="space-y-1.5">
-                  <h4 className="font-serif font-semibold text-brand-dark text-sm">
-                    Spiritual Vibration
-                  </h4>
-                  <p>{zenGuide.resonance}</p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <h4 className="font-serif font-semibold text-brand-dark text-sm">
-                    Sanctuary Placement
-                  </h4>
-                  <p>{zenGuide.placement}</p>
-                </div>
-              </div>
-
-              <div className="bg-brand-light border border-[#EAE3DB]/50 rounded-xl p-4 space-y-1.5">
-                <h4 className="font-serif font-semibold text-brand-dark text-xs flex items-center gap-1.5 uppercase tracking-wide">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
-                  Meditation Practice
-                </h4>
-                <p className="text-brand-dark/70 leading-relaxed font-sans text-xs italic">
-                  &ldquo;{zenGuide.meditation}&rdquo;
-                </p>
-              </div>
-            </div>
-          )}
         </div>
-
-        {/* Similar Artworks Section */}
-        {sortedSimilar.length > 0 && (
-          <section className="mt-16 pt-10 border-t border-[#EAE3DB]">
-            <div className="flex items-baseline justify-between mb-6">
-              <h2 className="font-serif text-xl md:text-2xl text-brand-dark uppercase tracking-wide">
-                You May Also Like
-              </h2>
-              <Link
-                href="/"
-                className="text-xs font-bold uppercase tracking-wider text-brand-accent hover:underline"
-              >
-                View All
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-              {sortedSimilar.map((sim) => (
-                <ArtCard key={sim.id} artwork={sim} />
-              ))}
-            </div>
-          </section>
-        )}
       </div>
+
+      {sortedSimilar.length > 0 && (
+        <section aria-labelledby="also-like" className="bg-white py-7 lg:py-10">
+          <div className="wrap mb-4 flex flex-wrap items-center justify-between gap-x-8 lg:mb-6">
+            <h2 id="also-like" className="title">
+              You may also like
+            </h2>
+            <Link href="/shop" className="link group inline-flex min-h-11 items-center gap-2">
+              See everything
+              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1.5" />
+            </Link>
+          </div>
+          <ul className="row-scroll mx-auto max-w-[84rem] gap-3 scroll-px-4 px-4 md:grid md:grid-cols-4 md:gap-5 md:px-6 lg:gap-6 lg:px-8">
+            {sortedSimilar.map((similar) => (
+              <li key={similar.id} className="w-[44vw] min-w-0 max-w-[13rem] md:w-auto md:max-w-none">
+                {/* Without this, every photo of the shop would fly down here. */}
+                <ArtCard artwork={similar} canFly={false} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
+  );
+}
+
+/** A part of the page that opens and closes. */
+function Fold({ title, isOpen, children }: { title: string; isOpen?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={isOpen} className="fold group">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-bold [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
   );
 }

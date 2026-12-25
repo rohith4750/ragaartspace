@@ -1,67 +1,415 @@
 @import "tailwindcss";
 
 :root {
-  --background: #F8F4EF;
-  --foreground: #3E3E3E;
-  --brand-accent: #A3B18A;
-  --brand-accent-hover: #8fa075;
-  --brand-card: #FFFFFF;
-  --brand-dark: #3E3E3E;
-  --brand-light: #F4EFEB;
+  /* The colours of our trays and of a painted Telugu doorstep. */
+  --floor: #7e1d17;
+  --kumkum: #a8231b;
+  --rice: #fff6e6;
+  --turmeric: #f4b81c;
+  --saree: #ee8daf;
+  --sky: #a9d4e8;
+  --leaf: #1e5a3c;
+  --wood: #2a1512;
+  --ink: #2b1714;
+  --paper: #fffcf7;
+  --edge: #ebdcc6;
+
+  /* The height of the menu, for everything that has to stay below it. */
+  --bar: 3.5rem;
 }
 
-@theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-brand-accent: var(--brand-accent);
-  --color-brand-accent-hover: var(--brand-accent-hover);
-  --color-brand-card: var(--brand-card);
-  --color-brand-dark: var(--brand-dark);
-  --color-brand-light: var(--brand-light);
-  --font-serif: 'Playfair Display', Georgia, Cambria, serif;
+@media (min-width: 64rem) {
+  :root {
+    --bar: 4.5rem;
+  }
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
+/* A phone on its side: wide, but with very little height. */
+@custom-variant short (@media (max-height: 30rem));
+
+@theme inline {
+  /* Like Tailwind's own, but an iPad mini (744px) also gets the layout for tablets. */
+  --breakpoint-md: 44rem;
+
+  --font-sans: var(--font-text), "Noto Sans Telugu", system-ui, sans-serif;
+  --font-display: var(--font-title), Georgia, serif;
+
+  --color-floor: var(--floor);
+  --color-kumkum: var(--kumkum);
+  --color-rice: var(--rice);
+  --color-turmeric: var(--turmeric);
+  --color-saree: var(--saree);
+  --color-sky: var(--sky);
+  --color-leaf: var(--leaf);
+  --color-wood: var(--wood);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-edge: var(--edge);
+
+  /* Older names, which the admin pages still use. */
+  --font-serif: var(--font-title), Georgia, serif;
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-brand-accent: var(--kumkum);
+  --color-brand-accent-hover: var(--floor);
+  --color-brand-card: #fff;
+  --color-brand-dark: var(--ink);
+  --color-brand-light: var(--rice);
 }
 
-/* Glassmorphism background utilities */
-.glass {
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+@layer base {
+  /* What you see when a phone pulls the page further than its end: more of the red menu and footer. */
+  @media screen {
+    html {
+      background: var(--floor);
+    }
+  }
+
+  body {
+    /* Unlike "hidden", this still lets the menu stick to the top. */
+    overflow-x: clip;
+    /* Keeps clear of the camera when an iPhone is on its side. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--kumkum));
+    outline-offset: 2px;
+  }
+
+  /* Nothing behind an open menu, bag or video can scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  ::selection {
+    background: var(--turmeric);
+    color: var(--ink);
+  }
 }
 
-.glass-dark {
-  background: rgba(62, 62, 62, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  .title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.8vw, 3rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .title-small {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1.15rem + 0.45vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+  }
+
+  .btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    min-height: 3rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 999rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    color: var(--btn-text);
+    background: var(--btn);
+    transition: color 0.3s, scale 0.15s;
+  }
+
+  /* On hover the second colour comes in from the left, like one stroke of a broad brush. */
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: -1px -12% -1px -1px;
+    z-index: -1;
+    border-radius: 0 45% 60% 0 / 0 60% 40% 0;
+    background: var(--btn-paint);
+    translate: -101% 0;
+    transition: translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .btn:active {
+    scale: 0.97;
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      color: var(--btn-text-painted, var(--btn-text));
+    }
+
+    .btn:hover:not(:disabled)::before {
+      translate: 0 0;
+    }
+  }
+
+  .btn-red {
+    --btn: var(--kumkum);
+    --btn-text: var(--rice);
+    --btn-paint: var(--floor);
+  }
+
+  .btn-sun {
+    --btn: var(--turmeric);
+    --btn-text: var(--ink);
+    --btn-paint: var(--rice);
+  }
+
+  /* An outline in the colour of the text around it. */
+  .btn-line {
+    --btn: transparent;
+    --btn-text: currentColor;
+    --btn-paint: var(--turmeric);
+    --btn-text-painted: var(--ink);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent);
+  }
+
+  .card {
+    border: 1px solid var(--edge);
+    border-radius: 1.5rem;
+    background: white;
+  }
+
+  .link {
+    font-weight: 600;
+    color: var(--kumkum);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.25em;
+  }
+
+  .link:hover {
+    color: var(--floor);
+    text-decoration-thickness: 3px;
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  /* Text smaller than 16px here would make an iPhone zoom in. */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6rem 0.9rem;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 0.875rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--ink);
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  /* Every browser draws its own arrow and background, so lists bring their own. */
+  .select,
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background: white
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b1714' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 0.85rem center / 1.15rem;
+  }
+
+  .field::placeholder {
+    color: color-mix(in srgb, var(--ink) 50%, transparent);
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--kumkum);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--kumkum) 16%, transparent);
+  }
+
+  .problem {
+    padding: 0.75rem 1rem;
+    border-radius: 0.875rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: #8c1610;
+    background: #fde8e4;
+  }
+
+  /* A muggu: rice flour dots, and one line that draws itself around them. */
+  .muggu path {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+  }
+
+  .muggu-dots {
+    stroke-width: 15;
+  }
+
+  .muggu-line {
+    stroke-width: 9;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw var(--draw, 4.5s) cubic-bezier(0.25, 0.3, 0.5, 1) 0.2s forwards;
+  }
+
+  /* A row that scrolls sideways where it does not fit. */
+  .row-scroll {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .row-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .row-scroll > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
 }
 
-/* Custom scrollbar */
+/* Where the browser can do it, these parts open and close smoothly. */
+.fold {
+  interpolate-size: allow-keywords;
+}
+
+.fold::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.3s ease-out, content-visibility 0.3s allow-discrete;
+}
+
+.fold[open]::details-content {
+  height: auto;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.45;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+}
+
+/* A bag or wishlist number that has just changed. */
+.pop {
+  animation: pop 0.4s ease-out;
+}
+
+.come-in {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Parts of a page come up as you scroll to them, in browsers that can do this by themselves. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@media (min-width: 44rem) {
+  .wrap {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .wrap {
+    padding-inline: 2rem;
+  }
+}
+
+/* The photo of a product flies from the shop to its own page. */
+::view-transition-group(.photo) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+::view-transition-image-pair(.photo) {
+  overflow: clip;
+  border-radius: 1.5rem;
+}
+
+::view-transition-old(.photo),
+::view-transition-new(.photo) {
+  height: 100%;
+  object-fit: cover;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muggu-line {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .btn::before,
+  .come-in,
+  .pop {
+    transition: none;
+    animation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
+
 ::-webkit-scrollbar-thumb {
-  background: var(--brand-accent);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--brand-accent-hover);
-}
-html, body {
-  overflow-x: hidden;
-}
-*:focus-visible {
-  outline: 2px solid var(--brand-accent);
-  outline-offset: 2px;
+  border: 2px solid var(--paper);
+  border-radius: 999rem;
+  background: color-mix(in srgb, var(--floor) 55%, var(--paper));
 }
 
 /* Print only the page itself, without the menu, footer and floating buttons. */

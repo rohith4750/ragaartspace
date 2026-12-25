@@ -59,7 +59,7 @@ export default async function DashboardLayout({
             className="w-8 h-8 rounded-full object-cover border border-white/20"
           />
           <span className="font-serif text-lg tracking-widest font-semibold text-white">
-            RAAGA <span className="text-brand-accent text-sm">Control</span>
+            RAAGA <span className="text-turmeric text-sm">Control</span>
           </span>
         </div>
 
@@ -67,18 +67,18 @@ export default async function DashboardLayout({
         <nav className="flex-grow p-4 space-y-1 text-sm font-medium tracking-wide overflow-y-auto">
           <Link
             href="/dashboard"
-            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
           >
-            <LayoutDashboard className="w-4 h-4 text-brand-accent" />
+            <LayoutDashboard className="w-4 h-4 text-turmeric" />
             <span>Overview</span>
           </Link>
 
           {['ADMIN', 'MANAGER'].includes(userRole) && (
             <Link
               href="/dashboard/artworks"
-              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
             >
-              <Palette className="w-4 h-4 text-brand-accent" />
+              <Palette className="w-4 h-4 text-turmeric" />
               <span>Products</span>
             </Link>
           )}
@@ -86,9 +86,9 @@ export default async function DashboardLayout({
           {['ADMIN', 'MANAGER'].includes(userRole) && (
             <Link
               href="/dashboard/orders"
-              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
             >
-              <ShoppingBag className="w-4 h-4 text-brand-accent" />
+              <ShoppingBag className="w-4 h-4 text-turmeric" />
               <span>Orders</span>
             </Link>
           )}
@@ -96,9 +96,9 @@ export default async function DashboardLayout({
           {isAdmin && (
             <Link
               href="/dashboard/custom-orders"
-              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
             >
-              <Brush className="w-4 h-4 text-brand-accent" />
+              <Brush className="w-4 h-4 text-turmeric" />
               <span>Custom Orders</span>
               <NewCount />
             </Link>
@@ -106,45 +106,45 @@ export default async function DashboardLayout({
 
           <Link
             href="/dashboard/shipments"
-            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
           >
-            <Truck className="w-4 h-4 text-brand-accent" />
+            <Truck className="w-4 h-4 text-turmeric" />
             <span>Shipments</span>
           </Link>
 
           {isAdmin && (
             <Link
               href="/dashboard/returns"
-              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
             >
-              <Undo2 className="w-4 h-4 text-brand-accent" />
+              <Undo2 className="w-4 h-4 text-turmeric" />
               <span>Returns</span>
             </Link>
           )}
 
           <Link
             href="/dashboard/reels"
-            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
           >
-            <Film className="w-4 h-4 text-brand-accent" />
-            <span>Reels</span>
+            <Film className="w-4 h-4 text-turmeric" />
+            <span>Videos</span>
           </Link>
 
           {isAdmin && (
             <Link
               href="/dashboard/users"
-              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
             >
-              <Users className="w-4 h-4 text-brand-accent" />
+              <Users className="w-4 h-4 text-turmeric" />
               <span>Users &amp; Roles</span>
             </Link>
           )}
 
           <Link
             href="/dashboard/profile"
-            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 hover:text-white transition-all"
           >
-            <UserCircle className="w-4 h-4 text-brand-accent" />
+            <UserCircle className="w-4 h-4 text-turmeric" />
             <span>Profile</span>
           </Link>
 
@@ -155,14 +155,14 @@ export default async function DashboardLayout({
             className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-[#F4EFEB]/10 hover:text-white transition-all text-xs"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Storefront Gallery</span>
+            <span>Back to the shop</span>
           </Link>
         </nav>
 
         {/* User info footer inside sidebar */}
         <div className="p-4 border-t border-[#F4EFEB]/10 text-xs text-[#F4EFEB]/60 bg-black/10 flex-shrink-0">
           <span className="block text-[#F4EFEB] font-semibold">{session.user?.name || 'Raaga Admin'}</span>
-          <span className="block font-medium text-[10px] text-brand-accent/90 uppercase tracking-widest">{userRole}</span>
+          <span className="block font-medium text-[10px] text-turmeric uppercase tracking-widest">{userRole}</span>
           <span className="block mt-0.5 opacity-80">{session.user?.email}</span>
         </div>
       </aside>
@@ -176,33 +176,33 @@ export default async function DashboardLayout({
             className="w-7 h-7 rounded-full object-cover border border-white/20"
           />
           <span className="font-serif text-base tracking-widest font-semibold text-white">
-            RAAGA <span className="text-brand-accent text-xs">Control</span>
+            RAAGA <span className="text-turmeric text-xs">Control</span>
           </span>
         </div>
-        <span className="text-[10px] text-brand-accent/90 uppercase tracking-widest font-medium">{userRole}</span>
+        <span className="text-[10px] text-turmeric uppercase tracking-widest font-medium">{userRole}</span>
       </div>
 
       {/* ─── Mobile bottom toolbar ─── */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-brand-dark border-t border-[#F4EFEB]/10 flex items-center justify-around py-2.5 px-2">
         <Link href="/dashboard" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
-          <LayoutDashboard className="w-5 h-5 text-brand-accent" />
+          <LayoutDashboard className="w-5 h-5 text-turmeric" />
           <span className="text-[9px] mt-0.5 tracking-wider">Overview</span>
         </Link>
         {['ADMIN', 'MANAGER'].includes(userRole) && (
           <Link href="/dashboard/artworks" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
-            <Palette className="w-5 h-5 text-brand-accent" />
+            <Palette className="w-5 h-5 text-turmeric" />
             <span className="text-[9px] mt-0.5 tracking-wider">Products</span>
           </Link>
         )}
         {['ADMIN', 'MANAGER'].includes(userRole) && (
           <Link href="/dashboard/orders" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
-            <ShoppingBag className="w-5 h-5 text-brand-accent" />
+            <ShoppingBag className="w-5 h-5 text-turmeric" />
             <span className="text-[9px] mt-0.5 tracking-wider">Orders</span>
           </Link>
         )}
         {isAdmin && (
           <Link href="/dashboard/custom-orders" className="relative flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
-            <Brush className="w-5 h-5 text-brand-accent" />
+            <Brush className="w-5 h-5 text-turmeric" />
             <span className="text-[9px] mt-0.5 tracking-wider">Custom</span>
             <span className="absolute -top-1.5 -right-1">
               <NewCount />
@@ -210,12 +210,12 @@ export default async function DashboardLayout({
           </Link>
         )}
         <Link href="/dashboard/shipments" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
-          <Truck className="w-5 h-5 text-brand-accent" />
+          <Truck className="w-5 h-5 text-turmeric" />
           <span className="text-[9px] mt-0.5 tracking-wider">Ship</span>
         </Link>
         {isAdmin && (
           <Link href="/dashboard/returns" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
-            <Undo2 className="w-5 h-5 text-brand-accent" />
+            <Undo2 className="w-5 h-5 text-turmeric" />
             <span className="text-[9px] mt-0.5 tracking-wider">Returns</span>
           </Link>
         )}
@@ -262,8 +262,6 @@ export default async function DashboardLayout({
       <footer className="hidden md:flex fixed bottom-0 left-64 right-0 z-20 h-10 bg-white/80 backdrop-blur-md border-t border-[#EAE3DB] items-center justify-between px-8 text-[10px] text-brand-dark/40 tracking-wide">
         <div className="flex items-center space-x-4">
           <span>&copy; {new Date().getFullYear()} RAAGA Artspace</span>
-          <span className="text-brand-dark/20">|</span>
-          <span>Raaga Control v1.0</span>
         </div>
         <div className="flex items-center space-x-4">
           <Link href="/" className="hover:text-brand-accent transition-colors flex items-center gap-1">
@@ -277,7 +275,7 @@ export default async function DashboardLayout({
 
       {/* ─── Main content (offset for all fixed elements) ─── */}
       <main className="flex-grow md:ml-64 mt-14 mb-16 md:mb-10 min-h-screen overflow-y-auto bg-background/50">
-        <div className="max-w-7xl mx-auto w-full p-6 md:p-10">
+        <div className="max-w-7xl mx-auto w-full p-4 md:p-8">
           {children}
         </div>
       </main>

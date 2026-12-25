@@ -64,27 +64,29 @@ async function send(message: {
 
 function layout(content: string, footer = 'For any questions, please reply to this email.') {
   return `
-    <div style="font-family: 'Playfair Display', Georgia, serif; background-color: #F8F4EF; padding: 40px; color: #3E3E3E; max-width: 600px; margin: 0 auto; border-radius: 20px;">
-      <h2 style="text-align: center; letter-spacing: 2px; border-bottom: 1px solid #EAE3DB; padding-bottom: 20px; margin-bottom: 30px;">
+    <div style="font-family: Arial, sans-serif; background-color: #fff6e6; color: #2b1714; max-width: 600px; margin: 0 auto; border-radius: 20px; overflow: hidden;">
+      <h2 style="margin: 0; padding: 20px; text-align: center; letter-spacing: 3px; background-color: #7e1d17; color: #fff6e6; border-bottom: 6px solid #f4b81c;">
         RAAGA Artspace
       </h2>
-      ${content}
-      <p style="font-size: 12px; text-align: center; color: #888; margin-top: 40px; border-top: 1px solid #EAE3DB; padding-top: 20px;">
-        ${footer}<br />
-        © ${new Date().getFullYear()} Raaga Artspace. Art that calms the mind and soothes the soul.
-      </p>
+      <div style="padding: 20px 24px;">
+        ${content}
+        <p style="font-size: 13px; line-height: 1.6; text-align: center; border-top: 1px solid #ebdcc6; padding-top: 16px;">
+          ${footer}<br />
+          © ${new Date().getFullYear()} Raaga Artspace
+        </p>
+      </div>
     </div>
   `;
 }
 
 function paragraph(html: string) {
-  return `<p style="font-size: 14px; line-height: 1.6; color: #555;">${html}</p>`;
+  return `<p style="font-size: 16px; line-height: 1.6;">${html}</p>`;
 }
 
 function card(title: string, html: string) {
   return `
-    <div style="background-color: #FFFFFF; padding: 25px; border-radius: 15px; border: 1px solid #EAE3DB; margin: 30px 0;">
-      <h3 style="margin-top: 0; border-bottom: 1px dashed #EAE3DB; padding-bottom: 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">${title}</h3>
+    <div style="background-color: #ffffff; padding: 18px 20px; border-radius: 16px; border: 1px solid #ebdcc6; margin: 20px 0;">
+      <h3 style="margin: 0 0 8px; font-size: 18px;">${title}</h3>
       ${html}
     </div>
   `;
@@ -94,17 +96,17 @@ function table(rows: [label: string, value: string][]) {
   const cells = rows.map(
     ([label, value]) => `
       <tr>
-        <td style="padding: 8px 0; color: #777;">${label}</td>
+        <td style="padding: 8px 0;">${label}</td>
         <td style="padding: 8px 0; text-align: right; font-weight: bold;">${value}</td>
       </tr>`
   );
-  return `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">${cells.join('')}</table>`;
+  return `<table style="width: 100%; border-collapse: collapse; font-size: 15px;">${cells.join('')}</table>`;
 }
 
 function button(label: string, url: string) {
   return `
-    <div style="text-align: center; margin: 35px 0;">
-      <a href="${url}" style="background-color: #A3B18A; color: white; padding: 14px 28px; border-radius: 50px; text-decoration: none; font-size: 14px; font-weight: bold; letter-spacing: 1px; display: inline-block;">${label}</a>
+    <div style="text-align: center; margin: 24px 0;">
+      <a href="${url}" style="background-color: #a8231b; color: #fff6e6; padding: 14px 28px; border-radius: 50px; text-decoration: none; font-size: 16px; font-weight: bold; display: inline-block;">${label}</a>
     </div>
   `;
 }
@@ -113,7 +115,7 @@ function itemRows(items: OrderItem[]): [string, string][] {
   return items.map((item) => {
     const details = [item.dimensions, item.finish].filter(Boolean).join(', ');
     return [
-      `${escapeHtml(item.title)} × ${item.quantity}<br /><span style="font-size: 12px;">${escapeHtml(details)}</span>`,
+      `${escapeHtml(item.title)} × ${item.quantity}<br /><span style="font-size: 13px;">${escapeHtml(details)}</span>`,
       formatRupees(item.unitPrice * item.quantity),
     ];
   });
@@ -145,7 +147,7 @@ export async function sendOrderEmail(order: OrderWithItems) {
     ) +
     card(
       'Delivery',
-      `<div style="font-size: 13px; line-height: 1.6;">${escapeHtml(order.address)}<br />${escapeHtml(order.phone)}</div>`
+      `<div style="font-size: 15px; line-height: 1.6;">${escapeHtml(order.address)}<br />${escapeHtml(order.phone)}</div>`
     );
 
   await send({
@@ -183,7 +185,7 @@ export async function sendShippingEmail(order: OrderWithItems, shipment: Shipmen
             ['Tracking ID', escapeHtml(shipment.trackingId)],
           ])
         ) +
-        card('Delivery address', `<div style="font-size: 13px; line-height: 1.6;">${escapeHtml(order.address)}</div>`) +
+        card('Delivery address', `<div style="font-size: 15px; line-height: 1.6;">${escapeHtml(order.address)}</div>`) +
         button('Track order and view invoice', url)
     ),
     link: url,

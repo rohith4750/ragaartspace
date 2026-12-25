@@ -68,7 +68,7 @@ export async function payForOrder(
         email: payment.customer.email,
         contact: payment.customer.phone,
       },
-      theme: { color: '#A3B18A' },
+      theme: { color: '#a8231b' },
       timeout: secondsLeft,
       handler: resolve,
       modal: { confirm_close: true, ondismiss: () => resolve(null) },

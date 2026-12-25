@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Film, Loader2, Plus, Sparkles, Trash2, Eye } from 'lucide-react';
+import { VIDEO_TOPICS } from '@/lib/shop';
 import { Reel } from '@/types';
 
 export default function AdminReelsPage() {
@@ -12,7 +13,7 @@ export default function AdminReelsPage() {
   // New Reel inputs
   const [title, setTitle] = useState('');
   const [youtubeId, setYoutubeId] = useState('');
-  const [category, setCategory] = useState('Zen Art');
+  const [category, setCategory] = useState<string>(VIDEO_TOPICS[0]);
   const [description, setDescription] = useState('');
 
   // Fetch posted reels
@@ -64,13 +65,13 @@ export default function AdminReelsPage() {
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {/* Header and Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Reels & Blog Management</h1>
+          <h1 className="font-serif text-3xl text-brand-dark mb-2">Videos</h1>
           <p className="text-sm text-brand-dark/60">
-            Publish visual art process clips, meditation guides, and YouTube shorts directly to the store blog.
+            Show your YouTube Shorts on the Videos page.
           </p>
         </div>
 
@@ -112,11 +113,9 @@ export default function AdminReelsPage() {
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 focus:outline-hidden focus:border-brand-accent text-brand-dark"
                 >
-                  <option value="Zen Art">Zen Art</option>
-                  <option value="Mandala Art">Mandala Art</option>
-                  <option value="Spiritual Draw">Spiritual Draw</option>
-                  <option value="Scribble Art">Scribble Art</option>
-                  <option value="Custom Art">Custom Art</option>
+                  {VIDEO_TOPICS.map((topic) => (
+                    <option key={topic}>{topic}</option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -137,11 +136,11 @@ export default function AdminReelsPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="font-semibold uppercase tracking-wider text-[10px] text-brand-dark/60">Description & Spiritual Meaning</label>
+              <label className="font-semibold uppercase tracking-wider text-[10px] text-brand-dark/60">Description</label>
               <textarea
                 rows={4}
                 required
-                placeholder="Describe the paint strokes, charcoal layering process, or spiritual meditation ideas behind the art..."
+                placeholder="What does the video show?"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 focus:outline-hidden focus:border-brand-accent text-brand-dark leading-relaxed"
@@ -182,7 +181,6 @@ export default function AdminReelsPage() {
                     <th className="pb-3 font-semibold">Title</th>
                     <th className="pb-3 font-semibold">Vibe / Category</th>
                     <th className="pb-3 font-semibold">YouTube ID</th>
-                    <th className="pb-3 font-semibold">Analytics</th>
                     <th className="pb-3 font-semibold">Publish Date</th>
                     <th className="pb-3 font-semibold text-right">Actions</th>
                   </tr>
@@ -197,7 +195,6 @@ export default function AdminReelsPage() {
                         </span>
                       </td>
                       <td className="py-4 font-mono">{reel.youtubeId}</td>
-                      <td className="py-4 font-sans text-brand-dark/60">{reel.views}</td>
                       <td className="py-4 text-brand-dark/50">
                         {new Date(reel.createdAt).toLocaleDateString()}
                       </td>

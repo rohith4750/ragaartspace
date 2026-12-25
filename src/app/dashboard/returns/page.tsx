@@ -20,7 +20,7 @@ export default function AdminReturnsPage() {
     .sort((a, b) => +new Date(b.request.createdAt) - +new Date(a.request.createdAt));
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <div>
         <h1 className="font-serif text-3xl text-brand-dark mb-2">Returns</h1>
         <p className="text-sm text-brand-dark/60">

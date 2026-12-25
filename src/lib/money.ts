@@ -10,7 +10,8 @@ export function toRupees(paise: number) {
 }
 
 export function formatRupees(rupees: number) {
-  return `₹${rupees.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  // ₹1,000 but ₹1,249.50, never ₹1,249.5.
+  return `₹${rupees.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(rupees) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 /** Total in rupees for a list of order or bag lines. */

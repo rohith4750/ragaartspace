@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import TrackOrderForm from './TrackOrderForm';
 
-export const metadata: Metadata = { title: 'Track Your Order | Raaga Artspace' };
+export const metadata: Metadata = { title: 'Track your order | Raaga Artspace' };
 
 interface Props {
   searchParams: Promise<{ order?: string | string[] }>;

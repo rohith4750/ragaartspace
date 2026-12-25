@@ -1,213 +1,128 @@
-'use client';
-
-import React from 'react';
+import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import {
-  Sparkles,
-  Brush,
-  HeartHandshake,
-  ShieldCheck,
-  ArrowRight,
-  Play,
-  Compass,
-} from 'lucide-react';
+import frame from '@/components/home/photos/frame.webp';
+import ganesha from '@/components/home/photos/ganesha.webp';
+import packed from '@/components/home/photos/packed.webp';
+import tenFrames from '@/components/home/photos/ten-frames.webp';
+import parrots from '@/components/home/photos/tray-parrot.webp';
+import dancer from '@/components/home/photos/tray-dancer.webp';
+import garden from '@/components/home/photos/tray-garden.webp';
+import Muggu from '@/components/ui/Muggu';
+import { INSTAGRAM_URL } from '@/lib/contact';
+import { categoryUrl } from '@/lib/shop';
 
-const fadeUp = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.15 },
-  transition: { duration: 0.55, ease: 'easeOut' as const },
+export const metadata: Metadata = {
+  title: 'Our story | Raaga Artspace',
+  description: 'A small art studio that paints old-school Telugu charm onto trays, frames and little Ganeshas.',
 };
 
-const pillars = [
+const CHAPTERS = [
   {
-    icon: Brush,
-    title: 'Handcrafted Intention',
-    desc: 'Every canvas begins with quiet breathwork and deliberate brushwork—blending sacred geometry, earth tones, and spiritual symbolism.',
+    title: 'Trays with Telugu charm',
+    text: 'Our Chitra Charm trays carry traditional Telugu designs, such as a dancer, a parrot or a muggu. Hang one on a wall, or stand it on a shelf.',
+    link: { href: categoryUrl('Chitra Charm'), label: 'See the trays' },
+    photo: parrots,
   },
   {
-    icon: Sparkles,
-    title: 'Visual Meditation',
-    desc: 'Designed not just as wall decor, but as an anchor of stillness for prayer corners, yoga rooms, living spaces, and studios.',
+    title: 'A Ganesha in your palm',
+    text: 'We cast every Little Ganesha ourselves and paint it by hand. Would you like to paint your own? Then take the kit.',
+    link: { href: categoryUrl('Little Ganesha'), label: 'See Little Ganesha' },
+    photo: ganesha,
   },
   {
-    icon: ShieldCheck,
-    title: 'Archival Quality',
-    desc: 'Created on museum-grade textured canvas with rich, fade-resistant pigments and protective corner-guarded packaging.',
-  },
-  {
-    icon: HeartHandshake,
-    title: 'Made for Your Space',
-    desc: 'From intimate 12×12 mandalas to statement 24×30 spiritual canvases, each piece is proportioned to harmonize modern homes.',
+    title: 'Pieces made for one person',
+    text: 'Tell us your idea, and we paint it. One customer asked for ten frames that belong together, so we painted ten.',
+    link: { href: '/custom-orders', label: 'Tell us your idea' },
+    photo: tenFrames,
   },
 ];
 
-export default function AboutPage() {
+export default function StoryPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-brand-light border-b border-[#EAE3DB] py-14 md:py-24 px-4 md:px-8">
-        <div className="max-w-5xl mx-auto text-center space-y-5">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-2 bg-[#EAE3DB]/85 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest text-brand-dark/80"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
-            <span>Our Story &amp; Sanctuary</span>
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08 }}
-            className="font-serif text-3xl sm:text-5xl md:text-6xl text-brand-dark leading-tight tracking-tight"
-          >
-            About <span className="italic text-brand-accent">Raaga Artspace</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.16 }}
-            className="text-sm md:text-base text-brand-dark/70 max-w-2xl mx-auto leading-relaxed"
-          >
-            Born from a love for Indian spirituality, classical rhythm, and minimalist calm, Raaga Artspace creates soulful paintings that transform everyday walls into spaces of peace.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.24 }}
-            className="flex flex-wrap items-center justify-center gap-3 pt-2"
-          >
-            <Link
-              href="/"
-              className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold uppercase tracking-widest px-6 py-3.5 rounded-full transition-all flex items-center gap-2 shadow-xs"
-            >
-              <Compass className="w-4 h-4" />
-              <span>Shop Paintings</span>
-            </Link>
-            <Link
-              href="/blog"
-              className="bg-brand-card hover:bg-white border border-[#EAE3DB] text-brand-dark text-xs font-bold uppercase tracking-widest px-6 py-3.5 rounded-full transition-all flex items-center gap-2"
-            >
-              <Play className="w-3.5 h-3.5 text-brand-accent" />
-              <span>Watch Process Reels</span>
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Brand Story Split */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 py-14 md:py-20 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-center">
-          <motion.div {...fadeUp} className="lg:col-span-6">
-            <div className="relative rounded-2xl overflow-hidden border border-[#EAE3DB] bg-brand-light shadow-sm aspect-[4/3]">
-              <img
-                src="/images/spiritual_painting.png"
-                alt="Raaga Artspace Studio Canvas"
-                className="w-full h-full object-cover"
+    <>
+      <section className="relative overflow-hidden bg-turmeric">
+        <Muggu drawing={21} className="absolute -bottom-16 -right-16 h-72 text-kumkum opacity-35 lg:-right-10 lg:h-96" />
+        <div className="wrap relative grid items-center gap-x-12 gap-y-5 py-6 md:grid-cols-[minmax(0,1fr)_auto] lg:py-10">
+          <div>
+            <h1 className="title">Our story</h1>
+            <p className="mt-2 max-w-[34rem] text-lg leading-relaxed lg:text-xl lg:leading-relaxed">
+              In music, a raaga sets a mood. We want our paint to do the same. We are a small studio, and
+              we paint old-school Telugu charm onto trays, frames and little Ganeshas. All of it by hand.
+            </p>
+          </div>
+          <div className="flex justify-center gap-3 lg:gap-4" aria-hidden="true">
+            {[dancer, frame, garden].map((photo, i) => (
+              <Image
+                key={photo.src}
+                src={photo}
+                alt=""
+                sizes="(min-width: 64rem) 10rem, 7rem"
+                loading="eager"
+                className={`pop h-40 w-26 rounded-full object-cover shadow-xl lg:h-60 lg:w-38 ${i === 1 ? 'translate-y-4' : ''}`}
+                style={{ animationDelay: `${i * 120}ms` }}
               />
-              <div className="absolute bottom-4 left-4 right-4 bg-white/90 backdrop-blur-md border border-[#EAE3DB] rounded-xl p-4">
-                <p className="font-serif italic text-sm text-brand-dark">
-                  &ldquo;Just as a raaga evokes a distinct mood in music, every painting carries a quiet emotional resonance.&rdquo;
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div {...fadeUp} className="lg:col-span-6 space-y-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-accent">
-              Why Raaga?
-            </span>
-            <h2 className="font-serif text-2xl md:text-4xl text-brand-dark leading-snug">
-              Where Ancient Calm Meets Modern Living
-            </h2>
-            <p className="text-sm text-brand-dark/75 leading-relaxed">
-              In a fast, noisy world, your home should feel like a sanctuary. At Raaga Artspace, we craft original spiritual artworks, sacred mandalas, and serene minimalist line art using soothing earth palettes—sage, sand, warm beige, and muted gold.
-            </p>
-            <p className="text-sm text-brand-dark/75 leading-relaxed">
-              Each piece is paired with a Mindful Resonance Guide—suggesting ideal placement and a short 5-minute visual meditation so your art becomes part of your daily wellbeing.
-            </p>
-
-            {/* Quick Stats */}
-            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#EAE3DB]">
-              <div className="bg-brand-card border border-[#EAE3DB] rounded-xl p-3.5 text-center">
-                <div className="font-serif text-xl md:text-2xl font-bold text-brand-dark">100%</div>
-                <div className="text-[11px] text-brand-dark/60 mt-0.5">Original Art</div>
-              </div>
-              <div className="bg-brand-card border border-[#EAE3DB] rounded-xl p-3.5 text-center">
-                <div className="font-serif text-xl md:text-2xl font-bold text-brand-dark">4.9★</div>
-                <div className="text-[11px] text-brand-dark/60 mt-0.5">Collector Rating</div>
-              </div>
-              <div className="bg-brand-card border border-[#EAE3DB] rounded-xl p-3.5 text-center">
-                <div className="font-serif text-xl md:text-2xl font-bold text-brand-dark">Pan-India</div>
-                <div className="text-[11px] text-brand-dark/60 mt-0.5">Safe Shipping</div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Four Pillars */}
-      <section className="bg-brand-light border-y border-[#EAE3DB] py-14 md:py-20 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto">
-          <motion.div {...fadeUp} className="text-center max-w-xl mx-auto mb-10 space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-accent">
-              Our Craft
-            </span>
-            <h2 className="font-serif text-2xl md:text-4xl text-brand-dark">
-              The Raaga Promise
-            </h2>
-          </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {pillars.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.45, delay: idx * 0.08 }}
-                  className="bg-brand-card border border-[#EAE3DB] rounded-2xl p-6 space-y-3 shadow-2xs hover:shadow-md transition-shadow"
-                >
-                  <div className="w-10 h-10 rounded-full bg-brand-accent/15 text-brand-accent flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-serif text-lg text-brand-dark">{item.title}</h3>
-                  <p className="text-xs text-brand-dark/70 leading-relaxed">{item.desc}</p>
-                </motion.div>
-              );
-            })}
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="max-w-5xl mx-auto px-4 md:px-8 py-14 md:py-20 text-center space-y-5">
-        <motion.div {...fadeUp} className="space-y-4">
-          <h2 className="font-serif text-2xl md:text-4xl text-brand-dark">
-            Find the Canvas That Speaks to You
-          </h2>
-          <p className="text-sm text-brand-dark/65 max-w-lg mx-auto">
-            Browse our curated gallery of spiritual, mandala, and minimalist artworks—or watch behind-the-scenes studio reels.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/"
-              className="bg-brand-dark hover:bg-brand-dark/90 text-white text-xs font-bold uppercase tracking-widest px-7 py-3.5 rounded-full transition-all inline-flex items-center gap-2"
-            >
-              <span>Explore Gallery</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </motion.div>
+      <section className="wrap py-7 lg:py-12">
+        <ul className="grid gap-x-8 gap-y-6 md:grid-cols-3">
+          {CHAPTERS.map(({ title, text, link, photo }) => (
+            <li key={title} className="rise flex items-center gap-4 md:flex-col md:items-start lg:flex-row lg:items-center lg:gap-5">
+              <Image
+                src={photo}
+                alt=""
+                sizes="9rem"
+                className="h-40 w-26 shrink-0 rounded-full object-cover lg:h-52 lg:w-34"
+              />
+              <div>
+                <h2 className="title-small">{title}</h2>
+                <p className="mt-1 leading-relaxed">{text}</p>
+                <Link href={link.href} className="link inline-block py-2">
+                  {link.label}
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
-    </div>
+
+      <section className="bg-leaf text-rice [--focus:var(--turmeric)]">
+        <div className="wrap grid items-center gap-x-12 gap-y-5 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:py-10">
+          <Image
+            src={packed}
+            alt="Parcels from Raaga Artspace, packed and ready to go"
+            sizes="(min-width: 44rem) 45vw, 100vw"
+            className="rise h-52 w-full rounded-[2rem] object-cover md:h-72"
+          />
+          <div className="rise">
+            <h2 className="title">Packed by the same hands</h2>
+            <p className="mt-2 max-w-[34rem] text-[1.0625rem] leading-relaxed">
+              We also wrap every order ourselves and stamp our name on it. You can watch us do it in our
+              videos. More than 3,900 people follow our work on{' '}
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-turmeric underline underline-offset-4"
+              >
+                Instagram
+              </a>
+              .
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/shop" className="btn btn-sun">
+                Go to the shop
+              </Link>
+              <Link href="/blog" className="btn btn-line">
+                Watch the videos
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

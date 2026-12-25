@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
-import Head from "next/head";
+import type { Metadata, Viewport } from "next";
+import { El_Messiri, Mulish } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layouts/Navbar";
 import Footer from "@/components/layouts/Footer";
@@ -11,20 +10,19 @@ import AuthProvider from "@/components/providers/AuthProvider";
 import QueryProvider from "@/components/providers/QueryProvider";
 import { whatsappUrl } from "@/lib/contact";
 
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
+const text = Mulish({ variable: "--font-text", subsets: ["latin"] });
 
-const playfair = Playfair_Display({
-  variable: "--font-serif",
-  subsets: ["latin"],
-});
+// Its strokes get wider at the ends, like the letters of our logo.
+const title = El_Messiri({ variable: "--font-title", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Raaga Artspace | Mindful & Spiritual Art Gallery",
-  description: "Explore spiritual artworks, handmade canvas paintings, and Zen decor. Place orders online and experience mindful design for your home.",
+  title: "Raaga Artspace | Hand-painted Telugu art for your home",
+  description: "Hand-painted trays, Little Ganeshas, frames and paintings, or a piece made just for you.",
 };
+
+// The browser bar of a phone gets the colour of our menu.
+// "cover" lets the bars at the bottom keep clear of the line that iPhones have there.
+export const viewport: Viewport = { themeColor: "#7e1d17", viewportFit: "cover" };
 
 export default function RootLayout({
   children,
@@ -32,13 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
-      <Head>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="shortcut icon" href="/favicon.ico" />
-      </Head>
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans overflow-x-hidden">
+    <html lang="en" className={`${text.variable} ${title.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <AuthProvider>
           <QueryProvider>
             <Navbar />

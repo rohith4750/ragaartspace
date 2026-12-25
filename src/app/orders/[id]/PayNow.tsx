@@ -37,11 +37,11 @@ export default function PayNow({ orderId, token, payment }: Props) {
         type="button"
         onClick={handleClick}
         disabled={isPaying}
-        className="bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 text-white text-xs font-bold tracking-widest uppercase px-8 py-3.5 rounded-full transition-colors cursor-pointer"
+        className="btn btn-red"
       >
         {isPaying ? 'Waiting for payment...' : `Pay ${formatRupees(toRupees(payment.amountPaise))}`}
       </button>
-      {message && <p role="alert" className="text-xs text-red-700">{message}</p>}
+      {message && <p role="alert" className="font-medium text-kumkum">{message}</p>}
     </div>
   );
 }

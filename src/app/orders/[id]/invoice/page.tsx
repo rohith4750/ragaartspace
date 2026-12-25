@@ -40,21 +40,21 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const isSameState = order.state === invoice.sellerState;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 md:px-8 py-12 w-full print:p-0 print:max-w-none">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 print:hidden">
+    <div className="mx-auto w-full max-w-4xl px-4 pb-8 pt-5 md:px-8 lg:pt-9 print:max-w-none print:p-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
           href={`/orders/${order.id}${typeof token === 'string' ? `?token=${token}` : ''}`}
-          className="text-sm text-brand-dark/60 hover:text-brand-dark"
+          className="link py-2"
         >
           Back to order
         </Link>
         <PrintButton />
       </div>
 
-      <article className="bg-white text-brand-dark rounded-2xl border border-[#EAE3DB] p-6 md:p-10 space-y-8 text-sm print:border-0 print:p-0">
-        <header className="flex flex-col sm:flex-row sm:justify-between gap-6 border-b border-[#EAE3DB] pb-6">
+      <article className="space-y-6 rounded-3xl border border-edge bg-white p-4 text-[0.9375rem] text-ink md:p-8 print:border-0 print:p-0">
+        <header className="flex flex-col sm:flex-row sm:justify-between gap-6 border-b border-edge pb-6">
           <div className="space-y-1">
-            <h1 className="font-serif text-2xl">{gstRate === null ? 'Invoice' : 'Tax Invoice'}</h1>
+            <h1 className="text-2xl font-bold">{gstRate === null ? 'Invoice' : 'Tax Invoice'}</h1>
             <p>Invoice no: <strong>{invoice.number}</strong></p>
             <p>Invoice date: {formatDate(invoice.issuedAt)}</p>
             <p>Order: #{orderNumber(order.id)}, {formatDate(order.createdAt)}</p>
@@ -77,7 +77,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#EAE3DB] text-xs">
+              <tr className="border-b border-edge text-sm">
                 <th className="py-2 pr-3">Item</th>
                 {gstRate !== null && <th className="py-2 pr-3">HSN</th>}
                 <th className="py-2 pr-3 text-right">Qty</th>
@@ -89,10 +89,10 @@ export default async function InvoicePage({ params, searchParams }: Props) {
             </thead>
             <tbody>
               {lines.map(({ item, total, taxable, tax }) => (
-                <tr key={item.id} className="border-b border-[#F8F4EF] align-top">
+                <tr key={item.id} className="border-b border-edge align-top">
                   <td className="py-3 pr-3">
                     {item.title}
-                    <span className="block text-xs text-brand-dark/70">
+                    <span className="block text-sm text-ink/75">
                       {[item.dimensions, item.finish].filter(Boolean).join(', ')}
                     </span>
                   </td>
@@ -128,11 +128,11 @@ export default async function InvoicePage({ params, searchParams }: Props) {
               )}
             </>
           )}
-          <dt className="font-semibold text-base border-t border-[#EAE3DB] pt-2">Total</dt>
-          <dd className="font-semibold text-base border-t border-[#EAE3DB] pt-2">{paise(sum('total'))}</dd>
+          <dt className="font-semibold text-base border-t border-edge pt-2">Total</dt>
+          <dd className="font-semibold text-base border-t border-edge pt-2">{paise(sum('total'))}</dd>
         </dl>
 
-        <footer className="text-xs text-brand-dark/70 border-t border-[#EAE3DB] pt-4 space-y-1">
+        <footer className="text-sm text-ink/75 border-t border-edge pt-4 space-y-1">
           {gstRate !== null && <p>Tax is not payable on reverse charge.</p>}
           {order.razorpayPaymentId && <p>Paid online with Razorpay. Payment ID: {order.razorpayPaymentId}</p>}
           <p>This is a computer-generated invoice and does not need a signature.</p>

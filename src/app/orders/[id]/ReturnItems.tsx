@@ -12,9 +12,6 @@ interface Props {
   deadline: string;
 }
 
-const INPUT_CLASS =
-  'w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent';
-
 export default function ReturnItems({ orderId, token, items, deadline }: Props) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -45,12 +42,8 @@ export default function ReturnItems({ orderId, token, items, deadline }: Props) 
 
   if (!isOpen) {
     return (
-      <div className="flex flex-wrap items-center gap-3 text-sm text-brand-dark/70">
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="border border-[#EAE3DB] hover:border-brand-dark text-brand-dark text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-full cursor-pointer"
-        >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button type="button" onClick={() => setIsOpen(true)} className="btn btn-line">
           Return items
         </button>
         <span>You can ask for a return until {deadline}.</span>
@@ -59,8 +52,8 @@ export default function ReturnItems({ orderId, token, items, deadline }: Props) 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="border border-[#EAE3DB] rounded-2xl p-5 space-y-4 text-sm text-brand-dark/80">
-      <h2 className="font-serif text-lg text-brand-dark">Return items</h2>
+    <form onSubmit={handleSubmit} className="card space-y-3.5 p-4 lg:p-6">
+      <h2 className="title-small">Return items</h2>
       <p>Choose what you would like to send back. We will reply by email.</p>
 
       {items.map((item) => (
@@ -69,7 +62,7 @@ export default function ReturnItems({ orderId, token, items, deadline }: Props) 
           <select
             value={quantities[item.id] ?? 0}
             onChange={(e) => setQuantities({ ...quantities, [item.id]: Number(e.target.value) })}
-            className="bg-brand-light border border-[#EAE3DB] rounded-lg px-3 py-2"
+            className="field w-auto"
           >
             {Array.from({ length: item.available + 1 }, (_, quantity) => (
               <option key={quantity} value={quantity}>
@@ -80,39 +73,39 @@ export default function ReturnItems({ orderId, token, items, deadline }: Props) 
         </label>
       ))}
 
-      <label className="block space-y-2">
-        <span className="block text-xs font-semibold">Reason</span>
-        <select required value={reason} onChange={(e) => setReason(e.target.value)} className={INPUT_CLASS}>
+      <label className="block">
+        <span className="label">Reason</span>
+        <select required value={reason} onChange={(e) => setReason(e.target.value)} className="field">
           <option value="">Choose a reason</option>
           {RETURN_REASONS.map((option) => (
             <option key={option}>{option}</option>
           ))}
         </select>
       </label>
-      <label className="block space-y-2">
-        <span className="block text-xs font-semibold">Anything else we should know? (optional)</span>
+      <label className="block">
+        <span className="label">Anything else we should know? (optional)</span>
         <textarea
           rows={3}
           maxLength={1000}
           value={details}
           onChange={(e) => setDetails(e.target.value)}
-          className={`${INPUT_CLASS} resize-none`}
+          className="field"
         />
       </label>
 
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="problem">{error}</p>}
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
           disabled={isSending || chosen.length === 0}
-          className="bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-full cursor-pointer"
+          className="btn btn-red"
         >
           {isSending ? 'Sending...' : 'Ask for a return'}
         </button>
         <button
           type="button"
           onClick={() => setIsOpen(false)}
-          className="border border-[#EAE3DB] hover:border-brand-dark text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-full cursor-pointer"
+          className="btn btn-line"
         >
           Close
         </button>

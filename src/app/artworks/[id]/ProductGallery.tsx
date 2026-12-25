@@ -1,9 +1,16 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, ViewTransition } from 'react';
+import Photo from '@/components/ui/Photo';
+
+interface Props {
+  id: string;
+  photos: string[];
+  title: string;
+}
 
 /** The photos of a product. Swipe them on a phone, or pick one from the small ones below. */
-export default function ProductGallery({ photos, title }: { photos: string[]; title: string }) {
+export default function ProductGallery({ id, photos, title }: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
 
@@ -11,24 +18,31 @@ export default function ProductGallery({ photos, title }: { photos: string[]; ti
     strip.current?.scrollTo({ left: index * strip.current.clientWidth, behavior: 'smooth' });
 
   return (
-    <div className="space-y-3">
-      <div
-        ref={strip}
-        onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex overflow-x-auto snap-x snap-mandatory rounded-xl border border-[#EAE3DB] bg-brand-light [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {photos.map((photo, i) => (
-          <img
-            key={photo}
-            src={photo}
-            alt={i === 0 ? title : `${title}, photo ${i + 1}`}
-            className="w-full shrink-0 snap-center aspect-square object-contain"
-          />
-        ))}
-      </div>
+    <div>
+      {/* The photo flies here from the card in the shop. */}
+      <ViewTransition name={`photo-${id}`} share="photo" default="none">
+        <div
+          ref={strip}
+          onScroll={(e) =>
+            setCurrent(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))
+          }
+          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto rounded-3xl bg-rice [scrollbar-width:none] lg:rounded-[2rem] [&::-webkit-scrollbar]:hidden"
+        >
+          {photos.map((photo, i) => (
+            <Photo
+              key={photo}
+              src={photo}
+              alt={i === 0 ? title : `${title}, photo ${i + 1}`}
+              sizes="(min-width: 44rem) 40rem, 100vw"
+              isFirst={i === 0}
+              className="h-full w-full shrink-0 snap-center object-contain"
+            />
+          ))}
+        </div>
+      </ViewTransition>
 
       {photos.length > 1 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {photos.map((photo, i) => (
             <button
               key={photo}
@@ -36,11 +50,9 @@ export default function ProductGallery({ photos, title }: { photos: string[]; ti
               onClick={() => show(i)}
               aria-label={`Show photo ${i + 1} of ${photos.length}`}
               aria-current={i === current}
-              className={`w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border-2 cursor-pointer ${
-                i === current ? 'border-brand-accent' : 'border-[#EAE3DB]'
-              }`}
+              className={`h-14 w-14 cursor-pointer overflow-hidden rounded-2xl border-[3px] transition-colors lg:h-16 lg:w-16 ${i === current ? 'border-kumkum' : 'border-transparent'}`}
             >
-              <img src={photo} alt="" className="w-full h-full object-cover" />
+              <Photo src={photo} alt="" sizes="4rem" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

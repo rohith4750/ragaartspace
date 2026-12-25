@@ -73,13 +73,13 @@ export default function AdminShipmentsPage() {
   const statusOptions = ['All', 'Shipped', 'In Transit', 'Out For Delivery', 'Delivered', 'Failed'];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {/* Header and Controls */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
         <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Logistics Control Tower</h1>
+          <h1 className="font-serif text-3xl text-brand-dark mb-2">Shipments</h1>
           <p className="text-sm text-brand-dark/60">
-            Real-time package dispatch monitoring, carrier assignments, and shipping transit logs.
+            Every parcel you sent, with its courier and tracking number.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export default function AdminShipmentsPage() {
                 <tr className="text-[10px] uppercase tracking-widest text-brand-dark/40 border-b border-[#F8F4EF] pb-3">
                   <th className="pb-3 font-semibold">Shipment Key</th>
                   <th className="pb-3 font-semibold">Order ID</th>
-                  <th className="pb-3 font-semibold">Destination / Patron</th>
+                  <th className="pb-3 font-semibold">Customer</th>
                   <th className="pb-3 font-semibold">Carrier / Partner</th>
                   <th className="pb-3 font-semibold">Tracking Number</th>
                   <th className="pb-3 font-semibold">Transit Status</th>

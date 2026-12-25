@@ -1,0 +1,11 @@
+.gadapa {
+  height: 2.25rem;
+  border-block: 0.2rem solid #a3161a;
+  background: var(--turmeric) url('./gadapa.svg') center / auto 100% repeat-x;
+}
+
+@media (min-width: 64rem) {
+  .gadapa {
+    height: 3rem;
+  }
+}

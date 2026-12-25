@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Clock, CheckCircle, FileText, Mail, MapPin, Package, Phone, Truck } from 'lucide-react';
+import { ArrowUpRight, Check, ClipboardList, Package, Truck } from 'lucide-react';
 import StatusBadge from '@/components/orders/StatusBadge';
+import PageHeader from '@/components/ui/PageHeader';
+import Petals from '@/components/ui/Petals';
+import Photo from '@/components/ui/Photo';
 import { courierTrackingUrl } from '@/lib/couriers';
 import { formatDate, formatTime } from '@/lib/dates';
 import { formatRupees } from '@/lib/money';
@@ -25,7 +28,7 @@ export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{ token?: string | string[]; thanks?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -39,10 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const STEPS = [
-  { label: 'Order Placed', desc: 'We have received your order details.', icon: Clock },
-  { label: 'Processing', desc: 'Preparing your package.', icon: Package },
-  { label: 'Shipped', desc: 'On its way with the courier.', icon: Truck },
-  { label: 'Delivered', desc: 'Arrived at your sanctuary.', icon: CheckCircle },
+  { label: 'Placed', desc: 'We have your order.', icon: ClipboardList },
+  { label: 'Processing', desc: 'We are getting your package ready.', icon: Package },
+  { label: 'Shipped', desc: 'Your package is with the courier.', icon: Truck },
+  { label: 'Delivered', desc: 'Your package has arrived. Enjoy it!', icon: Check },
 ];
 
 /** Explains where the order stands when it is not simply on its way. */
@@ -78,221 +81,188 @@ export default async function OrderPage({ params, searchParams }: Props) {
     .filter((item) => item.available > 0);
   const canReturn = deadline !== null && deadline > new Date() && returnable.length > 0;
 
+  // The checkout sends people here with ?thanks=, right after they paid. They may open
+  // the same address again later, when the order is already on its way.
+  const isNew = query.thanks !== undefined && currentStep === 0;
+
   return (
-    <div className="max-w-3xl mx-auto px-4 md:px-8 py-12 w-full flex-grow">
-      <Link
-        href="/"
-        className="inline-flex items-center space-x-2 text-sm text-brand-dark/60 hover:text-brand-dark transition-colors mb-8"
+    <>
+      {isNew && <Petals />}
+      <PageHeader
+        title={isNew ? 'Thank you!' : `Order #${orderNumber(order.id)}`}
+        text={
+          isNew
+            ? `Your order #${orderNumber(order.id)} is placed. Updates come to ${order.email}.`
+            : `Placed on ${formatDate(order.createdAt)}`
+        }
+        color={isNew ? 'bg-turmeric' : 'bg-sky'}
+        muggu={16}
       >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Return to Gallery</span>
-      </Link>
-
-      <div className="bg-brand-card rounded-3xl p-6 md:p-10 border border-[#EAE3DB] shadow-xs space-y-10">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-[#F8F4EF] pb-6 gap-4">
-          <div className="space-y-1">
-            <h1 className="font-serif text-2xl md:text-3xl text-brand-dark">
-              Order #{orderNumber(order.id)}
-            </h1>
-            <p className="text-xs text-brand-dark/60">Placed on {formatDate(order.createdAt)}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={order.orderStatus} />
-            {(isPaid(order.paymentStatus) || currentStep >= 0) && (
-              <span className="flex items-center gap-1.5 text-xs text-brand-dark/60">
-                Payment: <StatusBadge status={order.paymentStatus} />
-              </span>
-            )}
-          </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <StatusBadge status={order.orderStatus} />
+          {(isPaid(order.paymentStatus) || currentStep >= 0) && (
+            <span className="flex items-center gap-1.5">
+              Payment: <StatusBadge status={order.paymentStatus} />
+            </span>
+          )}
         </div>
+      </PageHeader>
 
-        {note && (
-          <div className="bg-brand-light border border-[#EAE3DB] rounded-2xl p-5 text-sm text-brand-dark/80 leading-relaxed space-y-4">
-            <p>{note}</p>
-            {payment && <PayNow orderId={order.id} token={token} payment={payment} />}
-          </div>
-        )}
-
-        {currentStep >= 0 && (
-          <div className="space-y-6">
-            <h2 className="font-serif text-xl text-brand-dark">Delivery Progress</h2>
-            <ol className="grid grid-cols-1 md:grid-cols-4 gap-6 pt-4 relative">
-              <li aria-hidden className="hidden md:block absolute top-[44px] left-[12.5%] right-[12.5%] h-0.5 bg-[#EAE3DB]">
-                <span
-                  className="block h-full bg-brand-accent"
-                  style={{ width: `${(currentStep / (STEPS.length - 1)) * 100}%` }}
-                />
-              </li>
-              {STEPS.map(({ label, desc, icon: Icon }, index) => {
-                const isDone = index <= currentStep;
-                return (
-                  <li
-                    key={label}
-                    aria-current={index === currentStep ? 'step' : undefined}
-                    className="flex md:flex-col items-center gap-4 md:gap-3 md:text-center relative"
-                  >
-                    <span
-                      className={`w-14 h-14 rounded-full flex items-center justify-center border-2 flex-shrink-0 ${
-                        isDone
-                          ? 'bg-brand-accent border-brand-accent text-white shadow-xs'
-                          : 'bg-white border-[#EAE3DB] text-brand-dark/30'
-                      } ${index === currentStep ? 'ring-4 ring-brand-accent/20' : ''}`}
-                    >
-                      <Icon className="w-6 h-6" />
-                    </span>
-                    <span className="space-y-0.5">
-                      <span className={`block font-serif text-sm font-semibold ${isDone ? 'text-brand-dark' : 'text-brand-dark/60'}`}>
-                        {label}
-                      </span>
-                      <span className="block text-xs text-brand-dark/60 leading-relaxed">{desc}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        )}
-
-        {shipment && (
-          <div className="bg-brand-light border border-[#EAE3DB] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-brand-dark">
-            <div className="space-y-1">
-              <h2 className="font-serif text-lg flex items-center gap-2">
-                <Truck className="w-5 h-5 text-brand-accent" />
-                Shipped with {shipment.courierPartner}
-              </h2>
-              <p className="text-sm text-brand-dark/70">
-                Tracking ID: <span className="font-mono font-bold select-all">{shipment.trackingId}</span>
-                <span className="block text-xs mt-1">Courier status: {shipment.currentStatus}</span>
-              </p>
+      <div className="wrap grid flex-1 items-start gap-4 py-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:py-8">
+        <div className="min-w-0 space-y-4 lg:space-y-6">
+          {note && (
+            <div className="space-y-3 rounded-3xl bg-rice p-4 leading-relaxed lg:p-6">
+              <p>{note}</p>
+              {payment && <PayNow orderId={order.id} token={token} payment={payment} />}
             </div>
-            <a
-              href={courierTrackingUrl(shipment.courierPartner, shipment.trackingId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-brand-accent hover:bg-brand-accent-hover text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors text-center"
-            >
-              Track Package
-            </a>
-          </div>
-        )}
+          )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-[#F8F4EF]">
-          <div className="space-y-4">
-            <h2 className="font-serif text-lg text-brand-dark flex items-center gap-2">
-              <FileText className="w-5 h-5 text-brand-accent" />
-              Items
-            </h2>
-            <div className="bg-brand-light border border-[#EAE3DB] p-5 rounded-2xl space-y-4 text-sm">
-              {order.items.map((item) => (
-                <div key={item.id} className="flex justify-between items-start gap-3 pb-4 border-b border-[#EAE3DB]">
-                  <div className="flex items-start space-x-3">
-                    <span className="w-12 h-12 rounded-lg bg-white overflow-hidden flex-shrink-0 border border-[#EAE3DB]">
-                      <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
-                    </span>
-                    <div>
-                      <span className="font-serif font-medium text-brand-dark block">{item.title}</span>
-                      <span className="text-xs text-brand-dark/60 block">{item.dimensions}</span>
-                      <span className="text-xs text-brand-dark/60 block">
-                        {item.finish && `${item.finish}, `}Qty: {item.quantity}
+          {currentStep >= 0 && (
+            <section className="card p-4 lg:p-6">
+              <h2 className="sr-only">Where your order is</h2>
+              <ol className="grid grid-cols-4">
+                {STEPS.map(({ label, icon: Icon }, index) => {
+                  const isDone = index <= currentStep;
+                  return (
+                    <li
+                      key={label}
+                      aria-current={index === currentStep ? 'step' : undefined}
+                      className="relative flex flex-col items-center gap-1.5 text-center text-sm font-semibold md:text-base"
+                    >
+                      {index > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute right-1/2 top-5.5 h-1 w-full ${isDone ? 'bg-leaf' : 'bg-edge'}`}
+                        />
+                      )}
+                      <span
+                        className={`relative z-1 flex h-12 w-12 items-center justify-center rounded-full ${isDone ? 'bg-leaf text-rice' : 'bg-edge text-ink/70'} ${index === currentStep ? 'ring-4 ring-turmeric' : ''}`}
+                      >
+                        <Icon className="h-6 w-6" />
                       </span>
-                    </div>
-                  </div>
-                  <span className="font-serif text-brand-dark whitespace-nowrap">
-                    {formatRupees(item.unitPrice * item.quantity)}
-                  </span>
+                      {label}
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-3 text-center">{STEPS[currentStep].desc}</p>
+              {shipment && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-rice p-3.5">
+                  <p className="leading-snug">
+                    <strong>{shipment.courierPartner}</strong>
+                    <span className="block">
+                      Tracking ID: <span className="select-all break-all font-semibold">{shipment.trackingId}</span>
+                    </span>
+                    <span className="block">Courier status: {shipment.currentStatus}</span>
+                  </p>
+                  <a
+                    href={courierTrackingUrl(shipment.courierPartner, shipment.trackingId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-red"
+                  >
+                    Track package
+                    <ArrowUpRight className="h-5 w-5" />
+                  </a>
                 </div>
-              ))}
+              )}
+            </section>
+          )}
 
-              <div className="flex justify-between font-semibold text-brand-dark text-base">
+          <section className="card p-4 lg:p-6">
+            <h2 className="title-small">Your pieces</h2>
+            <ul className="divide-y divide-edge">
+              {order.items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3.5 py-3">
+                  <Photo
+                    src={item.imageUrl}
+                    alt={item.title}
+                    sizes="5rem"
+                    className="h-20 w-16 shrink-0 rounded-2xl bg-rice object-cover"
+                  />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="block font-semibold">{item.title}</span>
+                    <span className="block text-ink/75">
+                      {[item.finish, item.dimensions].filter(Boolean).join(', ')}
+                    </span>
+                    <span className="block text-ink/75">Quantity: {item.quantity}</span>
+                  </span>
+                  <span className="font-bold">{formatRupees(item.unitPrice * item.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-2 border-t border-edge pt-3">
+              <p className="flex justify-between text-lg font-bold">
                 <span>{isPaid(order.paymentStatus) ? 'Total paid' : 'Total'}</span>
-                <span className="font-serif">{formatRupees(order.amount)}</span>
-              </div>
+                <span>{formatRupees(order.amount)}</span>
+              </p>
               {order.refunds.map((refund) => (
-                <div key={refund.id} className="flex justify-between gap-3 text-brand-dark/70">
+                <p key={refund.id} className="flex justify-between gap-3">
                   <span>
                     Refund
-                    <span className="block text-xs">
+                    <span className="block text-[0.9375rem] text-ink/75">
                       {refund.status === REFUND_STATUS.PROCESSED && refund.processedAt
                         ? `Sent on ${formatDate(refund.processedAt)}. Banks can take 5 to 7 working days.`
                         : 'We are processing it.'}
                     </span>
                   </span>
-                  <span className="font-serif whitespace-nowrap">- {formatRupees(refund.amount)}</span>
-                </div>
+                  <span className="whitespace-nowrap font-bold">- {formatRupees(refund.amount)}</span>
+                </p>
               ))}
               {order.invoice && (
                 <Link
                   href={`/orders/${order.id}/invoice${token ? `?token=${token}` : ''}`}
-                  className="inline-block text-xs font-bold uppercase tracking-wider text-brand-accent hover:underline"
+                  className="link inline-block py-2"
                 >
                   View invoice
                 </Link>
               )}
             </div>
-          </div>
-
-          <div className="space-y-4">
-            <h2 className="font-serif text-lg text-brand-dark flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-brand-accent" />
-              Delivery Location
-            </h2>
-            <div className="bg-brand-light border border-[#EAE3DB] p-5 rounded-2xl space-y-4 text-sm">
-              <div className="font-medium text-brand-dark border-b border-[#EAE3DB] pb-2 text-base">
-                {order.customerName}
-              </div>
-              <div className="space-y-2 text-brand-dark/70">
-                <div className="flex items-center space-x-2">
-                  <Mail className="w-4 h-4 text-brand-dark/40 flex-shrink-0" />
-                  <span className="break-all">{order.email}</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Phone className="w-4 h-4 text-brand-dark/40 flex-shrink-0" />
-                  <span>{order.phone}</span>
-                </div>
-                <div className="flex items-start space-x-2">
-                  <MapPin className="w-4 h-4 text-brand-dark/40 mt-0.5 flex-shrink-0" />
-                  <span className="leading-relaxed break-words min-w-0">{order.address}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          </section>
         </div>
 
-        {order.returnRequests.length > 0 && (
-          <div className="space-y-4">
-            <h2 className="font-serif text-lg text-brand-dark">Returns</h2>
-            {order.returnRequests.map((request) => (
-              <div key={request.id} className="bg-brand-light border border-[#EAE3DB] p-5 rounded-2xl text-sm text-brand-dark/80 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Requested on {formatDate(request.createdAt)}</span>
-                  <StatusBadge status={request.status} />
-                </div>
-                <ul>
-                  {request.items.map((line) => (
-                    <li key={line.id}>
-                      {order.items.find((item) => item.id === line.orderItemId)?.title} × {line.quantity}
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-xs">Reason: {request.reason}</p>
-                {request.adminNote && <p className="text-xs">Our reply: {request.adminNote}</p>}
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="min-w-0 space-y-4 lg:space-y-6">
+          <section className="card p-4 leading-relaxed lg:p-6">
+            <h2 className="title-small mb-1">Where we send it</h2>
+            <p className="font-semibold">{order.customerName}</p>
+            <p className="break-words">{order.address}</p>
+            <p>{order.phone}</p>
+            <p className="break-all">{order.email}</p>
+          </section>
 
-        {canReturn && (
-          <ReturnItems
-            orderId={order.id}
-            token={token}
-            items={returnable}
-            deadline={formatDate(deadline)}
-          />
-        )}
-        {CANCELLABLE_STATUSES.includes(order.orderStatus) && (
-          <CancelOrder orderId={order.id} token={token} willRefund={isPaid(order.paymentStatus)} />
-        )}
+          {order.returnRequests.length > 0 && (
+            <section className="card p-4 lg:p-6">
+              <h2 className="title-small">Returns</h2>
+              <ul className="divide-y divide-edge">
+                {order.returnRequests.map((request) => (
+                  <li key={request.id} className="space-y-1 py-3 last:pb-0">
+                    <p className="flex flex-wrap items-center justify-between gap-2">
+                      Requested on {formatDate(request.createdAt)}
+                      <StatusBadge status={request.status} />
+                    </p>
+                    <ul>
+                      {request.items.map((line) => (
+                        <li key={line.id}>
+                          {order.items.find((item) => item.id === line.orderItemId)?.title} × {line.quantity}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>Reason: {request.reason}</p>
+                    {request.adminNote && <p>Our reply: {request.adminNote}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {canReturn && (
+            <ReturnItems orderId={order.id} token={token} items={returnable} deadline={formatDate(deadline)} />
+          )}
+          {CANCELLABLE_STATUSES.includes(order.orderStatus) && (
+            <CancelOrder orderId={order.id} token={token} willRefund={isPaid(order.paymentStatus)} />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

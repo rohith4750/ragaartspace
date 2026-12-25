@@ -26,28 +26,30 @@ export default function PhotoPicker({ photos, limit, isAdding, onAdd, onRemove, 
   return (
     <div className="flex flex-wrap gap-3">
       {photos.map((photo, i) => (
-        <div key={photo} className="relative w-20 space-y-1 text-center text-[11px]">
+        <div key={photo} className="relative w-21 text-center text-[0.8125rem]">
           <img
             src={photo}
             alt={`Photo ${i + 1}`}
-            className="w-20 h-20 rounded-xl object-cover border border-[#EAE3DB]"
+            className="h-21 w-21 rounded-2xl object-cover"
           />
           <button
             type="button"
             onClick={() => onRemove(photo)}
             aria-label={`Remove photo ${i + 1}`}
-            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-brand-dark text-white flex items-center justify-center cursor-pointer"
+            className="absolute -right-3 -top-3 flex h-11 w-11 cursor-pointer items-center justify-center"
           >
-            <X className="w-3.5 h-3.5" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-rice">
+              <X className="h-4 w-4" />
+            </span>
           </button>
           {onMakeMain &&
             (i === 0 ? (
-              <span className="font-semibold text-brand-dark">Main photo</span>
+              <span className="font-semibold">Main photo</span>
             ) : (
               <button
                 type="button"
                 onClick={() => onMakeMain(photo)}
-                className="text-brand-accent hover:underline cursor-pointer"
+                className="cursor-pointer font-semibold text-kumkum underline underline-offset-2"
               >
                 Make main
               </button>
@@ -56,11 +58,11 @@ export default function PhotoPicker({ photos, limit, isAdding, onAdd, onRemove, 
       ))}
 
       {photos.length < limit && (
-        <label className="w-20 h-20 rounded-xl border border-dashed border-brand-accent bg-brand-light flex flex-col items-center justify-center gap-1 text-[11px] text-brand-dark/70 cursor-pointer focus-within:outline-2 focus-within:outline-brand-accent">
+        <label className="flex h-21 w-21 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-kumkum/50 bg-rice text-[0.8125rem] font-semibold transition-colors focus-within:outline-3 focus-within:outline-kumkum hover:border-kumkum">
           {isAdding ? (
-            <Loader2 className="w-5 h-5 animate-spin text-brand-accent" />
+            <Loader2 className="h-6 w-6 animate-spin text-kumkum" />
           ) : (
-            <ImagePlus className="w-5 h-5 text-brand-accent" />
+            <ImagePlus className="h-6 w-6 text-kumkum" />
           )}
           Add photo
           <input

@@ -1,0 +1,67 @@
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: min(26rem, 100vw - 2.5rem);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.2, 1), overlay 0.35s allow-discrete,
+    display 0.35s allow-discrete;
+}
+
+/* Keeps clear of the camera and the bottom line of an iPhone. */
+.sheet > div {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.left {
+  --away: -100%;
+}
+
+.left > div {
+  padding-left: env(safe-area-inset-left);
+}
+
+.right {
+  --away: 100%;
+  left: auto;
+}
+
+.right > div {
+  padding-right: env(safe-area-inset-right);
+}
+
+.sheet:not([open]) {
+  translate: var(--away) 0;
+}
+
+.sheet::backdrop {
+  background: rgb(24 6 4 / 0);
+  transition: background-color 0.35s, overlay 0.35s allow-discrete, display 0.35s allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  background: rgb(24 6 4 / 0.6);
+}
+
+@starting-style {
+  .sheet[open] {
+    translate: var(--away) 0;
+  }
+
+  .sheet[open]::backdrop {
+    background: rgb(24 6 4 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop {
+    transition: none;
+  }
+}

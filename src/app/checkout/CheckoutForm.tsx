@@ -4,7 +4,10 @@ import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { ChevronDown, Loader2, ShieldCheck } from 'lucide-react';
+import Empty from '@/components/ui/Empty';
+import Muggu from '@/components/ui/Muggu';
+import Photo from '@/components/ui/Photo';
 import { formatRupees } from '@/lib/money';
 import { payForOrder } from '@/lib/pay';
 import { INDIAN_STATES, lookupPincode } from '@/lib/pincode';
@@ -12,15 +15,16 @@ import { bagTotal, useCart } from '@/store/useCart';
 import type { Artwork } from '@/types';
 import { CheckoutError, forgetStartedOrder, startOrder } from './start-order';
 
-const INPUT_CLASS =
-  'w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark';
+interface FieldProps {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, className = '', children }: FieldProps) {
   return (
-    <label className="block space-y-2">
-      <span className="block text-xs uppercase tracking-wider text-brand-dark/70 font-semibold">
-        {label}
-      </span>
+    <label className={`block min-w-0 ${className}`}>
+      <span className="label">{label}</span>
       {children}
     </label>
   );
@@ -65,7 +69,7 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
     setStep('done');
     forgetStartedOrder();
     clearCart();
-    router.push(`/orders/${orderId}?token=${token}`);
+    router.push(`/orders/${orderId}?token=${token}&thanks=1`);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -99,246 +103,196 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
 
   if (!isInBrowser) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-brand-accent" />
+      <div className="flex min-h-[70vh] flex-1 items-center justify-center">
+        <Loader2 className="h-9 w-9 animate-spin text-kumkum" />
       </div>
     );
   }
 
   if (cartItems.length === 0 && step !== 'done') {
     return (
-      <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-6">
-        <div className="bg-brand-light w-16 h-16 rounded-full flex items-center justify-center mx-auto border border-[#EAE3DB]">
-          <ShoppingBag className="w-8 h-8 text-brand-dark/40" />
-        </div>
-        <h1 className="font-serif text-2xl text-brand-dark">Your cart is empty</h1>
-        <p className="text-sm text-brand-dark/60 max-w-sm mx-auto">
-          {message || 'Please add artworks to your cart before proceeding to the checkout.'}
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center space-x-2 bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase px-8 py-3.5 rounded-full transition-all duration-300 shadow-xs"
+      <div className="flex flex-1 items-center py-4">
+        <Empty
+          title="Your bag is empty"
+          text={message || 'Find a piece you love, and add it to your bag first.'}
+          muggu={4}
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Go to Gallery</span>
-        </Link>
+          <Link href="/shop" className="btn btn-red">
+            Go to the shop
+          </Link>
+        </Empty>
       </div>
     );
   }
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 w-full flex-grow">
-      <Link
-        href="/"
-        className="inline-flex items-center space-x-2 text-sm text-brand-dark/60 hover:text-brand-dark mb-8 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Return to Gallery</span>
-      </Link>
+  const pieces = cartItems.reduce((sum, { quantity }) => sum + quantity, 0);
+  const summary = (
+    <>
+      <ul className="max-h-72 divide-y divide-edge overflow-y-auto">
+        {cartItems.map((item) => (
+          <li key={`${item.artwork.id}-${item.finish}`} className="flex items-center gap-3 py-2.5">
+            <Photo
+              src={item.artwork.imageUrl}
+              alt=""
+              sizes="4rem"
+              className="h-16 w-13 shrink-0 rounded-xl bg-rice object-cover"
+            />
+            <span className="min-w-0 flex-1 leading-snug">
+              <span className="block font-semibold">{item.artwork.title}</span>
+              <span className="text-[0.9375rem] text-ink/75">
+                {item.finish && `${item.finish}, `}Quantity: {item.quantity}
+              </span>
+            </span>
+            <span className="font-semibold">{formatRupees(item.artwork.price * item.quantity)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex justify-between border-t border-edge pt-3">
+        <span>Delivery</span>
+        <span className="font-semibold text-leaf">Free</span>
+      </p>
+    </>
+  );
 
-      <h1 className="font-serif text-3xl text-brand-dark mb-10">Checkout</h1>
+  return (
+    <div className="wrap flex-1 pb-8 pt-5 lg:pb-12 lg:pt-9">
+      <h1 className="title">Checkout</h1>
 
       {(message || !canPay) && (
-        <div role="alert" className="bg-red-50 text-red-700 text-sm p-4 rounded-xl mb-6 border border-red-100">
+        <p role="alert" className="problem mt-3">
           {message || 'Online payment is not available right now. Please try again later.'}
-        </div>
+        </p>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-        <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-8">
-          <div className="bg-brand-card p-6 md:p-8 rounded-2xl border border-[#EAE3DB] space-y-6">
-            <h2 className="font-serif text-xl text-brand-dark border-b border-[#F8F4EF] pb-3">
-              Shipping & Contact Details
-            </h2>
+      <div className="mt-3 grid items-start gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        {/* On a phone the pieces are one line that opens. */}
+        <details className="fold group rounded-3xl bg-rice px-4 lg:hidden">
+          <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+            Your bag: {pieces} {pieces === 1 ? 'piece' : 'pieces'}
+            <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
+            <span className="ml-auto text-lg font-bold">{formatRupees(total)}</span>
+          </summary>
+          <div className="pb-4">{summary}</div>
+        </details>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Full Name">
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  autoComplete="name"
-                  value={details.customerName}
-                  onChange={(e) => update({ customerName: e.target.value })}
-                  className={INPUT_CLASS}
-                  placeholder="e.g. Priya Sharma"
-                />
-              </Field>
-              <Field label="Mobile Number">
-                <input
-                  type="tel"
-                  required
-                  autoComplete="tel"
-                  value={details.phone}
-                  onChange={(e) => update({ phone: e.target.value })}
-                  className={INPUT_CLASS}
-                  placeholder="e.g. 98765 43210"
-                />
-              </Field>
-            </div>
+        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-x-3 gap-y-3.5 lg:gap-x-4">
+          <Field label="Full name" className="col-span-2 md:col-span-1">
+            <input
+              type="text"
+              required
+              maxLength={100}
+              autoComplete="name"
+              value={details.customerName}
+              onChange={(e) => update({ customerName: e.target.value })}
+              className="field"
+            />
+          </Field>
+          <Field label="Mobile number" className="col-span-2 md:col-span-1">
+            <input
+              type="tel"
+              required
+              autoComplete="tel"
+              value={details.phone}
+              onChange={(e) => update({ phone: e.target.value })}
+              className="field"
+              placeholder="98765 43210"
+            />
+          </Field>
+          <Field label="Email" className="col-span-2">
+            <input
+              type="email"
+              required
+              maxLength={200}
+              autoComplete="email"
+              value={details.email}
+              onChange={(e) => update({ email: e.target.value })}
+              className="field"
+              placeholder="We send your order updates here"
+            />
+          </Field>
+          <Field label="Address" className="col-span-2">
+            <textarea
+              required
+              rows={2}
+              maxLength={400}
+              autoComplete="street-address"
+              value={details.street}
+              onChange={(e) => update({ street: e.target.value })}
+              className="field"
+              placeholder="House number, building, street, area"
+            />
+          </Field>
+          <Field label="PIN code">
+            <input
+              type="text"
+              required
+              inputMode="numeric"
+              pattern="\d{6}"
+              title="6-digit PIN code"
+              autoComplete="postal-code"
+              value={details.pincode}
+              onChange={(e) => handlePincode(e.target.value)}
+              className="field"
+              placeholder="560001"
+            />
+            {pincodeError && <span className="mt-1 block font-medium text-kumkum">{pincodeError}</span>}
+          </Field>
+          <Field label="City">
+            <input
+              type="text"
+              required
+              maxLength={100}
+              autoComplete="address-level2"
+              value={details.city}
+              onChange={(e) => update({ city: e.target.value })}
+              className="field"
+            />
+          </Field>
+          <Field label="State" className="col-span-2">
+            <select
+              required
+              autoComplete="address-level1"
+              value={details.state}
+              onChange={(e) => update({ state: e.target.value })}
+              className="field"
+            >
+              <option value="">Choose a state</option>
+              {INDIAN_STATES.map((state) => (
+                <option key={state}>{state}</option>
+              ))}
+            </select>
+          </Field>
 
-            <Field label="Email Address">
-              <input
-                type="email"
-                required
-                maxLength={200}
-                autoComplete="email"
-                value={details.email}
-                onChange={(e) => update({ email: e.target.value })}
-                className={INPUT_CLASS}
-                placeholder="We send your order updates here"
-              />
-            </Field>
-
-            <Field label="Address">
-              <textarea
-                required
-                rows={3}
-                maxLength={400}
-                autoComplete="street-address"
-                value={details.street}
-                onChange={(e) => update({ street: e.target.value })}
-                className={`${INPUT_CLASS} resize-none`}
-                placeholder="Flat / House no, Building, Street, Area"
-              />
-            </Field>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Field label="PIN Code">
-                <input
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  pattern="\d{6}"
-                  title="6-digit PIN code"
-                  autoComplete="postal-code"
-                  value={details.pincode}
-                  onChange={(e) => handlePincode(e.target.value)}
-                  className={INPUT_CLASS}
-                  placeholder="e.g. 560001"
-                />
-                {pincodeError && <span className="block text-xs text-red-600">{pincodeError}</span>}
-              </Field>
-              <Field label="City">
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  autoComplete="address-level2"
-                  value={details.city}
-                  onChange={(e) => update({ city: e.target.value })}
-                  className={INPUT_CLASS}
-                  placeholder="e.g. Bengaluru"
-                />
-              </Field>
-              <Field label="State">
-                <select
-                  required
-                  autoComplete="address-level1"
-                  value={details.state}
-                  onChange={(e) => update({ state: e.target.value })}
-                  className={INPUT_CLASS}
-                >
-                  <option value="">Choose a state</option>
-                  {INDIAN_STATES.map((state) => (
-                    <option key={state}>{state}</option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={!canPay || step !== 'form'}
-            className="w-full bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold tracking-widest uppercase py-4 rounded-full transition-all duration-300 shadow-md flex items-center justify-center space-x-2 cursor-pointer"
-          >
-            <CreditCard className="w-4 h-4" />
-            <span>Pay {formatRupees(total)}</span>
+          <button type="submit" disabled={!canPay || step !== 'form'} className="btn btn-red col-span-2 mt-1.5">
+            Pay {formatRupees(total)}
           </button>
-          <p className="flex items-center justify-center gap-1.5 text-xs text-brand-dark/60">
-            <ShieldCheck className="w-4 h-4 text-brand-accent" />
+          <p className="col-span-2 flex items-start justify-center gap-2 text-[0.9375rem] leading-snug">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-leaf" />
             You pay securely with Razorpay: UPI, cards, net banking or wallets.
           </p>
         </form>
 
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-brand-light p-6 md:p-8 rounded-2xl border border-[#EAE3DB] space-y-6">
-            <h2 className="font-serif text-xl text-brand-dark border-b border-[#EAE3DB] pb-3">
-              Order Summary
-            </h2>
-
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-              {cartItems.map((item) => (
-                <div
-                  key={`${item.artwork.id}-${item.finish}`}
-                  className="flex justify-between items-center gap-3 text-sm"
-                >
-                  <div className="flex items-center space-x-3">
-                    <span className="bg-brand-card w-12 h-12 rounded-lg border border-[#EAE3DB] overflow-hidden flex-shrink-0">
-                      <img
-                        src={item.artwork.imageUrl}
-                        alt={item.artwork.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </span>
-                    <div>
-                      <span className="font-serif block text-brand-dark">{item.artwork.title}</span>
-                      <span className="text-xs text-brand-dark/60">
-                        {item.finish && `${item.finish}, `}Qty: {item.quantity}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="font-serif font-medium text-brand-dark">
-                    {formatRupees(item.artwork.price * item.quantity)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <hr className="border-[#EAE3DB]" />
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between text-brand-dark/70">
-                <span>Shipping</span>
-                <span className="text-brand-accent font-semibold uppercase text-xs tracking-wider">
-                  Free Delivery
-                </span>
-              </div>
-              <hr className="border-[#EAE3DB] border-dashed" />
-              <div className="flex justify-between items-center text-brand-dark font-semibold text-base">
-                <span>Total</span>
-                <span className="font-serif text-lg">{formatRupees(total)}</span>
-              </div>
-              <p className="text-xs text-brand-dark/60">Includes all taxes.</p>
-            </div>
-          </div>
-        </div>
+        <section className="sticky top-[calc(var(--bar)+1.25rem)] rounded-3xl bg-rice p-6 max-lg:hidden">
+          <h2 className="title-small">Your bag</h2>
+          {summary}
+          <p className="mt-1 flex items-baseline justify-between text-lg font-bold">
+            <span>Total</span>
+            <span className="text-2xl">{formatRupees(total)}</span>
+          </p>
+          <p className="text-[0.9375rem] text-ink/75">Includes all taxes.</p>
+        </section>
       </div>
 
       {step !== 'form' && (
-        <div
-          role="status"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-dark/40 backdrop-blur-xs px-4"
-        >
-          <div className="bg-brand-card p-8 rounded-3xl max-w-sm w-full border border-[#EAE3DB] shadow-2xl text-center space-y-6">
-            <div className="w-16 h-16 mx-auto flex items-center justify-center bg-brand-light rounded-full border border-[#EAE3DB]">
-              {step === 'paying' ? (
-                <Loader2 className="w-8 h-8 animate-spin text-brand-accent" />
-              ) : (
-                <CheckCircle2 className="w-10 h-10 text-brand-accent" />
-              )}
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-serif text-xl text-brand-dark">
-                {step === 'paying' ? 'Waiting for your payment' : 'Thank you!'}
-              </h3>
-              <p className="text-xs text-brand-dark/60">
-                {step === 'paying'
-                  ? 'Please finish in the payment window, and keep this page open.'
-                  : 'Opening your order...'}
-              </p>
-            </div>
+        <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 px-4">
+          <div className="card w-full max-w-sm p-6 text-center">
+            <Muggu drawing={step === 'paying' ? 5 : 6} className="mx-auto h-32 text-kumkum" />
+            <h2 className="title-small mt-3">{step === 'paying' ? 'Waiting for your payment' : 'Thank you!'}</h2>
+            <p className="mt-1">
+              {step === 'paying'
+                ? 'Please finish in the payment window, and keep this page open.'
+                : 'Opening your order...'}
+            </p>
           </div>
         </div>
       )}

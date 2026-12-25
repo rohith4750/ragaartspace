@@ -39,7 +39,7 @@ const COLOURS: Record<string, string> = {
 export default function StatusBadge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${COLOURS[status] ?? GREY}`}
+      className={`inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-[0.8125rem] font-semibold ${COLOURS[status] ?? GREY}`}
     >
       {status}
     </span>

@@ -3,8 +3,8 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Lock, Mail, User, Loader2, Sparkles } from 'lucide-react';
-import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
+import Muggu from '@/components/ui/Muggu';
 import { safeCallbackPath } from '@/lib/safe-redirect';
 
 function CombinedLoginPageContent() {
@@ -40,13 +40,13 @@ function CombinedLoginPageContent() {
   }, [status, session, router, searchParams]);
 
   // Show spinner while loading OR while already authenticated (redirect pending)
-  if (status === 'loading' || status === 'authenticated') {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-brand-accent" />
-      </div>
-    );
-  }
+  if (status === 'loading' || status === 'authenticated') return <Waiting />;
+
+  const chooseTab = (tab: 'login' | 'signup') => {
+    setActiveTab(tab);
+    setErrorMsg('');
+    setSuccessMsg('');
+  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,292 +130,144 @@ function CombinedLoginPageContent() {
     }
   };
 
+  const isLogin = activeTab === 'login';
+
   return (
-    <div className="min-h-[85vh] w-full flex flex-col md:grid md:grid-cols-2 flex-grow bg-background px-4 md:px-0">
-      {/* Left Panel: Brand Showcase (Desktop only) */}
-      <div className="hidden md:flex flex-col justify-center items-center bg-brand-light border-r border-[#EAE3DB] p-12 relative overflow-hidden">
-        {/* Subtle geometric grid background */}
-        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#A3B18A_1.5px,transparent_1.5px)] [background-size:24px_24px]" />
-        
-        <div className="relative max-w-md text-center space-y-8 flex flex-col items-center">
-          <div className="w-28 h-28 rounded-full overflow-hidden border border-[#EAE3DB] shadow-lg bg-white p-0.5 hover:scale-105 transition-transform duration-500">
-            <img
-              src="/images/logo.jpg"
-              alt="RAAGA Logo"
-              className="w-full h-full object-cover rounded-full"
-            />
-          </div>
-          
-          <div className="space-y-2">
-            <h2 className="font-serif text-3xl text-brand-dark tracking-widest uppercase font-medium">
-              RAAGA <span className="text-brand-accent italic">Artspace</span>
-            </h2>
-            <div className="w-12 h-0.5 bg-brand-accent/50 mx-auto" />
-          </div>
-          
-          <p className="text-xs text-brand-dark/75 leading-relaxed font-serif italic max-w-xs">
-            "Art that calms the mind, soothes the soul, and brings a sense of sacred sanctuary into your everyday space."
+    <div className="grid flex-1 md:grid-cols-2">
+      <section className="relative flex flex-col justify-center overflow-hidden bg-floor text-rice">
+        <Muggu
+          drawing={12}
+          className="absolute -right-10 -top-2 h-52 text-turmeric opacity-30 md:relative md:right-0 md:top-0 md:mx-auto md:mt-8 md:h-[min(22rem,38vw,40svh)] md:opacity-100 lg:mt-10 short:hidden"
+        />
+        <div className="relative px-4 pb-5 pt-6 md:px-8 md:pb-10 md:text-center">
+          <h1 className="title">{isLogin ? 'Welcome back' : 'Welcome'}</h1>
+          <p className="mx-auto mt-1 max-w-[26rem] text-[1.0625rem] leading-relaxed">
+            {isLogin ? 'Log in to see your orders.' : 'With an account, all your orders are in one place.'}
           </p>
-          
-          <div className="text-[10px] text-brand-dark/40 uppercase tracking-widest font-bold">
-            Visual Meditations & Sacred Geometries
-          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Right Panel: Auth Forms */}
-      <div className="flex flex-col justify-center items-center px-4 py-12 md:py-16 md:px-12 w-full flex-grow">
-        <div className="max-w-sm md:max-w-md w-full bg-brand-card rounded-3xl p-8 border border-[#EAE3DB] shadow-xs space-y-6">
-          {/* Header Title */}
-          <div className="text-center space-y-2">
-            {/* Logo on mobile only */}
-            <div className="md:hidden inline-flex items-center justify-center mb-2">
-              <div className="w-16 h-16 rounded-full overflow-hidden border border-[#EAE3DB] shadow-md bg-white p-0.5">
-                <img
-                  src="/images/logo.jpg"
-                  alt="RAAGA Logo"
-                  className="w-full h-full object-cover rounded-full"
+      <section className="flex flex-col justify-center px-4 py-6 md:px-8 md:py-10">
+        <div className="mx-auto w-full max-w-md">
+          <div className="grid grid-cols-2 rounded-full bg-rice p-1">
+            {(['login', 'signup'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => chooseTab(tab)}
+                aria-pressed={activeTab === tab}
+                className={`min-h-11 cursor-pointer rounded-full font-semibold transition-colors ${activeTab === tab ? 'bg-kumkum text-rice' : 'hover:text-kumkum'}`}
+              >
+                {tab === 'login' ? 'Log in' : 'Create account'}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={isLogin ? handleLoginSubmit : handleSignupSubmit} className="mt-5 space-y-3.5">
+            {errorMsg && (
+              <p role="alert" className="problem">
+                {errorMsg}
+              </p>
+            )}
+            {successMsg && (
+              <p role="status" className="rounded-2xl bg-leaf px-4 py-3 font-medium text-rice">
+                {successMsg}
+              </p>
+            )}
+            {!isLogin && (
+              <label className="block">
+                <span className="label">Your name</span>
+                <input
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="field"
                 />
-              </div>
-            </div>
-
-            <div className="inline-flex items-center space-x-1 bg-brand-accent/15 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider text-brand-dark mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
-              <span>RAAGA CUSTOMER PORTAL</span>
-            </div>
-            <h1 className="font-serif text-2xl text-brand-dark md:hidden">Raaga Sanctuary</h1>
-            <h1 className="font-serif text-2xl text-brand-dark hidden md:block">Welcome to the Sanctuary</h1>
-            <p className="text-xs text-brand-dark/50 max-w-[280px] mx-auto leading-relaxed">
-              Create an account or sign in to explore process blogs and track orders.
-            </p>
-          </div>
-
-          {/* Tab Selector */}
-          <div className="flex border border-[#EAE3DB] rounded-full p-1 bg-brand-light">
-            <button
-              onClick={() => {
-                setActiveTab('login');
-                setErrorMsg('');
-                setSuccessMsg('');
-              }}
-              className={`flex-1 py-2 text-xs font-semibold rounded-full uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === 'login'
-                  ? 'bg-brand-accent text-white shadow-xs'
-                  : 'text-brand-dark/60 hover:text-brand-dark'
-              }`}
-            >
-              Login
+              </label>
+            )}
+            <label className="block">
+              <span className="label">Email</span>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="field"
+              />
+            </label>
+            <label className="block">
+              <span className="label">{isLogin ? 'Password' : 'Password (at least 6 characters)'}</span>
+              <input
+                type="password"
+                required
+                minLength={isLogin ? undefined : 6}
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="field"
+              />
+            </label>
+            {!isLogin && (
+              <label className="block">
+                <span className="label">Password again</span>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="field"
+                />
+              </label>
+            )}
+            <button type="submit" disabled={isLoading} className="btn btn-red w-full">
+              {isLogin ? 'Log in' : 'Create account'}
+              {isLoading && <Loader2 className="h-5 w-5 animate-spin" />}
             </button>
-            <button
-              onClick={() => {
-                setActiveTab('signup');
-                setErrorMsg('');
-                setSuccessMsg('');
-              }}
-              className={`flex-1 py-2 text-xs font-semibold rounded-full uppercase tracking-wider transition-all cursor-pointer ${
-                activeTab === 'signup'
-                  ? 'bg-brand-accent text-white shadow-xs'
-                  : 'text-brand-dark/60 hover:text-brand-dark'
-              }`}
-            >
-              Sign Up
-            </button>
-          </div>
+          </form>
 
-          {/* Messages */}
-          {errorMsg && (
-            <div className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-100 text-center font-medium">
-              {errorMsg}
-            </div>
-          )}
-          {successMsg && (
-            <div className="bg-green-50 text-green-700 text-xs p-3 rounded-lg border border-green-100 text-center font-medium">
-              {successMsg}
-            </div>
-          )}
-
-          {/* Credentials Forms */}
-          {activeTab === 'login' ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. priya@example.com"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Sign In</span>}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSignupSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. Priya Sharma"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. priya@example.com"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Password (min 6 characters)
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Register Account</span>}
-              </button>
-            </form>
-          )}
-
-          {/* Divider */}
-          <div className="relative my-4 flex items-center justify-center">
-            <div className="absolute inset-x-0 h-px bg-[#EAE3DB]" />
-            <span className="relative bg-brand-card px-3 text-[10px] uppercase font-bold text-brand-dark/40">
-              Or continue with
-            </span>
-          </div>
-
-          {/* Google Authentication Button */}
-          <button
-            onClick={() => signIn('google')}
-            className="w-full border border-[#EAE3DB] hover:border-brand-accent bg-brand-light hover:bg-[#EAE3DB] text-brand-dark text-xs font-bold tracking-widest uppercase py-3.5 rounded-full transition-all duration-300 flex items-center justify-center space-x-2.5 cursor-pointer"
-          >
-            {/* Custom Chrome / Google Color Icon */}
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
+          <p className="my-3.5 flex items-center gap-4 before:h-px before:flex-1 before:bg-edge after:h-px after:flex-1 after:bg-edge">
+            or
+          </p>
+          <button type="button" onClick={() => signIn('google')} className="btn btn-line w-full">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-.1.8-1.5 2.5v2.08h2.4a11.5 11.5 0 0 0 3.5-6.43z"
+                d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.87c2.27-2.09 3.58-5.17 3.58-8.81z"
               />
               <path
                 fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3a7.15 7.15 0 0 1-11.19-3.76H2.43v3.18A12 12 0 0 0 12 24z"
+                d="M12 24c3.24 0 5.96-1.08 7.94-2.91l-3.87-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1A12 12 0 0 0 12 24z"
               />
-              <path
-                fill="#FBBC05"
-                d="M4.88 14.33a7.12 7.12 0 0 1 0-4.51V6.64H2.43a12 12 0 0 0 0 10.87z"
-              />
+              <path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.28a12 12 0 0 0 0 10.76z" />
               <path
                 fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.43A11.93 11.93 0 0 0 12 0 12 12 0 0 0 2.43 6.64l2.45 3.18a7.15 7.15 0 0 1 7.12-5.07z"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.43A11.97 11.97 0 0 0 1.28 6.62l3.99 3.1C6.22 6.86 8.87 4.75 12 4.75z"
               />
             </svg>
-            <span>Google Account</span>
+            Continue with Google
           </button>
-
-          <div className="border-t border-[#F8F4EF] pt-4 text-center">
-            <Link href="/" className="text-xs text-brand-dark/50 hover:text-brand-accent transition-colors">
-              Return to Storefront
-            </Link>
-          </div>
         </div>
-      </div>
+      </section>
+    </div>
+  );
+}
+
+function Waiting() {
+  return (
+    <div className="flex min-h-[70vh] flex-1 items-center justify-center">
+      <Loader2 className="h-9 w-9 animate-spin text-kumkum" />
     </div>
   );
 }
 
 export default function CombinedLoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col items-center justify-center min-h-[60vh]">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-accent" />
-        </div>
-      }
-    >
+    <Suspense fallback={<Waiting />}>
       <CombinedLoginPageContent />
     </Suspense>
   );

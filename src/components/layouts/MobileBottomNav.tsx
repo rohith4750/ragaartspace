@@ -3,79 +3,71 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Play, Info, Heart, ShoppingBag } from 'lucide-react';
+import { Heart, Home, Play, ShoppingBag, Store } from 'lucide-react';
 import { useCart } from '@/store/useCart';
 import { useWishlist } from '@/store/useWishlist';
 
+const LINKS = [
+  { href: '/', label: 'Home', icon: Home },
+  { href: '/shop', label: 'Shop', icon: Store },
+  { href: '/blog', label: 'Videos', icon: Play },
+  { href: '/wishlist', label: 'Wishlist', icon: Heart },
+];
+
+const ITEM = 'flex flex-col items-center justify-center gap-0.5 text-xs font-medium cursor-pointer';
+
 export default function MobileBottomNav() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const { cartItems, toggleCart } = useCart();
   const { items: wishlistItems } = useWishlist();
 
-  const isControlCenter = pathname?.startsWith('/dashboard') || pathname?.startsWith('/admin');
-  if (isControlCenter) return null;
+  // Product pages have their price and "Add to bag" here instead. The checkout needs the space.
+  if (['/dashboard', '/admin', '/artworks', '/checkout'].some((path) => pathname.startsWith(path))) return null;
 
-  const totalBag = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const totalWishlist = wishlistItems.length;
-
-  const navItemClass = (active: boolean) =>
-    `flex flex-col items-center justify-center gap-0.5 py-1.5 px-2 rounded-lg transition-colors ${
-      active ? 'text-brand-accent font-bold' : 'text-brand-dark/70 hover:text-brand-dark'
-    }`;
+  const itemsInBag = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EAE3DB] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 py-1"
+      className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(3.75rem+env(safe-area-inset-bottom))] grid-cols-5 border-t border-edge bg-white px-1 pb-[env(safe-area-inset-bottom)] text-ink md:hidden"
     >
-      <div className="grid grid-cols-5 items-center max-w-md mx-auto">
-        <Link href="/" className={navItemClass(pathname === '/')}>
-          <Home className="w-5 h-5" />
-          <span className="text-[10px]">Home</span>
-        </Link>
-
-        <Link href="/blog" className={navItemClass(pathname?.startsWith('/blog') ?? false)}>
-          <Play className="w-5 h-5" />
-          <span className="text-[10px]">Blog</span>
-        </Link>
-
-        <Link href="/about" className={navItemClass(pathname?.startsWith('/about') ?? false)}>
-          <Info className="w-5 h-5" />
-          <span className="text-[10px]">About</span>
-        </Link>
-
-        <Link
-          href="/wishlist"
-          className={`relative ${navItemClass(pathname?.startsWith('/wishlist') ?? false)}`}
-        >
-          <div className="relative">
-            <Heart className="w-5 h-5" />
-            {totalWishlist > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-brand-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">
-                {totalWishlist}
-              </span>
-            )}
-          </div>
-          <span className="text-[10px]">Wishlist</span>
-        </Link>
-
-        <button
-          type="button"
-          onClick={() => toggleCart(true)}
-          className={`relative cursor-pointer ${navItemClass(false)}`}
-          aria-label="Open shopping bag"
-        >
-          <div className="relative">
-            <ShoppingBag className="w-5 h-5" />
-            {totalBag > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-brand-accent text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">
-                {totalBag}
-              </span>
-            )}
-          </div>
-          <span className="text-[10px]">Bag</span>
-        </button>
-      </div>
+      {LINKS.map(({ href, label, icon }) => {
+        const isCurrent = href === '/' ? pathname === '/' : pathname.startsWith(href);
+        return (
+          <Link key={href} href={href} aria-current={isCurrent ? 'page' : undefined} className={ITEM}>
+            <TabIcon icon={icon} isCurrent={isCurrent} count={href === '/wishlist' ? wishlistItems.length : 0} />
+            {label}
+          </Link>
+        );
+      })}
+      <button type="button" onClick={() => toggleCart(true)} aria-label="Open shopping bag" className={ITEM}>
+        <TabIcon icon={ShoppingBag} count={itemsInBag} />
+        Bag
+      </button>
     </nav>
+  );
+}
+
+interface TabIconProps {
+  icon: React.ElementType;
+  isCurrent?: boolean;
+  count: number;
+}
+
+function TabIcon({ icon: Icon, isCurrent = false, count }: TabIconProps) {
+  return (
+    <span
+      className={`relative flex h-7 w-13 items-center justify-center rounded-full transition-colors ${isCurrent ? 'bg-turmeric' : ''}`}
+    >
+      <Icon className="h-[1.35rem] w-[1.35rem]" />
+      {count > 0 && (
+        <span
+          key={count}
+          className="pop absolute -top-1 right-1 min-w-[1.15rem] rounded-full bg-kumkum px-1 text-center text-xs font-bold leading-[1.15rem] text-white"
+        >
+          {count}
+        </span>
+      )}
+    </span>
   );
 }
