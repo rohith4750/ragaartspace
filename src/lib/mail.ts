@@ -1,221 +1,248 @@
 import nodemailer from 'nodemailer';
+import type { Order, OrderItem, Shipment } from '@prisma/client';
+import { formatRupees } from '@/lib/money';
+import { orderNumber } from '@/lib/order-status';
 
-export async function sendOrderEmail(order: any, artwork: any) {
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailPass = process.env.GMAIL_APP_PASSWORD;
+type OrderWithItems = Order & { items: OrderItem[] };
 
-  const orderIdShort = order.id.substring(0, 8).toUpperCase();
-  const subject = `Raaga Artspace - Order Confirmed #${orderIdShort}`;
+const siteUrl = () => process.env.NEXTAUTH_URL || 'http://localhost:3000';
 
-  const htmlContent = `
-    <div style="font-family: 'Playfair Display', Georgia, serif; background-color: #F8F4EF; padding: 40px; color: #3E3E3E; max-width: 600px; margin: 0 auto; border-radius: 20px; border: 1px solid #EAE3DB;">
-      <h2 style="text-align: center; letter-spacing: 2px; color: #3E3E3E; border-bottom: 1px solid #EAE3DB; padding-bottom: 20px; margin-bottom: 30px;">
-        RAAGA Artspace
-      </h2>
-      <p style="font-size: 16px; line-height: 1.6;">Dear <strong>${order.customerName}</strong>,</p>
-      <p style="font-size: 14px; line-height: 1.6; color: #555;">
-        Thank you for booking a visual meditation canvas from Raaga Artspace. We are happy to confirm your order details below:
-      </p>
+/** The customer's own link to an order. It works without an account, so only email it to them. */
+export function customerOrderUrl(order: { id: string; accessToken: string }) {
+  return `${siteUrl()}/orders/${order.id}?token=${order.accessToken}`;
+}
 
-      <div style="background-color: #FFFFFF; padding: 25px; border-radius: 15px; border: 1px solid #EAE3DB; margin: 30px 0;">
-        <h3 style="margin-top: 0; color: #3E3E3E; border-bottom: 1px dashed #EAE3DB; padding-bottom: 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">
-          Order Details (#${orderIdShort})
-        </h3>
-        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Artwork:</td>
-            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #3E3E3E;">${artwork.title}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Dimensions:</td>
-            <td style="padding: 8px 0; text-align: right; color: #3E3E3E;">${artwork.dimensions}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Quantity:</td>
-            <td style="padding: 8px 0; text-align: right; color: #3E3E3E;">${order.quantity}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Price:</td>
-            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #A3B18A; font-size: 16px;">₹${order.amount.toLocaleString('en-IN')}</td>
-          </tr>
-        </table>
-      </div>
+/** Customers type their own name and address, so never put them in an email as raw HTML. */
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-      <div style="background-color: #F4EFEB; padding: 20px; border-radius: 12px; margin-bottom: 30px; font-size: 13px; line-height: 1.6;">
-        <strong style="color: #3E3E3E; display: block; margin-bottom: 6px;">Shipping Location:</strong>
-        ${order.address}<br />
-        <strong style="color: #3E3E3E; display: block; margin-top: 10px; margin-bottom: 6px;">Contact Phone:</strong>
-        ${order.phone}
-      </div>
+async function send(message: { to: string; subject: string; html: string; link?: string }) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
 
-      <p style="font-size: 12px; text-align: center; color: #888; margin-top: 40px; border-top: 1px solid #EAE3DB; padding-top: 20px;">
-        Track your shipment anytime at: <a href="${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/orders/${order.id}" style="color: #A3B18A; text-decoration: none; font-weight: bold;">Fulfillment Timeline</a><br />
-        © ${new Date().getFullYear()} Raaga Artspace. Art that calms the mind and soothes the soul.
-      </p>
-    </div>
-  `;
-
-  if (!gmailUser || !gmailPass) {
-    console.log(`[Gmail Mock] Email credentials not set in .env.`);
-    console.log(`[Gmail Mock] Sending order receipt email to Customer: ${order.email}`);
-    console.log(`[Gmail Mock] Copying Admin notification to: admin@raagaartspace.com`);
+  if (!user || !pass) {
+    console.log(`[Email not sent] GMAIL_USER and GMAIL_APP_PASSWORD are not set. "${message.subject}"`);
+    // Links open private pages, so only print them on a developer's machine.
+    if (message.link && process.env.NODE_ENV !== 'production') {
+      console.log(`[Email not sent] Link: ${message.link}`);
+    }
     return;
   }
 
   try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass,
-      },
-    });
-
-    // Send to Customer
+    const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
     await transporter.sendMail({
-      from: `"Raaga Artspace" <${gmailUser}>`,
-      to: order.email,
-      subject,
-      html: htmlContent,
+      from: `"Raaga Artspace" <${user}>`,
+      to: message.to,
+      subject: message.subject,
+      html: message.html,
     });
-
-    // Send copy to Admin
-    await transporter.sendMail({
-      from: `"Raaga Artspace" <${gmailUser}>`,
-      to: gmailUser, // Send copy to self/admin email
-      subject: `[New Booking Alert] Order Confirmed #${orderIdShort}`,
-      html: htmlContent.replace('Dear <strong>', '<strong>[ADMIN NOTIFICATION]</strong><br />New booking received from <strong>'),
-    });
-
-    console.log(`[Gmail SMTP] Booking confirmation emails successfully dispatched.`);
   } catch (error) {
-    console.error('[Gmail SMTP Error] Failed to send email via Nodemailer:', error);
+    console.error(`[Email failed] "${message.subject}"`, error);
   }
 }
 
-export async function sendShippingEmail(order: any, artwork: any) {
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailPass = process.env.GMAIL_APP_PASSWORD;
+// --- Building blocks ---
 
-  const orderIdShort = order.id.substring(0, 8).toUpperCase();
-  const subject = `Your Raaga Artspace Order has Shipped! #${orderIdShort}`;
-
-  const trackingLink = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/orders/${order.id}`;
-
-  const htmlContent = `
-    <div style="font-family: 'Playfair Display', Georgia, serif; background-color: #F8F4EF; padding: 40px; color: #3E3E3E; max-width: 600px; margin: 0 auto; border-radius: 20px; border: 1px solid #EAE3DB;">
-      <h2 style="text-align: center; letter-spacing: 2px; color: #3E3E3E; border-bottom: 1px solid #EAE3DB; padding-bottom: 20px; margin-bottom: 30px;">
+function layout(content: string, footer = 'For any questions, please reply to this email.') {
+  return `
+    <div style="font-family: 'Playfair Display', Georgia, serif; background-color: #F8F4EF; padding: 40px; color: #3E3E3E; max-width: 600px; margin: 0 auto; border-radius: 20px;">
+      <h2 style="text-align: center; letter-spacing: 2px; border-bottom: 1px solid #EAE3DB; padding-bottom: 20px; margin-bottom: 30px;">
         RAAGA Artspace
       </h2>
-      <p style="font-size: 16px; line-height: 1.6;">Dear <strong>${order.customerName}</strong>,</p>
-      <p style="font-size: 14px; line-height: 1.6; color: #555;">
-        Exciting news! Your spiritual artwork has been carefully packed and is now en route to your sanctuary.
-      </p>
-
-      <div style="background-color: #FFFFFF; padding: 25px; border-radius: 15px; border: 1px solid #EAE3DB; margin: 30px 0;">
-        <h3 style="margin-top: 0; color: #3E3E3E; border-bottom: 1px dashed #EAE3DB; padding-bottom: 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">
-          Shipment Details
-        </h3>
-        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Artwork:</td>
-            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #3E3E3E;">${artwork.title}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Courier Partner:</td>
-            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #3E3E3E;">${order.shipments?.[0]?.courierPartner || 'Art Courier'}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #777;">Tracking ID:</td>
-            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #A3B18A; font-family: monospace; font-size: 15px;">${order.shipments?.[0]?.trackingId || 'N/A'}</td>
-          </tr>
-        </table>
-      </div>
-
-      <div style="text-align: center; margin: 35px 0;">
-        <a href="${trackingLink}" style="background-color: #A3B18A; color: white; padding: 14px 28px; border-radius: 50px; text-decoration: none; font-size: 14px; font-weight: bold; letter-spacing: 1px; display: inline-block; box-shadow: 0 4px 6px rgba(163, 177, 138, 0.2);">
-          Track Shipment Progress
-        </a>
-      </div>
-
-      <div style="background-color: #F4EFEB; padding: 20px; border-radius: 12px; margin-bottom: 30px; font-size: 13px; line-height: 1.6;">
-        <strong style="color: #3E3E3E; display: block; margin-bottom: 6px;">Delivery Location:</strong>
-        ${order.address}
-      </div>
-
+      ${content}
       <p style="font-size: 12px; text-align: center; color: #888; margin-top: 40px; border-top: 1px solid #EAE3DB; padding-top: 20px;">
-        For any questions regarding your shipment, please reply to this email.<br />
+        ${footer}<br />
         © ${new Date().getFullYear()} Raaga Artspace. Art that calms the mind and soothes the soul.
       </p>
     </div>
   `;
+}
 
-  if (!gmailUser || !gmailPass) {
-    console.log(`[Gmail Mock] Email credentials not set in .env.`);
-    console.log(`[Gmail Mock] Sending shipping notification email to Customer: ${order.email}`);
-    console.log(`[Gmail Mock] Tracking Link: ${trackingLink}`);
-    return;
-  }
+function paragraph(html: string) {
+  return `<p style="font-size: 14px; line-height: 1.6; color: #555;">${html}</p>`;
+}
 
-  try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailPass,
-      },
-    });
+function card(title: string, html: string) {
+  return `
+    <div style="background-color: #FFFFFF; padding: 25px; border-radius: 15px; border: 1px solid #EAE3DB; margin: 30px 0;">
+      <h3 style="margin-top: 0; border-bottom: 1px dashed #EAE3DB; padding-bottom: 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">${title}</h3>
+      ${html}
+    </div>
+  `;
+}
 
-    await transporter.sendMail({
-      from: `"Raaga Artspace" <${gmailUser}>`,
-      to: order.email,
-      subject,
-      html: htmlContent,
-    });
+function table(rows: [label: string, value: string][]) {
+  const cells = rows.map(
+    ([label, value]) => `
+      <tr>
+        <td style="padding: 8px 0; color: #777;">${label}</td>
+        <td style="padding: 8px 0; text-align: right; font-weight: bold;">${value}</td>
+      </tr>`
+  );
+  return `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">${cells.join('')}</table>`;
+}
 
-    console.log(`[Gmail SMTP] Shipping notification email successfully dispatched.`);
-  } catch (error) {
-    console.error('[Gmail SMTP Error] Failed to send shipping email via Nodemailer:', error);
-  }
+function button(label: string, url: string) {
+  return `
+    <div style="text-align: center; margin: 35px 0;">
+      <a href="${url}" style="background-color: #A3B18A; color: white; padding: 14px 28px; border-radius: 50px; text-decoration: none; font-size: 14px; font-weight: bold; letter-spacing: 1px; display: inline-block;">${label}</a>
+    </div>
+  `;
+}
+
+function itemRows(items: OrderItem[]): [string, string][] {
+  return items.map((item) => {
+    const details = [item.dimensions, item.finish].filter(Boolean).join(', ');
+    return [
+      `${escapeHtml(item.title)} × ${item.quantity}<br /><span style="font-size: 12px;">${escapeHtml(details)}</span>`,
+      formatRupees(item.unitPrice * item.quantity),
+    ];
+  });
+}
+
+const greeting = (order: Order) => paragraph(`Dear <strong>${escapeHtml(order.customerName)}</strong>,`);
+
+/** Sends a copy to the shop's own inbox, linking to the dashboard instead of the customer's page. */
+async function notifyShop(subject: string, content: string, page: string) {
+  const shopInbox = process.env.GMAIL_USER;
+  if (!shopInbox) return;
+  await send({
+    to: shopInbox,
+    subject,
+    html: layout(content + button('Open dashboard', `${siteUrl()}/dashboard/${page}`), ''),
+  });
+}
+
+// --- Emails ---
+
+export async function sendOrderEmail(order: OrderWithItems) {
+  const number = orderNumber(order.id);
+  const url = customerOrderUrl(order);
+  const details =
+    card(
+      `Order details (#${number})`,
+      table([...itemRows(order.items), ['Total paid', formatRupees(order.amount)]])
+    ) +
+    card(
+      'Delivery',
+      `<div style="font-size: 13px; line-height: 1.6;">${escapeHtml(order.address)}<br />${escapeHtml(order.phone)}</div>`
+    );
+
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Order Confirmed #${number}`,
+    html: layout(
+      greeting(order) +
+        paragraph('Thank you for your order. We have received your payment and will start preparing your art.') +
+        details +
+        button('View your order', url)
+    ),
+    link: url,
+  });
+  await notifyShop(
+    `[New order] #${number} for ${formatRupees(order.amount)}`,
+    paragraph(`New paid order from <strong>${escapeHtml(order.customerName)}</strong> (${escapeHtml(order.email)}).`) +
+      details,
+    'orders'
+  );
+}
+
+export async function sendShippingEmail(order: OrderWithItems, shipment: Shipment) {
+  const url = customerOrderUrl(order);
+  await send({
+    to: order.email,
+    subject: `Your Raaga Artspace Order has Shipped! #${orderNumber(order.id)}`,
+    html: layout(
+      greeting(order) +
+        paragraph('Exciting news! Your artwork has been carefully packed and is on its way to you.') +
+        card(
+          'Shipment details',
+          table([
+            ...order.items.map((item): [string, string] => [escapeHtml(item.title), `× ${item.quantity}`]),
+            ['Courier', escapeHtml(shipment.courierPartner)],
+            ['Tracking ID', escapeHtml(shipment.trackingId)],
+          ])
+        ) +
+        card('Delivery address', `<div style="font-size: 13px; line-height: 1.6;">${escapeHtml(order.address)}</div>`) +
+        button('Track order and view invoice', url)
+    ),
+    link: url,
+  });
+}
+
+export async function sendCancellationEmail(order: OrderWithItems, refundAmount: number) {
+  const number = orderNumber(order.id);
+  const url = customerOrderUrl(order);
+  const refundNote =
+    refundAmount > 0
+      ? `Your refund of <strong>${formatRupees(refundAmount)}</strong> is on its way. Banks usually take 5 to 7 working days to show it.`
+      : 'You were not charged for this order.';
+  const reason = order.cancelReason ? paragraph(`Reason: ${escapeHtml(order.cancelReason)}`) : '';
+
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Order Cancelled #${number}`,
+    html: layout(
+      greeting(order) +
+        paragraph(`Your order #${number} has been cancelled. ${refundNote}`) +
+        reason +
+        card('Cancelled items', table(itemRows(order.items))) +
+        button('View your order', url)
+    ),
+    link: url,
+  });
+  await notifyShop(
+    `[Cancelled] Order #${number}`,
+    paragraph(`Order #${number} from <strong>${escapeHtml(order.customerName)}</strong> has been cancelled.`) + reason,
+    'orders'
+  );
+}
+
+export async function sendNewReturnEmail(order: Order, reason: string) {
+  const number = orderNumber(order.id);
+  await notifyShop(
+    `[Return request] Order #${number}`,
+    paragraph(`<strong>${escapeHtml(order.customerName)}</strong> has asked to return items from order #${number}.`) +
+      paragraph(`Reason: ${escapeHtml(reason)}`),
+    'returns'
+  );
+}
+
+export async function sendReturnUpdateEmail(
+  order: Order,
+  update: { headline: string; note?: string | null }
+) {
+  const url = customerOrderUrl(order);
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Update on your return for #${orderNumber(order.id)}`,
+    html: layout(
+      greeting(order) +
+        paragraph(escapeHtml(update.headline)) +
+        (update.note ? card('Note from the studio', paragraph(escapeHtml(update.note))) : '') +
+        button('View your order', url)
+    ),
+    link: url,
+  });
 }
 
 export async function sendPasswordResetEmail(email: string, token: string) {
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailPass = process.env.GMAIL_APP_PASSWORD;
-
-  const resetLink = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/admin/reset-password?token=${encodeURIComponent(token)}`;
-  const subject = 'Raaga Artspace - Admin Password Reset';
-  const htmlContent = `
-    <div style="font-family: 'Playfair Display', Georgia, serif; background-color: #F8F4EF; padding: 40px; color: #3E3E3E; max-width: 600px; margin: 0 auto; border-radius: 20px; border: 1px solid #EAE3DB;">
-      <h2 style="text-align: center; letter-spacing: 2px; color: #3E3E3E; border-bottom: 1px solid #EAE3DB; padding-bottom: 20px; margin-bottom: 30px;">Password Reset Request</h2>
-      <p style="font-size: 16px; line-height: 1.6;">A password reset has been requested for your admin account.</p>
-      <p style="font-size: 14px; line-height: 1.6;">Click the button below to set a new password. This link will expire in 24 hours.</p>
-      <a href="${resetLink}" style="display: inline-block; margin-top: 20px; padding: 12px 24px; background-color: #A3B18A; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Reset Password</a>
-      <p style="font-size: 12px; color: #888; margin-top: 30px;">If you did not request this, you can safely ignore this email.</p>
-    </div>
-  `;
-
-  if (!gmailUser || !gmailPass) {
-    console.log('[Gmail Mock] Email credentials not set.');
-    console.log(`[Gmail Mock] Would send password reset email to ${email} with link ${resetLink}`);
-    return;
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: { user: gmailUser, pass: gmailPass },
-    });
-    await transporter.sendMail({
-      from: `"Raaga Artspace" <${gmailUser}>`,
-      to: email,
-      subject,
-      html: htmlContent,
-    });
-    console.log('[Gmail SMTP] Password reset email sent to', email);
-  } catch (error) {
-    console.error('[Gmail SMTP Error] Failed to send password reset email:', error);
-  }
+  const url = `${siteUrl()}/admin/reset-password?token=${encodeURIComponent(token)}`;
+  await send({
+    to: email,
+    subject: 'Raaga Artspace - Password Reset',
+    html: layout(
+      paragraph('A password reset was requested for your Raaga Artspace admin account.') +
+        paragraph('Use the button below to choose a new password. The link works once and expires in 1 hour.') +
+        button('Choose a new password', url),
+      'If you did not ask for this, you can safely ignore this email.'
+    ),
+    link: url,
+  });
 }
-
-

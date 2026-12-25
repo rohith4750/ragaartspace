@@ -14,6 +14,8 @@ model User {
   password  String
   role      String   @default("USER")
   createdAt DateTime @default(now())
+
+  orders    Order[]
 }
 
 model Artwork {
@@ -27,24 +29,73 @@ model Artwork {
   dimensions  String
   createdAt   DateTime @default(now())
 
-  orders      Order[]
+  orderItems  OrderItem[]
 }
 
+/// Status values are listed in src/lib/order-status.ts.
 model Order {
-  id             String   @id @default(uuid())
-  customerName   String
-  email          String
-  phone          String
-  address        String
-  quantity       Int
-  amount         Float
-  paymentStatus  String
-  orderStatus    String
-  createdAt      DateTime @default(now())
+  id                String    @id @default(uuid())
+  /// Secret part of the link a customer without an account uses to open the order.
+  accessToken       String    @unique @default(uuid())
 
-  artworkId      String
-  artwork        Artwork @relation(fields: [artworkId], references: [id])
-  shipments      Shipment[]
+  customerName      String
+  email             String
+  phone             String
+  /// Full address on one line, including city, state and PIN code.
+  address           String
+  state             String?
+  pincode           String?
+
+  amount            Float
+  paymentStatus     String
+  orderStatus       String
+  createdAt         DateTime  @default(now())
+
+  /// An unpaid order gives its stock back after this time.
+  paymentDueAt      DateTime?
+  razorpayOrderId   String?   @unique
+  razorpayPaymentId String?   @unique
+  paidAt            DateTime?
+  deliveredAt       DateTime?
+  cancelledAt       DateTime?
+  cancelReason      String?
+
+  /// Empty when the customer checked out without logging in.
+  userId            String?
+  user              User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  items             OrderItem[]
+  shipments         Shipment[]
+  refunds           Refund[]
+  returnRequests    ReturnRequest[]
+  invoice           Invoice?
+
+  @@index([userId])
+  @@index([email])
+  @@index([orderStatus, paymentDueAt])
+}
+
+/// One line of an order. Details are copied from the artwork at checkout, so
+/// editing or deleting an artwork later does not change past orders.
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  artworkId   String?
+  artwork     Artwork? @relation(fields: [artworkId], references: [id], onDelete: SetNull)
+
+  title       String
+  category    String
+  dimensions  String
+  imageUrl    String
+  finish      String?
+  unitPrice   Float
+  quantity    Int
+
+  returnItems ReturnItem[]
+
+  @@index([orderId])
+  @@index([artworkId])
 }
 
 model Shipment {
@@ -58,6 +109,76 @@ model Shipment {
   estimatedDate   DateTime?
   currentStatus   String    @default("Shipped")
   order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Refund {
+  id               String         @id @default(uuid())
+  orderId          String
+  order            Order          @relation(fields: [orderId], references: [id])
+  returnRequestId  String?        @unique
+  returnRequest    ReturnRequest? @relation(fields: [returnRequestId], references: [id], onDelete: SetNull)
+
+  amount           Float
+  reason           String
+  status           String         @default("Pending")
+  razorpayRefundId String?        @unique
+  failureReason    String?
+  createdAt        DateTime       @default(now())
+  processedAt      DateTime?
+
+  @@index([orderId])
+}
+
+model ReturnRequest {
+  id         String       @id @default(uuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reason     String
+  details    String?
+  status     String       @default("Requested")
+  adminNote  String?
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+
+  items      ReturnItem[]
+  refund     Refund?
+
+  @@index([orderId])
+}
+
+model ReturnItem {
+  id              String        @id @default(uuid())
+  returnRequestId String
+  returnRequest   ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+  orderItemId     String
+  orderItem       OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  quantity        Int
+
+  @@index([returnRequestId])
+  @@index([orderItemId])
+}
+
+/// Issued when an order ships. Seller and tax details are copied in, because an
+/// issued invoice must not change when the shop's settings do.
+model Invoice {
+  id            String   @id @default(uuid())
+  number        String   @unique
+  orderId       String   @unique
+  order         Order    @relation(fields: [orderId], references: [id])
+  issuedAt      DateTime @default(now())
+
+  sellerName    String
+  sellerAddress String?
+  sellerState   String?
+  gstin         String?
+  hsnCode       String?
+  gstRate       Float?
+}
+
+/// Last invoice number used in each financial year (April to March).
+model InvoiceCounter {
+  financialYear String @id
+  lastNumber    Int
 }
 
 model Reel {

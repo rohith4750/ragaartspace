@@ -3,14 +3,14 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { X, ShoppingBag, Plus, Minus, Trash2, ArrowRight } from 'lucide-react';
-import { useCart } from '@/store/useCart';
+import { formatRupees } from '@/lib/money';
+import { bagTotal, quantityLeft, useCart } from '@/store/useCart';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function CartDrawer() {
   const router = useRouter();
   const { cartItems, isOpen, toggleCart, updateQuantity, removeFromCart } = useCart();
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.artwork.price * item.quantity, 0);
 
   const handleCheckoutClick = () => {
     toggleCart(false);
@@ -27,7 +27,7 @@ export default function CartDrawer() {
             animate={{ opacity: 0.4 }}
             exit={{ opacity: 0 }}
             onClick={() => toggleCart(false)}
-            className="fixed inset-0 z-50 bg-black cursor-pointer"
+            className="fixed inset-0 z-60 bg-black cursor-pointer"
           />
 
           {/* Drawer */}
@@ -36,7 +36,7 @@ export default function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.3 }}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-brand-card shadow-2xl border-l border-[#EAE3DB] flex flex-col h-full"
+            className="fixed right-0 top-0 bottom-0 z-60 w-full max-w-md bg-brand-card shadow-2xl border-l border-[#EAE3DB] flex flex-col h-full"
           >
             {/* Drawer Header */}
             <div className="p-6 border-b border-[#EAE3DB] flex items-center justify-between">
@@ -47,6 +47,7 @@ export default function CartDrawer() {
               <button
                 onClick={() => toggleCart(false)}
                 className="p-1 hover:bg-brand-light rounded-full text-brand-dark/60 hover:text-brand-dark transition-colors"
+                aria-label="Close bag"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -75,7 +76,7 @@ export default function CartDrawer() {
               ) : (
                 cartItems.map((item) => (
                   <div
-                    key={item.artwork.id}
+                    key={`${item.artwork.id}-${item.finish}`}
                     className="flex space-x-4 pb-6 border-b border-[#F8F4EF] last:border-b-0"
                   >
                     {/* Image */}
@@ -96,13 +97,14 @@ export default function CartDrawer() {
                         <p className="text-[10px] uppercase text-brand-dark/50 tracking-wider">
                           {item.artwork.category} ({item.artwork.dimensions})
                         </p>
+                        <p className="text-xs text-brand-dark/60 mt-0.5">{item.finish}</p>
                       </div>
 
                       {/* Controls */}
                       <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center border border-[#EAE3DB] rounded-full bg-brand-light overflow-hidden">
                           <button
-                            onClick={() => updateQuantity(item.artwork.id, item.quantity - 1)}
+                            onClick={() => updateQuantity(item.artwork.id, item.finish, item.quantity - 1)}
                             className="p-1 hover:bg-[#EAE3DB] text-brand-dark transition-colors"
                             aria-label="Decrease quantity"
                           >
@@ -110,8 +112,8 @@ export default function CartDrawer() {
                           </button>
                           <span className="px-3 text-xs font-bold text-brand-dark">{item.quantity}</span>
                           <button
-                            onClick={() => updateQuantity(item.artwork.id, item.quantity + 1)}
-                            disabled={item.quantity >= item.artwork.stock}
+                            onClick={() => updateQuantity(item.artwork.id, item.finish, item.quantity + 1)}
+                            disabled={quantityLeft(cartItems, item.artwork) === 0}
                             className="p-1 hover:bg-[#EAE3DB] text-brand-dark transition-colors disabled:opacity-30"
                             aria-label="Increase quantity"
                           >
@@ -120,7 +122,7 @@ export default function CartDrawer() {
                         </div>
 
                         <button
-                          onClick={() => removeFromCart(item.artwork.id)}
+                          onClick={() => removeFromCart(item.artwork.id, item.finish)}
                           className="text-brand-dark/40 hover:text-red-600 transition-colors p-1"
                           aria-label="Remove item"
                         >
@@ -131,7 +133,7 @@ export default function CartDrawer() {
 
                     {/* Price */}
                     <div className="text-right font-serif text-sm font-medium text-brand-dark whitespace-nowrap">
-                      ₹{(item.artwork.price * item.quantity).toLocaleString('en-IN')}
+                      {formatRupees(item.artwork.price * item.quantity)}
                     </div>
                   </div>
                 ))
@@ -143,10 +145,10 @@ export default function CartDrawer() {
               <div className="p-6 border-t border-[#EAE3DB] bg-brand-light/50 space-y-4">
                 <div className="flex justify-between items-center text-brand-dark">
                   <span className="text-sm font-semibold tracking-wider uppercase">Subtotal</span>
-                  <span className="font-serif text-xl font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span className="font-serif text-xl font-semibold">{formatRupees(bagTotal(cartItems))}</span>
                 </div>
                 <p className="text-[11px] text-brand-dark/50 leading-normal">
-                  Shipping, taxes, and transaction charges calculated at checkout. Safe and secure payment processing.
+                  Prices include all taxes. Delivery is free across India.
                 </p>
                 <button
                   onClick={handleCheckoutClick}

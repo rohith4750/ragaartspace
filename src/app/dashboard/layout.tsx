@@ -1,8 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '../api/auth/[...nextauth]/route';
-import { LayoutDashboard, Palette, ShoppingBag, ArrowLeft, Truck, Film, Users, Bell, Search, Globe, UserCircle } from 'lucide-react';
+import { authOptions } from '@/lib/auth';
+import { LayoutDashboard, Palette, ShoppingBag, ArrowLeft, Truck, Film, Users, Bell, Search, Globe, Undo2, UserCircle } from 'lucide-react';
 
 export default async function DashboardLayout({
   children,
@@ -100,6 +100,16 @@ export default async function DashboardLayout({
             <span>Shipments</span>
           </Link>
 
+          {isAdmin && (
+            <Link
+              href="/dashboard/returns"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+            >
+              <Undo2 className="w-4 h-4 text-brand-accent" />
+              <span>Returns</span>
+            </Link>
+          )}
+
           <Link
             href="/dashboard/reels"
             className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
@@ -182,6 +192,12 @@ export default async function DashboardLayout({
           <Truck className="w-5 h-5 text-brand-accent" />
           <span className="text-[9px] mt-0.5 tracking-wider">Ship</span>
         </Link>
+        {isAdmin && (
+          <Link href="/dashboard/returns" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
+            <Undo2 className="w-5 h-5 text-brand-accent" />
+            <span className="text-[9px] mt-0.5 tracking-wider">Returns</span>
+          </Link>
+        )}
         <Link href="/" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
           <ArrowLeft className="w-5 h-5" />
           <span className="text-[9px] mt-0.5 tracking-wider">Store</span>

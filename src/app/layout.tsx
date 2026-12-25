@@ -6,6 +6,7 @@ import Navbar from "@/components/layouts/Navbar";
 import Footer from "@/components/layouts/Footer";
 import CartDrawer from "@/components/gallery/CartDrawer";
 import ZenSoundscape from "@/components/layouts/ZenSoundscape";
+import MobileBottomNav from "@/components/layouts/MobileBottomNav";
 import AuthProvider from "@/components/providers/AuthProvider";
 import QueryProvider from "@/components/providers/QueryProvider";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
+            <MobileBottomNav />
             <CartDrawer />
             <ZenSoundscape />
           </QueryProvider>

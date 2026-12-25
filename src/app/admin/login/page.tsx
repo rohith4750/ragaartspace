@@ -126,6 +126,11 @@ function AdminLoginPageContent() {
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Login</span>}
             </button>
           </form>
+          <div className="text-center text-xs">
+            <Link href="/admin/forgot-password" className="text-brand-accent hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </div>
       </div>
     </div>

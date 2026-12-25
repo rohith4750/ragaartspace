@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 
+const SIGNED_OUT_PAGES = ['/login', '/admin/login', '/admin/forgot-password', '/admin/reset-password'];
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow the login pages themselves (avoid redirect loops)
-  if (pathname === '/admin/login' || pathname === '/login') {
+  // Pages for people who are signed out (avoid redirect loops)
+  if (SIGNED_OUT_PAGES.includes(pathname)) {
     return NextResponse.next();
   }
 

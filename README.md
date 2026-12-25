@@ -12,12 +12,12 @@ Raaga Artspace is designed as a calm digital sanctuary where users can:
 - Explore spiritual artworks
 - View handmade canvas paintings
 - Order custom art
-- Make online payments (simulated Razorpay)
-- Track orders
+- Pay online with Razorpay (UPI, cards, net banking, wallets)
+- Track, cancel and return orders, with or without an account
 
 Admins can:
 - Upload artworks (locally stored image files)
-- Manage customer orders
+- Pack, ship, cancel and refund orders, and handle returns
 - Track revenue and metrics
 - Control inventory levels
 - View real-time analytics
@@ -52,17 +52,19 @@ Customers can browse artworks visually and place orders directly from the websit
 ### 👩🎨 Admin Features
 - ✅ **Upload Artwork Images**: File input with loading indicators and upload image previews.
 - ✅ **Manage Artworks**: Full catalog listing with prices, categories, dimensions, and delete/update buttons.
-- ✅ **Orders Dashboard**: Control panel displaying customer contact information, billing totals, and active delivery pipelines.
+- ✅ **Orders Dashboard**: What to pack (with finish), where to send it, courier and tracking ID, cancel and refund.
+- ✅ **Returns**: Approve or reject requests, then refund and restock when the parcel is back.
 - ✅ **Revenue Analytics**: Live counters for total sales, active listings, customer count, and low-stock indicators.
-- ✅ **Order/Payment Status Tracking**: Edit order tracking milestones (Pending -> Processing -> Shipped -> Delivered) and payment confirmation.
+- ✅ **Order Status Tracking**: Pending -> Processing -> Shipped -> Delivered. Payment status comes from Razorpay.
 
 ### 🛍 Customer Features
 - ✅ **Explore Art Gallery**: Calm modern storefront showing catalog items.
 - ✅ **Search & Filters**: Live search input and filter chips (All, Spiritual, Mandala, Zen, Minimalist).
 - ✅ **View Artwork Details**: Detailed server-side rendered pages for maximum SEO benefit.
 - ✅ **Add to Cart**: Integrated sliding cart drawer managing variable quantities and stock limits.
-- ✅ **Place Orders & Simulate Razorpay Payments**: Secure mock checkout gateway collecting address/phone details.
-- ✅ **Order Tracking Page**: Graphical shipment timeline reflecting real-time admin dashboard changes.
+- ✅ **Pay with Razorpay**: Prices, stock and payments are checked on the server, never taken from the browser.
+- ✅ **My Orders**: Order history, cancellation before shipping, returns within 7 days, refunds and invoices.
+- ✅ **Order Tracking Page**: Delivery progress, also for guests with their order number and email address.
 - ✅ **Mobile Responsive UI**: Styled layouts with fluid beige/cream colors and Outifit typography.
 
 ---
@@ -89,98 +91,49 @@ Payments (Razorpay)
 src/
 ├── app/
 │   ├── api/
-│   │   ├── analytics/          # Admin stats compiler
-│   │   ├── artworks/           # GET/POST catalog routes
-│   │   │   └── [id]/           # PUT/DELETE artwork routes
-│   │   ├── auth/               # NextAuth routing setup
-│   │   ├── orders/             # GET/POST orders
-│   │   │   └── [id]/           # PUT tracking status
-│   │   └── upload/             # Local multipart image uploader
-│   │
-│   ├── artworks/
-│   │   └── [id]/               # Server-rendered detail page
-│   ├── checkout/               # Secure shipping checkout form
-│   ├── dashboard/              # Protected admin control center
-│   │   ├── artworks/           # Catalog management
-│   │   ├── login/              # Admin auth screen
-│   │   └── orders/             # Shipment tracking controls
-│   │
-│   ├── page.tsx                # Client storefront gallery
-│   ├── layout.tsx              # Font configs, providers & root template
-│   └── globals.css             # Tailwind v4 variables & custom animations
-│
-├── components/
-│   ├── gallery/
-│   │   ├── ArtCard.tsx         # Catalog card
-│   │   └── CartDrawer.tsx      # Slide-out basket panel
-│   ├── layouts/
-│   │   ├── Footer.tsx          # Mindful footer
-│   │   └── Navbar.tsx          # Shared navbar header
-│   └── providers/
-│       ├── AuthProvider.tsx    # NextAuth container
-│       └── QueryProvider.tsx   # React Query container
-│
-├── lib/
-│   └── prisma.ts               # Singleton database connector
-├── store/
-│   └── useCart.ts              # Zustand cart state store
+│   │   ├── artworks/, reels/, users/, upload/, analytics/, profile/
+│   │   ├── auth/               # Login, sign-up and password reset
+│   │   ├── orders/             # Checkout, admin list, and per order: verify payment, cancel, return
+│   │   ├── refunds/, returns/  # Admin actions
+│   │   └── webhooks/razorpay/  # Razorpay reports payments and refunds here
+│   ├── artworks/[id]/          # Product page
+│   ├── checkout/               # Address form and payment
+│   ├── orders/                 # My Orders, order page, invoice, guest tracking
+│   ├── admin/                  # Admin login and password reset
+│   └── dashboard/              # Admin control center
+├── components/                 # Shared UI
+├── hooks/                      # Data for the admin pages
+├── lib/                        # Server logic
+│   ├── orders.ts               # Checkout, payment, expiry, cancelling, shipping
+│   ├── refunds.ts, returns.ts, invoice.ts, stock.ts
+│   ├── razorpay.ts             # Razorpay API (server), pay.ts opens its window (browser)
+│   ├── order-status.ts         # Every status and what is allowed in it
+│   └── shop.ts                 # Shop rules: payment time, return period, delivery days
+├── store/                      # Bag and wishlist, kept in the browser
 ├── types/
-│   └── index.ts                # TypeScript declarations
-└── middleware.ts               # Protected route guard
+└── proxy.ts                    # Keeps signed-out visitors out of /admin and /dashboard
 ```
 
 ---
 
-## 🗄 PostgreSQL Database Schema
+## 🗄 Database
 
-Mapped inside `prisma/schema.prisma`:
+The schema is in `prisma/schema.prisma`, and changes to it are in `prisma/migrations`.
 
-### User Table
-Represents admin users allowed to manipulate inventories.
-```sql
-CREATE TABLE User (
-  id String PRIMARY KEY,
-  name String,
-  email String UNIQUE,
-  password String, -- Bcrypt hash
-  role String DEFAULT 'ADMIN',
-  createdAt DateTime DEFAULT NOW()
-);
+- **Order** has one **OrderItem** per artwork and finish. Each line keeps a copy of the title and price, so editing an artwork never changes old orders.
+- **Shipment**, **Refund**, **ReturnRequest** and **Invoice** belong to an order.
+- **InvoiceCounter** gives invoices their numbers without gaps, for each financial year (`RA/26-27/0001`).
+
+### How an order moves
+
+```
+Awaiting Payment -> Pending -> Processing -> Shipped -> Delivered -> Returned
+       |               |____________|
+       v                      v
+    Expired               Cancelled (refunded)
 ```
 
-### Artwork Table
-Represents individual spiritual works available in the store.
-```sql
-CREATE TABLE Artwork (
-  id String PRIMARY KEY,
-  title String,
-  description String,
-  price Double,
-  category String,
-  imageUrl String,
-  stock Int,
-  dimensions String,
-  createdAt DateTime DEFAULT NOW()
-);
-```
-
-### Order Table
-Represents checkout records placed by customers.
-```sql
-CREATE TABLE Order (
-  id String PRIMARY KEY,
-  customerName String,
-  email String,
-  phone String,
-  address String,
-  quantity Int,
-  amount Double,
-  paymentStatus String,
-  orderStatus String,
-  createdAt DateTime DEFAULT NOW(),
-  artworkId String REFERENCES Artwork(id)
-);
-```
+Paintings are put on hold for 30 minutes when the customer goes to pay. If nobody pays, the order expires and they go back on sale.
 
 ---
 
@@ -193,28 +146,40 @@ cd raaga-artspace
 npm install
 ```
 
-### 2. Environment Variables
-Create a `.env` file in the root directory:
-```env
-DATABASE_URL="postgresql://postgres:newpassword@localhost:5432/ragaartspace?schema=public"
-NEXTAUTH_SECRET="y0ur_n3xtauth_s3cr3t_v3ry_secr3t_k3y"
-NEXTAUTH_URL="https://ragaart.space" # (Use http://localhost:3000 for local development)
-RAZORPAY_KEY_ID="rzp_test_mock_raaga_key"
-RAZORPAY_SECRET="rzp_test_mock_raaga_secret"
+### 2. Settings
+Copy `.env.example` to `.env` and fill it in. Each setting is explained there.
+```bash
+cp .env.example .env
 ```
 
-### 3. Sync Database & Seed Artworks
-Run migrations and seed default catalog with administrator credentials (`admin@raagaartspace.com` / `admin123`):
+### 3. Create the Database
 ```bash
-npx prisma db push
+npx prisma migrate deploy
 npx prisma db seed
 ```
+The seed adds sample artworks and an admin account (`admin@raagaartspace.com` / `admin123`). **Change that password, or delete the account, before the site goes live.**
+
+#### Updating a database that already exists
+Back it up first. If it was made with `prisma db push`, tell Prisma once that the first migration is already there:
+```bash
+npx prisma migrate resolve --applied 20261224175410_init
+```
+Then run `npx prisma migrate deploy`. Existing orders are kept.
 
 ### 4. Run Development Server
 ```bash
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 💳 Razorpay
+
+1. In the Razorpay Dashboard, switch to **Test Mode**, create API keys and put them in `.env`.
+2. Restart the server and place an order with one of [Razorpay's test cards or UPI IDs](https://razorpay.com/docs/payments/payments/test-card-details/).
+3. On the live site, add a webhook for `https://YOUR-SITE/api/webhooks/razorpay` with the events `payment.authorized`, `payment.captured`, `order.paid`, `refund.processed` and `refund.failed`. It makes sure an order is confirmed even if the customer closes the page straight after paying.
+4. When everything works, repeat steps 1 and 3 in **Live Mode**.
 
 ---
 

@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Truck, Loader2, Check, Edit, ExternalLink, Calendar, Search, HelpCircle } from 'lucide-react';
+import { Loader2, Check, Edit, ExternalLink, Calendar, Search } from 'lucide-react';
+import { useAdminAction, useAdminOrders } from '@/hooks/useAdminOrders';
+import { courierTrackingUrl } from '@/lib/couriers';
+import { DISPATCHED_STATUSES, ORDER_STATUS } from '@/lib/order-status';
 import { Order, Shipment } from '@/types';
 
 // Extended type to include parent order
@@ -12,7 +14,8 @@ interface ExtendedShipment extends Shipment {
 }
 
 export default function AdminShipmentsPage() {
-  const queryClient = useQueryClient();
+  const { data: orders = [], isLoading, error } = useAdminOrders();
+  const updateShipment = useAdminAction();
   const [filterStatus, setFilterStatus] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -22,56 +25,10 @@ export default function AdminShipmentsPage() {
   const [editingCarrier, setEditingCarrier] = useState('');
   const [editingTrackingId, setEditingTrackingId] = useState('');
 
-  // Fetch orders (includes shipments)
-  const { data: orders = [], isLoading, error } = useQuery<Order[]>({
-    queryKey: ['admin-orders'],
-    queryFn: async () => {
-      const res = await fetch('/api/orders');
-      if (!res.ok) throw new Error('Failed to fetch orders');
-      return res.json();
-    },
-  });
-
-  // Mutation to update shipment details via order PUT API
-  const updateShipmentMutation = useMutation({
-    mutationFn: async ({ 
-      orderId, 
-      shipmentStatus, 
-      courierPartner, 
-      trackingId 
-    }: { 
-      orderId: string; 
-      shipmentStatus?: string; 
-      courierPartner?: string; 
-      trackingId?: string;
-    }) => {
-      const response = await fetch(`/api/orders/${orderId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shipmentStatus, courierPartner, trackingId }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to update shipment');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-      setEditingShipmentId(null);
-    },
-    onError: (err: any) => {
-      alert(err.message || 'Failed to update shipment');
-    },
-  });
-
-  // Extract all shipments from orders list
-  const allShipments: ExtendedShipment[] = orders.flatMap((order) => {
-    return (order.shipments || []).map((shipment) => ({
-      ...shipment,
-      order,
-    }));
-  });
+  // Only orders that have really left the studio
+  const allShipments: ExtendedShipment[] = orders
+    .filter((order) => DISPATCHED_STATUSES.includes(order.orderStatus))
+    .flatMap((order) => order.shipments.map((shipment) => ({ ...shipment, order })));
 
   // Apply filters and search queries
   const filteredShipments = allShipments.filter((shipment) => {
@@ -97,23 +54,20 @@ export default function AdminShipmentsPage() {
   };
 
   const handleSaveClick = (orderId: string) => {
-    updateShipmentMutation.mutate({
-      orderId,
-      shipmentStatus: selectedStatus,
-      courierPartner: editingCarrier,
-      trackingId: editingTrackingId,
-    });
-  };
-
-  const getTrackingUrl = (partner: string, id: string) => {
-    const p = partner.toLowerCase();
-    if (p.includes('delhivery')) return `https://www.delhivery.com/track/package/${id}`;
-    if (p.includes('dhl')) return `https://www.dhl.com/en/express/tracking.html?AWB=${id}`;
-    if (p.includes('fedex')) return `https://www.fedex.com/apps/fedextrack/?tracknumbers=${id}`;
-    if (p.includes('bluedart') || p.includes('blue dart')) return `https://www.bluedart.com/`;
-    if (p.includes('dtdc')) return `https://www.dtdc.in/`;
-    if (p.includes('speed post') || p.includes('india post')) return `https://www.indiapost.gov.in/`;
-    return `https://www.google.com/search?q=${encodeURIComponent(partner + ' tracking ' + id)}`;
+    updateShipment.mutate(
+      {
+        url: `/api/orders/${orderId}`,
+        body: {
+          shipmentStatus: selectedStatus,
+          courierPartner: editingCarrier,
+          trackingId: editingTrackingId,
+        },
+      },
+      {
+        onSuccess: () => setEditingShipmentId(null),
+        onError: (err) => alert(err.message),
+      }
+    );
   };
 
   const statusOptions = ['All', 'Shipped', 'In Transit', 'Out For Delivery', 'Delivered', 'Failed'];
@@ -169,7 +123,7 @@ export default function AdminShipmentsPage() {
           </div>
         ) : error ? (
           <div className="text-center py-12 text-red-600 font-medium">
-            Failed to load shipments. Please sync database schemas.
+            Failed to load shipments. Please refresh the page.
           </div>
         ) : filteredShipments.length === 0 ? (
           <div className="text-center py-12 text-brand-dark/50 font-serif">
@@ -244,7 +198,7 @@ export default function AdminShipmentsPage() {
                           <div className="flex items-center gap-1">
                             <span>{shipment.trackingId}</span>
                             <a
-                              href={getTrackingUrl(shipment.courierPartner, shipment.trackingId)}
+                              href={courierTrackingUrl(shipment.courierPartner, shipment.trackingId)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-brand-dark/40 hover:text-brand-accent transition-colors"
@@ -306,17 +260,17 @@ export default function AdminShipmentsPage() {
                         {isEditing ? (
                           <button
                             onClick={() => handleSaveClick(shipment.order.id)}
-                            disabled={updateShipmentMutation.isPending}
+                            disabled={updateShipment.isPending}
                             className="text-emerald-600 hover:text-emerald-700 p-1.5 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
                             title="Save shipment changes"
                           >
-                            {updateShipmentMutation.isPending ? (
+                            {updateShipment.isPending ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
                             ) : (
                               <Check className="w-4 h-4" />
                             )}
                           </button>
-                        ) : (
+                        ) : shipment.order.orderStatus !== ORDER_STATUS.RETURNED && (
                           <button
                             onClick={() => handleEditClick(shipment)}
                             className="text-brand-dark/60 hover:text-brand-accent p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer"

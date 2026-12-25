@@ -5,6 +5,7 @@ import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, Mail, User, Loader2, Sparkles } from 'lucide-react';
 import Link from 'next/link';
+import { safeCallbackPath } from '@/lib/safe-redirect';
 
 function CombinedLoginPageContent() {
   const router = useRouter();
@@ -27,7 +28,7 @@ function CombinedLoginPageContent() {
   // Handle redirect if session is already active
   useEffect(() => {
     if (status === 'authenticated') {
-      const callbackUrl = searchParams.get('callbackUrl');
+      const callbackUrl = safeCallbackPath(searchParams.get('callbackUrl'));
       if (callbackUrl) {
         window.location.href = callbackUrl;
       } else if ((session?.user as any)?.role === 'ADMIN') {
@@ -67,7 +68,7 @@ function CombinedLoginPageContent() {
         const sessionRes = await fetch('/api/auth/session');
         const sessionData = await sessionRes.json();
         
-        const callbackUrl = searchParams.get('callbackUrl');
+        const callbackUrl = safeCallbackPath(searchParams.get('callbackUrl'));
         if (callbackUrl) {
           window.location.href = callbackUrl;
         } else if (['ADMIN', 'MANAGER', 'STAFF'].includes(sessionData?.user?.role)) {

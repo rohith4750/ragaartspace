@@ -2,86 +2,152 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShoppingCart, Eye } from 'lucide-react';
+import { ShoppingBag, Heart, Star } from 'lucide-react';
 import { Artwork } from '@/types';
 import { useCart } from '@/store/useCart';
+import { useWishlist } from '@/store/useWishlist';
 
 interface ArtCardProps {
   artwork: Artwork;
 }
 
 export default function ArtCard({ artwork }: ArtCardProps) {
-  const { addToCart } = useCart();
-  const isOutOfStock = artwork.stock <= 0;
+  const { cartItems, addToCart, toggleCart } = useCart();
+  const { items: wishlistItems, toggleWishlist } = useWishlist();
 
-  const handleAddToCart = (e: React.MouseEvent) => {
+  const isOutOfStock = artwork.stock <= 0;
+  const isInBag = cartItems.some((item) => item.artwork.id === artwork.id);
+  const wishlisted = wishlistItems.some((item) => item.id === artwork.id);
+
+  const handleBagAction = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isOutOfStock) {
-      addToCart(artwork);
+    if (isOutOfStock) return;
+    if (isInBag) {
+      toggleCart(true);
+    } else {
+      addToCart(artwork, 1);
     }
+  };
+
+  const handleWishlistToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleWishlist(artwork);
   };
 
   return (
     <Link
       href={`/artworks/${artwork.id}`}
-      className="group flex flex-col bg-brand-card rounded-2xl overflow-hidden shadow-xs hover:shadow-md border border-[#EAE3DB] transition-all duration-500 hover:-translate-y-1"
+      className="group flex flex-col bg-brand-card rounded-xl overflow-hidden border border-[#EAE3DB] hover:shadow-lg transition-all duration-300"
     >
-      {/* Image container */}
-      <div className="relative aspect-4/3 w-full overflow-hidden bg-brand-light">
+      {/* Image container (Myntra-style 4:5 portrait card) */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-brand-light">
         <img
           src={artwork.imageUrl}
           alt={artwork.title}
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           loading="lazy"
         />
-        
-        {/* Hover overlay */}
-        <div className="absolute inset-0 bg-brand-dark/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center space-x-3">
-          <span className="bg-white/95 text-brand-dark p-2.5 rounded-full shadow-xs hover:bg-brand-accent hover:text-white transition-colors duration-300">
-            <Eye className="w-5 h-5" />
-          </span>
-        </div>
 
-        {/* Category Badge */}
-        <span className="absolute top-3 left-3 bg-[#EAE3DB]/80 backdrop-blur-xs text-brand-dark text-[10px] uppercase tracking-wider font-semibold px-2.5 py-1 rounded-full">
-          {artwork.category}
-        </span>
-
-        {/* Stock status indicator */}
+        {/* Top-left Stock Badge */}
         {isOutOfStock ? (
-          <span className="absolute top-3 right-3 bg-red-100 text-red-800 text-[10px] uppercase tracking-wider font-semibold px-2.5 py-1 rounded-full">
+          <span className="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded">
             Sold Out
           </span>
-        ) : artwork.stock <= 3 ? (
-          <span className="absolute top-3 right-3 bg-amber-100 text-amber-800 text-[10px] uppercase tracking-wider font-semibold px-2.5 py-1 rounded-full">
+        ) : artwork.stock <= 5 ? (
+          <span className="absolute top-2.5 left-2.5 bg-amber-500/95 text-white text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded">
             Only {artwork.stock} Left
           </span>
         ) : null}
-      </div>
 
-      {/* Card Details */}
-      <div className="p-5 flex flex-col flex-grow">
-        <h3 className="font-serif text-lg text-brand-dark group-hover:text-brand-accent transition-colors duration-300 mb-1">
-          {artwork.title}
-        </h3>
-        <p className="text-xs text-brand-dark/60 mb-3">{artwork.dimensions}</p>
+        {/* Top-right Wishlist Heart */}
+        <button
+          onClick={handleWishlistToggle}
+          aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-xs flex items-center justify-center transition-transform duration-200 hover:scale-110 cursor-pointer z-10"
+        >
+          <Heart
+            className={`w-4 h-4 transition-colors ${
+              wishlisted
+                ? 'fill-rose-500 text-rose-500'
+                : 'text-brand-dark/70 hover:text-rose-500'
+            }`}
+          />
+        </button>
 
-        <div className="flex items-center justify-between mt-auto pt-2 border-t border-[#F8F4EF]">
-          <span className="font-serif text-lg font-medium text-brand-dark">
-            ₹{artwork.price.toLocaleString('en-IN')}
+        {/* Bottom-left Rating / Authenticity Pill (Myntra style) */}
+        <div className="absolute bottom-2.5 left-2.5 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[11px] font-bold text-brand-dark flex items-center gap-1 shadow-2xs group-hover:opacity-0 transition-opacity duration-200">
+          <span>4.9</span>
+          <Star className="w-3 h-3 fill-brand-accent text-brand-accent" />
+          <span className="text-brand-dark/40 font-normal">|</span>
+          <span className="text-[10px] font-semibold text-brand-dark/70 uppercase">
+            {artwork.category}
           </span>
+        </div>
+
+        {/* Myntra-style Hover Slide-Up Action Bar */}
+        <div className="hidden md:flex absolute inset-x-0 bottom-0 bg-white/95 backdrop-blur-xs p-2.5 translate-y-full group-hover:translate-y-0 transition-transform duration-200 border-t border-[#EAE3DB]">
           <button
-            onClick={handleAddToCart}
+            onClick={handleBagAction}
             disabled={isOutOfStock}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold tracking-wider transition-all duration-300 ${
+            className={`w-full py-2 rounded-md text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors ${
               isOutOfStock
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                : 'bg-brand-accent/15 text-brand-dark hover:bg-brand-accent hover:text-white cursor-pointer'
+                : isInBag
+                ? 'bg-brand-dark text-white hover:bg-brand-dark/90 cursor-pointer'
+                : 'bg-brand-accent text-white hover:bg-brand-accent-hover cursor-pointer'
             }`}
           >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            <span>ADD</span>
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>{isOutOfStock ? 'Sold Out' : isInBag ? 'Go to Bag' : 'Add to Bag'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Card Details (Myntra clean metadata stack) */}
+      <div className="p-3.5 flex flex-col flex-grow">
+        <div className="flex items-center justify-between gap-1 mb-0.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-dark/85">
+            Raaga Artspace
+          </span>
+          <span className="text-[10px] uppercase tracking-wide text-brand-dark/50 font-medium">
+            {artwork.category}
+          </span>
+        </div>
+
+        <h3 className="font-serif text-sm md:text-base text-brand-dark/90 group-hover:text-brand-accent transition-colors truncate">
+          {artwork.title}
+        </h3>
+
+        <p className="text-xs text-brand-dark/55 mt-0.5 truncate">
+          Canvas • {artwork.dimensions}
+        </p>
+
+        <div className="mt-2.5 pt-2 border-t border-[#F8F4EF] flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-serif text-base font-bold text-brand-dark">
+              ₹{artwork.price.toLocaleString('en-IN')}
+            </span>
+            <span className="text-[10px] font-semibold text-brand-accent uppercase">
+              Free Ship
+            </span>
+          </div>
+
+          {/* Mobile quick Add to Bag button */}
+          <button
+            onClick={handleBagAction}
+            disabled={isOutOfStock}
+            className={`md:hidden px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+              isOutOfStock
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : isInBag
+                ? 'bg-brand-dark text-white'
+                : 'bg-brand-accent text-white'
+            }`}
+          >
+            <ShoppingBag className="w-3 h-3" />
+            <span>{isOutOfStock ? 'Out' : isInBag ? 'Bag' : 'Add'}</span>
           </button>
         </div>
       </div>

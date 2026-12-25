@@ -18,7 +18,13 @@ import {
   ArrowRight
 } from 'lucide-react';
 import Link from 'next/link';
+import StatusBadge from '@/components/orders/StatusBadge';
+import { useAdminOrders } from '@/hooks/useAdminOrders';
+import { DISPATCHED_STATUSES, netRevenue, orderNumber, UNPAID_STATUSES } from '@/lib/order-status';
 import { AnalyticsData, Order, Artwork } from '@/types';
+
+const itemTitles = (order: Order) =>
+  order.items.map((item) => `${item.title} × ${item.quantity}`).join(', ');
 
 export default function DashboardOverviewPage() {
   // Fetch analytics metrics
@@ -31,15 +37,9 @@ export default function DashboardOverviewPage() {
     },
   });
 
-  // Fetch orders
-  const { data: orders = [], isLoading: ordersLoading } = useQuery<Order[]>({
-    queryKey: ['admin-orders-all'],
-    queryFn: async () => {
-      const res = await fetch('/api/orders');
-      if (!res.ok) throw new Error('Failed to fetch orders');
-      return res.json();
-    },
-  });
+  // Orders, without checkouts nobody has paid for
+  const { data: allOrders = [], isLoading: ordersLoading } = useAdminOrders();
+  const orders = allOrders.filter((o) => !UNPAID_STATUSES.includes(o.orderStatus));
 
   // Fetch artworks
   const { data: artworks = [], isLoading: artworksLoading } = useQuery<Artwork[]>({
@@ -51,20 +51,18 @@ export default function DashboardOverviewPage() {
     },
   });
 
-  // Client-Side Intelligence Calculations
-  const paidOrders = orders.filter(
-    (o) => o.paymentStatus.toLowerCase() === 'success' || o.paymentStatus.toLowerCase() === 'paid'
-  );
+  // Client-Side Intelligence Calculations (after refunds)
+  const paidOrders = orders.filter((o) => netRevenue(o) > 0);
 
   // 1. Today's Revenue
   const oneDayAgo = new Date();
   oneDayAgo.setDate(oneDayAgo.getDate() - 1);
   const todaysRevenue = paidOrders
     .filter((o) => new Date(o.createdAt) >= oneDayAgo)
-    .reduce((sum, o) => sum + o.amount, 0);
+    .reduce((sum, o) => sum + netRevenue(o), 0);
 
   // 2. Average Order Value (AOV)
-  const averageOrderValue = paidOrders.length > 0 ? paidOrders.reduce((sum, o) => sum + o.amount, 0) / paidOrders.length : 0;
+  const averageOrderValue = paidOrders.length > 0 ? paidOrders.reduce((sum, o) => sum + netRevenue(o), 0) / paidOrders.length : 0;
 
   // 3. Repeat Customer Rate
   const emailCounts = orders.reduce((acc: { [key: string]: number }, o) => {
@@ -77,11 +75,12 @@ export default function DashboardOverviewPage() {
   const repeatCustomerRate = totalUniqueCustomers > 0 ? (repeatCustomersCount / totalUniqueCustomers) * 100 : 0;
 
   // 4. Best Performing Category & Spiritual Resonance
-  const categorySales = paidOrders.reduce((acc: { [key: string]: number }, o) => {
-    const cat = o.artwork?.category || 'General';
-    acc[cat] = (acc[cat] || 0) + o.amount;
-    return acc;
-  }, {});
+  const categorySales = paidOrders
+    .flatMap((o) => o.items)
+    .reduce((acc: { [key: string]: number }, item) => {
+      acc[item.category] = (acc[item.category] || 0) + item.unitPrice * item.quantity;
+      return acc;
+    }, {});
   let bestCategory = 'N/A';
   let maxCategorySales = 0;
   Object.entries(categorySales).forEach(([cat, sales]) => {
@@ -117,7 +116,7 @@ export default function DashboardOverviewPage() {
       alerts.push({
         type: 'info',
         title: `High-Value Order Received`,
-        desc: `${o.customerName} purchased ${o.artwork?.title || 'art'} for ₹${o.amount.toLocaleString('en-IN')}.`
+        desc: `${o.customerName} purchased ${itemTitles(o)} for ₹${o.amount.toLocaleString('en-IN')}.`
       });
     }
   });
@@ -130,15 +129,15 @@ export default function DashboardOverviewPage() {
       alerts.push({
         type: 'danger',
         title: `Delayed Fulfillment Alert`,
-        desc: `Order #${o.id.substring(0, 5).toUpperCase()} has been pending for over 5 days.`
+        desc: `Order #${orderNumber(o.id)} has been pending for over 5 days.`
       });
     }
   });
 
   // 6. Logistics Carrier Stats
   const carrierCounts = orders.reduce((acc: { [key: string]: number }, o) => {
-    const carrier = o.shipments?.[0]?.courierPartner;
-    if (carrier) {
+    const carrier = o.shipments[0]?.courierPartner;
+    if (carrier && DISPATCHED_STATUSES.includes(o.orderStatus)) {
       acc[carrier] = (acc[carrier] || 0) + 1;
     }
     return acc;
@@ -280,14 +279,14 @@ export default function DashboardOverviewPage() {
                   <tbody className="divide-y divide-[#F8F4EF] text-brand-dark/80">
                     {recentOrders.map((order) => (
                       <tr key={order.id} className="hover:bg-brand-light/35 transition-colors">
-                        <td className="py-4 font-semibold">#{order.id.substring(0, 5).toUpperCase()}</td>
+                        <td className="py-4 font-semibold">#{orderNumber(order.id)}</td>
                         <td className="py-4">
                           <span className="block text-brand-dark font-medium">{order.customerName}</span>
                           <span className="block text-[9px] text-brand-dark/50">{order.phone}</span>
                         </td>
                         <td className="py-4">
-                          <span className="block font-serif text-brand-dark">{order.artwork?.title || 'Unknown'}</span>
-                          {order.shipments?.[0] && (
+                          <span className="block font-serif text-brand-dark">{itemTitles(order)}</span>
+                          {DISPATCHED_STATUSES.includes(order.orderStatus) && order.shipments[0] && (
                             <span className="inline-flex items-center gap-1 text-[9px] text-brand-accent mt-0.5 font-sans font-medium">
                               <Truck className="w-2.5 h-2.5" />
                               {order.shipments[0].courierPartner} #{order.shipments[0].trackingId.substring(0, 8)}
@@ -295,15 +294,7 @@ export default function DashboardOverviewPage() {
                           )}
                         </td>
                         <td className="py-4">
-                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${
-                            order.orderStatus === 'Pending'
-                              ? 'bg-amber-100 text-amber-800'
-                              : order.orderStatus === 'Delivered'
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-blue-100 text-blue-800'
-                          }`}>
-                            {order.orderStatus}
-                          </span>
+                          <StatusBadge status={order.orderStatus} />
                         </td>
                         <td className="py-4 text-right font-serif font-medium">
                           ₹{order.amount.toLocaleString('en-IN')}

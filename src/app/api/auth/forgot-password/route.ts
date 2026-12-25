@@ -1,28 +1,25 @@
-import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-// import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
+import { after, NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-error';
 import { sendPasswordResetEmail } from '@/lib/mail';
-
-const SECRET = process.env.NEXTAUTH_SECRET || 'default_secret';
+import { createResetToken, STAFF_ROLES } from '@/lib/password-reset';
+import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request) {
   try {
     const { email } = await request.json();
-    if (!email) {
+    if (typeof email !== 'string' || !email.trim()) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (!user || user.role !== 'ADMIN') {
-      // Do not reveal existence for security
-      return NextResponse.json({ message: 'If the admin email exists, a reset link will be sent.' });
+
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (user && STAFF_ROLES.includes(user.role)) {
+      const token = createResetToken(user);
+      after(() => sendPasswordResetEmail(user.email, token));
     }
-    const token = jwt.sign({ email: user.email }, SECRET, { expiresIn: '24h' });
-    // Send email
-    await sendPasswordResetEmail(user.email, token);
-    return NextResponse.json({ message: 'If the admin email exists, a reset link will be sent.' });
+
+    // The same answer either way, so nobody can find out which emails have an account.
+    return NextResponse.json({ message: 'If this email has an admin account, a reset link is on its way.' });
   } catch (error) {
-    console.error('Forgot password error', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return errorResponse(error, 'We could not send a reset link. Please try again later.');
   }
 }

@@ -16,7 +16,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="w-full bg-brand-light border-t border-[#EAE3DB] py-12 px-6 mt-auto">
+    <footer className="w-full bg-brand-light border-t border-[#EAE3DB] py-12 pb-24 md:pb-12 px-6 mt-auto">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="text-center md:text-left">
           <div className="flex items-center space-x-2.5 mb-4">
@@ -40,11 +40,20 @@ export default function Footer() {
             <li>
               <Link href="/blog" className="hover:text-brand-accent transition-colors">Video Meditations (Blog)</Link>
             </li>
+            <li>
+              <Link href="/about" className="hover:text-brand-accent transition-colors">About Raaga Artspace</Link>
+            </li>
+            <li>
+              <Link href="/wishlist" className="hover:text-brand-accent transition-colors">My Wishlist</Link>
+            </li>
             {session && (
               <li>
-                <Link href="/orders/track" className="hover:text-brand-accent transition-colors">Order Tracking</Link>
+                <Link href="/orders" className="hover:text-brand-accent transition-colors">My Orders</Link>
               </li>
             )}
+            <li>
+              <Link href="/orders/track" className="hover:text-brand-accent transition-colors">Track an Order</Link>
+            </li>
           </ul>
         </div>
         <div>

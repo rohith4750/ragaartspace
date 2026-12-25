@@ -102,9 +102,10 @@ export default function AdminArtworksPage() {
         description,
         category,
         price: parseFloat(price),
-        stock: parseInt(stock),
         dimensions,
         imageUrl,
+        // Someone may be buying it right now, so only send the stock if it was edited.
+        ...(stock !== editingArtwork?.stock.toString() && { stock: parseInt(stock) }),
       };
 
       const url = editingArtwork ? `/api/artworks/${editingArtwork.id}` : '/api/artworks';

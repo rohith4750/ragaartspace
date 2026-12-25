@@ -1,42 +1,31 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-error';
+import { getAdminSession } from '@/lib/auth';
+import { netRevenue, ORDER_STATUS, UNPAID_STATUSES } from '@/lib/order-status';
 import { prisma } from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '../auth/[...nextauth]/route';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== 'ADMIN') {
+    if (!(await getAdminSession())) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orders = await prisma.order.findMany();
-    
-    // Total Revenue is the sum of amounts of orders with successful payment
-    const paidOrders = orders.filter(
-      (o) =>
-        o.paymentStatus.toLowerCase() === 'success' ||
-        o.paymentStatus.toLowerCase() === 'paid'
-    );
-    const totalRevenue = paidOrders.reduce((sum, o) => sum + o.amount, 0);
-
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter((o) => o.orderStatus === 'Pending').length;
-    const totalArtworks = await prisma.artwork.count();
-
-    // Customers count represents unique customer emails
-    const uniqueEmails = new Set(orders.map((o) => o.email.toLowerCase()));
-    const totalCustomers = uniqueEmails.size;
+    const [orders, totalArtworks] = await Promise.all([
+      prisma.order.findMany({
+        where: { orderStatus: { notIn: UNPAID_STATUSES } },
+        include: { refunds: true },
+      }),
+      prisma.artwork.count(),
+    ]);
 
     return NextResponse.json({
-      totalOrders,
-      totalRevenue,
-      totalCustomers,
-      pendingOrders,
+      totalOrders: orders.length,
+      totalRevenue: orders.reduce((sum, order) => sum + netRevenue(order), 0),
+      totalCustomers: new Set(orders.map((order) => order.email.toLowerCase())).size,
+      pendingOrders: orders.filter((order) => order.orderStatus === ORDER_STATUS.PENDING).length,
       totalArtworks,
     });
-  } catch (error: any) {
-    console.error('Error fetching analytics:', error);
-    return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error, 'Failed to fetch analytics');
   }
 }

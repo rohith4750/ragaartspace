@@ -128,7 +128,7 @@ export default function ZenSoundscape() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 font-sans">
+    <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 font-sans">
       <AnimatePresence>
         {isOpen && (
           <motion.div

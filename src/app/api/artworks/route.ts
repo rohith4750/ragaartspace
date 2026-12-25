@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '../auth/[...nextauth]/route';
+import { authOptions } from '@/lib/auth';
+import { releaseExpiredOrders } from '@/lib/orders';
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,6 +27,9 @@ export async function GET(request: NextRequest) {
       where,
       orderBy: { createdAt: 'desc' }
     });
+
+    // Put paintings from abandoned checkouts back on sale.
+    after(() => releaseExpiredOrders());
 
     return NextResponse.json(artworks);
   } catch (error: any) {

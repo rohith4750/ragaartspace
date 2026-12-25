@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Play, Sparkles, ArrowLeft, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 
 interface BlogVideo {
   id: string;
@@ -15,6 +16,7 @@ interface BlogVideo {
 
 export default function BlogPage() {
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [reels, setReels] = useState<BlogVideo[]>([]);
 
   React.useEffect(() => {
@@ -77,6 +79,11 @@ export default function BlogPage() {
   ];
 
   const displayedVideos = reels.length > 0 ? [...reels, ...defaultVideos] : defaultVideos;
+  const categories = ['All', ...Array.from(new Set(displayedVideos.map((v) => v.category)))];
+  const filteredVideos =
+    selectedCategory === 'All'
+      ? displayedVideos
+      : displayedVideos.filter((v) => v.category === selectedCategory);
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -96,12 +103,35 @@ export default function BlogPage() {
         </div>
       </section>
 
+      {/* Category Filter Strip */}
+      <div className="max-w-7xl mx-auto px-4 md:px-8 pt-8 w-full">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap border transition-all cursor-pointer ${
+                selectedCategory === cat
+                  ? 'bg-brand-accent text-white border-brand-accent shadow-xs'
+                  : 'bg-brand-card text-brand-dark/75 border-[#EAE3DB] hover:border-brand-accent'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Grid of Shorts */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 py-16 flex-grow w-full">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
-          {displayedVideos.map((video) => (
-            <div
+      <section className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 flex-grow w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-10">
+          {filteredVideos.map((video, idx) => (
+            <motion.div
               key={video.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.25) }}
               className="group bg-brand-card rounded-[2rem] overflow-hidden border border-[#EAE3DB] shadow-[0_4px_20px_rgba(62,62,62,0.03)] flex flex-col h-full hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(163,177,138,0.18)] hover:border-brand-accent/40 transition-all duration-500 ease-out"
             >
               {/* YouTube Iframe Embed Container (Vertical 9:16 Aspect Ratio) */}
@@ -209,7 +239,7 @@ export default function BlogPage() {
                   </a>
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </section>

@@ -1,3 +1,5 @@
+import type { Finish } from '@/lib/shop';
+
 export interface User {
   id: string;
   name: string | null;
@@ -35,18 +37,50 @@ export interface Order {
   email: string;
   phone: string;
   address: string;
-  quantity: number;
   amount: number;
   paymentStatus: string;
   orderStatus: string;
+  cancelReason: string | null;
   createdAt: string | Date;
-  artworkId: string;
-  artwork?: Artwork;
-  shipments?: Shipment[];
+  items: OrderItem[];
+  shipments: Shipment[];
+  refunds: Refund[];
+  returnRequests: ReturnRequest[];
+  invoice: { number: string } | null;
+}
+
+export interface OrderItem {
+  id: string;
+  title: string;
+  category: string;
+  dimensions: string;
+  imageUrl: string;
+  finish: string | null;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface Refund {
+  id: string;
+  amount: number;
+  reason: string;
+  status: string;
+  failureReason: string | null;
+}
+
+export interface ReturnRequest {
+  id: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  adminNote: string | null;
+  createdAt: string | Date;
+  items: { orderItemId: string; quantity: number }[];
 }
 
 export interface CartItem {
   artwork: Artwork;
+  finish: Finish;
   quantity: number;
 }
 
