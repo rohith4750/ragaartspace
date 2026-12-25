@@ -18,8 +18,11 @@ export default function ArtCard({ artwork }: ArtCardProps) {
   const isOutOfStock = artwork.stock <= 0;
   const isInBag = cartItems.some((item) => item.artwork.id === artwork.id);
   const wishlisted = wishlistItems.some((item) => item.id === artwork.id);
+  const hasChoices = artwork.choices.length > 1;
 
   const handleBagAction = (e: React.MouseEvent) => {
+    // The customer has to pick first, so let the card open the product page.
+    if (hasChoices && !isInBag) return;
     e.preventDefault();
     e.stopPropagation();
     if (isOutOfStock) return;
@@ -100,28 +103,25 @@ export default function ArtCard({ artwork }: ArtCardProps) {
             }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>{isOutOfStock ? 'Sold Out' : isInBag ? 'Go to Bag' : 'Add to Bag'}</span>
+            <span>
+              {isOutOfStock ? 'Sold Out' : isInBag ? 'Go to Bag' : hasChoices ? 'Choose an Option' : 'Add to Bag'}
+            </span>
           </button>
         </div>
       </div>
 
       {/* Card Details (Myntra clean metadata stack) */}
       <div className="p-3.5 flex flex-col flex-grow">
-        <div className="flex items-center justify-between gap-1 mb-0.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-dark/85">
-            Raaga Artspace
-          </span>
-          <span className="text-[10px] uppercase tracking-wide text-brand-dark/50 font-medium">
-            {artwork.category}
-          </span>
-        </div>
+        <span className="mb-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-dark/85">
+          Raaga Artspace
+        </span>
 
         <h3 className="font-serif text-sm md:text-base text-brand-dark/90 group-hover:text-brand-accent transition-colors truncate">
           {artwork.title}
         </h3>
 
         <p className="text-xs text-brand-dark/55 mt-0.5 truncate">
-          Canvas • {artwork.dimensions}
+          {[artwork.material, artwork.dimensions].filter(Boolean).join(' • ')}
         </p>
 
         <div className="mt-2.5 pt-2 border-t border-[#F8F4EF] flex items-center justify-between gap-2">
@@ -147,7 +147,7 @@ export default function ArtCard({ artwork }: ArtCardProps) {
             }`}
           >
             <ShoppingBag className="w-3 h-3" />
-            <span>{isOutOfStock ? 'Out' : isInBag ? 'Bag' : 'Add'}</span>
+            <span>{isOutOfStock ? 'Out' : isInBag ? 'Bag' : hasChoices ? 'Choose' : 'Add'}</span>
           </button>
         </div>
       </div>

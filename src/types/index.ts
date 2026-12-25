@@ -1,5 +1,3 @@
-import type { Finish } from '@/lib/shop';
-
 export interface User {
   id: string;
   name: string | null;
@@ -14,8 +12,12 @@ export interface Artwork {
   price: number;
   category: string;
   imageUrl: string;
+  images: string[];
   stock: number;
   dimensions: string;
+  material: string;
+  choices: string[];
+  boxContents: string;
   createdAt: string | Date;
 }
 
@@ -80,8 +82,26 @@ export interface ReturnRequest {
 
 export interface CartItem {
   artwork: Artwork;
-  finish: Finish;
+  /** The one of the artwork's choices the customer picked, or null if it has none. */
+  finish: string | null;
   quantity: number;
+}
+
+export interface CustomOrder {
+  id: string;
+  kind: string;
+  idea: string;
+  quantity: number;
+  size: string | null;
+  neededBy: string | null;
+  similarTo: string | null;
+  customerName: string;
+  phone: string;
+  email: string | null;
+  status: string;
+  note: string | null;
+  createdAt: string;
+  photos: { id: string }[];
 }
 
 export interface AnalyticsData {

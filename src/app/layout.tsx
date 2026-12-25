@@ -9,6 +9,7 @@ import ZenSoundscape from "@/components/layouts/ZenSoundscape";
 import MobileBottomNav from "@/components/layouts/MobileBottomNav";
 import AuthProvider from "@/components/providers/AuthProvider";
 import QueryProvider from "@/components/providers/QueryProvider";
+import { whatsappUrl } from "@/lib/contact";
 
 const inter = Inter({
   variable: "--font-sans",
@@ -44,7 +45,7 @@ export default function RootLayout({
             <main className="flex-grow flex flex-col">
               {children}
             </main>
-            <Footer />
+            <Footer whatsappUrl={whatsappUrl(process.env.SHOP_WHATSAPP, 'Hello! I have a question.')} />
             <MobileBottomNav />
             <CartDrawer />
             <ZenSoundscape />

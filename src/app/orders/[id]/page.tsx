@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const STEPS = [
   { label: 'Order Placed', desc: 'We have received your order details.', icon: Clock },
-  { label: 'Processing', desc: 'Preparing your canvas package.', icon: Package },
+  { label: 'Processing', desc: 'Preparing your package.', icon: Package },
   { label: 'Shipped', desc: 'On its way with the courier.', icon: Truck },
   { label: 'Delivered', desc: 'Arrived at your sanctuary.', icon: CheckCircle },
 ];
@@ -49,9 +49,9 @@ const STEPS = [
 function statusNote(order: FullOrder) {
   switch (order.orderStatus) {
     case ORDER_STATUS.AWAITING_PAYMENT:
-      return `We are holding your paintings until ${formatTime(order.paymentDueAt!)}. Please pay before then. If you have already paid, wait a minute and refresh this page. Please do not pay twice.`;
+      return `We are holding your items until ${formatTime(order.paymentDueAt!)}. Please pay before then. If you have already paid, wait a minute and refresh this page. Please do not pay twice.`;
     case ORDER_STATUS.EXPIRED:
-      return 'This order was not paid for in time, so the paintings are back on sale. You are welcome to order them again.';
+      return 'This order was not paid for in time, so the items are back on sale. You are welcome to order them again.';
     case ORDER_STATUS.CANCELLED:
       return `This order was cancelled${order.cancelledAt ? ` on ${formatDate(order.cancelledAt)}` : ''}.${order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}`;
     case ORDER_STATUS.RETURNED:

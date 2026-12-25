@@ -1,6 +1,6 @@
 import { toPaise, toRupees } from '@/lib/money';
 
-// Every status used for orders, payments, refunds and returns. They are stored
+// Every status used for orders, payments, refunds, returns and custom orders. They are stored
 // as plain text in the database.
 
 export const ORDER_STATUS = {
@@ -40,6 +40,14 @@ export const RETURN_STATUS = {
   REJECTED: 'Rejected',
   /** The items are back and the refund has been started. */
   COMPLETED: 'Completed',
+} as const;
+
+/** Requests from the custom order page. The studio moves them along by hand. */
+export const CUSTOM_ORDER_STATUS = {
+  NEW: 'New',
+  IN_PROGRESS: 'In Progress',
+  DONE: 'Done',
+  DECLINED: 'Declined',
 } as const;
 
 /** The steps a paid order moves through, in order. */

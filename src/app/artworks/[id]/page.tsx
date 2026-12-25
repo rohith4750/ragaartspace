@@ -4,9 +4,10 @@ import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import AddToCartButton from './AddToCartButton';
 import PincodeChecker from './PincodeChecker';
+import ProductGallery from './ProductGallery';
 import ArtCard from '@/components/gallery/ArtCard';
 import Link from 'next/link';
-import { ShieldCheck, Truck, RefreshCw, Sparkles, Star } from 'lucide-react';
+import { Check, ShieldCheck, Truck, RefreshCw, Sparkles, Star } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -25,18 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const getZenGuide = (category: string) => {
-  const cat = category.toLowerCase();
-  if (cat.includes('spiritual')) {
-    return {
-      resonance:
-        'This spiritual canvas visualizes ancient celestial energy, designed to elevate consciousness, encourage daily devotion, and bring divine peace into your space.',
-      placement:
-        'Best placed in east-facing rooms to welcome morning sun and energy, or in a dedicated altar / quiet corner.',
-      meditation:
-        'Sit comfortably, focus your eyes on the center of the image, and inhale deeply for 4 seconds, holding for 4 seconds, and releasing for 4 seconds. Focus on the feeling of infinite expanse.',
-    };
-  } else if (cat.includes('mandala')) {
+/** A short guide for calm paintings. Nothing for trays, idols and frames, or if no text fits. */
+const getZenGuide = (artwork: { category: string; title: string; description: string }) => {
+  if (artwork.category !== 'Paintings') return null;
+  const words = `${artwork.title} ${artwork.description}`.toLowerCase();
+  if (words.includes('mandala')) {
     return {
       resonance:
         'Featuring sacred geometry and radial symmetry, this Mandala canvas acts as a visual anchor, drawing scattered thoughts back into a single point of absolute stillness.',
@@ -45,7 +39,16 @@ const getZenGuide = (category: string) => {
       meditation:
         'Trace the circles from the outermost boundary inwards to the center point with your eyes. Let your breathing match this inward journey, slowing down as you reach the center.',
     };
-  } else {
+  } else if (words.includes('spiritual')) {
+    return {
+      resonance:
+        'This spiritual canvas visualizes ancient celestial energy, designed to elevate consciousness, encourage daily devotion, and bring divine peace into your space.',
+      placement:
+        'Best placed in east-facing rooms to welcome morning sun and energy, or in a dedicated altar / quiet corner.',
+      meditation:
+        'Sit comfortably, focus your eyes on the center of the image, and inhale deeply for 4 seconds, holding for 4 seconds, and releasing for 4 seconds. Focus on the feeling of infinite expanse.',
+    };
+  } else if (words.includes('zen') || words.includes('minimal')) {
     return {
       resonance:
         'Rooted in Zen minimalism, this artwork encourages quietude, reminding us of the elegance of space, balance, and simplicity in a complex world.',
@@ -55,6 +58,7 @@ const getZenGuide = (category: string) => {
         'Observe the negative space and simple lines. Let your mind become as empty and uncluttered as the canvas. Practice silent awareness for 5 minutes.',
     };
   }
+  return null;
 };
 
 export default async function ArtworkPage({ params }: Props) {
@@ -67,10 +71,10 @@ export default async function ArtworkPage({ params }: Props) {
     notFound();
   }
 
-  // Put paintings from abandoned checkouts back on sale.
+  // Put artworks from abandoned checkouts back on sale.
   after(() => releaseExpiredOrders());
 
-  // Fetch similar paintings (same category first, excluding current)
+  // Fetch similar artworks (same category first, excluding current)
   const similarRaw = await prisma.artwork.findMany({
     where: { id: { not: artwork.id } },
     orderBy: { createdAt: 'desc' },
@@ -94,13 +98,15 @@ export default async function ArtworkPage({ params }: Props) {
     createdAt: artwork.createdAt.toISOString(),
   };
 
-  const zenGuide = getZenGuide(artwork.category);
+  const photos = [artwork.imageUrl, ...artwork.images];
+  const boxContents = artwork.boxContents.split('\n').filter((line) => line.trim());
+  const zenGuide = getZenGuide(artwork);
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: artwork.title,
-    image: artwork.imageUrl,
+    image: photos,
     description: artwork.description,
     sku: artwork.id,
     offers: {
@@ -130,10 +136,6 @@ export default async function ArtworkPage({ params }: Props) {
             Home
           </Link>
           <span>/</span>
-          <Link href="/" className="hover:text-brand-dark">
-            Paintings
-          </Link>
-          <span>/</span>
           <Link
             href={`/?category=${encodeURIComponent(artwork.category)}`}
             className="hover:text-brand-dark"
@@ -144,60 +146,15 @@ export default async function ArtworkPage({ params }: Props) {
           <span className="text-brand-dark font-semibold truncate">{artwork.title}</span>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          {/* Left: Visual Gallery + Mindful Resonance Guide */}
-          <div className="lg:col-span-7 space-y-8">
-            <div className="bg-brand-light rounded-xl overflow-hidden border border-[#EAE3DB] flex items-center justify-center p-5 md:p-10 shadow-2xs group">
-              <div className="relative aspect-[4/3] w-full max-w-2xl rounded-lg overflow-hidden shadow-md bg-white">
-                <img
-                  src={artwork.imageUrl}
-                  alt={artwork.title}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-            </div>
-
-            {/* Mindful Resonance Details */}
-            <div className="bg-brand-card border border-[#EAE3DB] rounded-2xl p-6 md:p-8 space-y-6 shadow-2xs">
-              <div className="border-b border-[#F8F4EF] pb-4">
-                <h2 className="font-serif text-xl md:text-2xl text-brand-dark">
-                  Mindful Resonance Guide
-                </h2>
-                <p className="text-xs text-brand-dark/50 mt-1">
-                  Understanding the energy and purpose of this canvas
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed text-brand-dark/75">
-                <div className="space-y-1.5">
-                  <h4 className="font-serif font-semibold text-brand-dark text-sm">
-                    Spiritual Vibration
-                  </h4>
-                  <p>{zenGuide.resonance}</p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <h4 className="font-serif font-semibold text-brand-dark text-sm">
-                    Sanctuary Placement
-                  </h4>
-                  <p>{zenGuide.placement}</p>
-                </div>
-              </div>
-
-              <div className="bg-brand-light border border-[#EAE3DB]/50 rounded-xl p-4 space-y-1.5">
-                <h4 className="font-serif font-semibold text-brand-dark text-xs flex items-center gap-1.5 uppercase tracking-wide">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
-                  Meditation Practice
-                </h4>
-                <p className="text-brand-dark/70 leading-relaxed font-sans text-xs italic">
-                  &ldquo;{zenGuide.meditation}&rdquo;
-                </p>
-              </div>
-            </div>
+        {/* On a phone: photos, then price and buying, then the guide. On a computer the
+            photos and the guide are on the left. */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-10 gap-y-6 lg:gap-y-8">
+          <div className="lg:col-span-7 min-w-0">
+            <ProductGallery photos={photos} title={artwork.title} />
           </div>
 
           {/* Right: Myntra-style Product Details & Purchase Panel */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 lg:row-span-2 space-y-6">
             <div>
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-xs font-bold uppercase tracking-widest text-brand-accent">
@@ -236,8 +193,18 @@ export default async function ArtworkPage({ params }: Props) {
               </div>
             )}
 
-            {/* Size, Finish, Quantity, Add to Bag + Wishlist */}
+            {/* Size, Options, Quantity, Add to Bag + Wishlist */}
             <AddToCartButton artwork={serializableArtwork} />
+
+            <p className="text-xs text-brand-dark/70">
+              Want another size, colour or design?{' '}
+              <Link
+                href={`/custom-orders?like=${artwork.id}`}
+                className="font-semibold text-brand-accent hover:underline"
+              >
+                Ask for a custom order
+              </Link>
+            </p>
 
             {/* Delivery Pincode Checker */}
             <PincodeChecker shopState={process.env.SHOP_STATE} />
@@ -247,19 +214,35 @@ export default async function ArtworkPage({ params }: Props) {
               <h3 className="font-bold text-xs tracking-widest text-brand-dark uppercase">
                 Product Details
               </h3>
-              <p className="text-xs md:text-sm text-brand-dark/75 leading-relaxed">
+              <p className="text-xs md:text-sm text-brand-dark/75 leading-relaxed whitespace-pre-line">
                 {artwork.description}
               </p>
 
+              {boxContents.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold text-brand-dark">In the box</h4>
+                  <ul className="space-y-1.5 text-xs md:text-sm text-brand-dark/75">
+                    {boxContents.map((line) => (
+                      <li key={line} className="flex items-start gap-2">
+                        <Check className="w-4 h-4 shrink-0 text-brand-accent" />
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3 bg-brand-light p-4 rounded-xl text-xs border border-[#EAE3DB]">
                 <div>
-                  <span className="text-brand-dark/50 block">Dimensions</span>
+                  <span className="text-brand-dark/50 block">Size</span>
                   <span className="font-semibold text-brand-dark">{artwork.dimensions}</span>
                 </div>
-                <div>
-                  <span className="text-brand-dark/50 block">Medium</span>
-                  <span className="font-semibold text-brand-dark">Premium Canvas</span>
-                </div>
+                {artwork.material && (
+                  <div>
+                    <span className="text-brand-dark/50 block">Material</span>
+                    <span className="font-semibold text-brand-dark">{artwork.material}</span>
+                  </div>
+                )}
                 <div>
                   <span className="text-brand-dark/50 block">Craftsmanship</span>
                   <span className="font-semibold text-brand-accent flex items-center gap-1">
@@ -289,14 +272,53 @@ export default async function ArtworkPage({ params }: Props) {
               </div>
             </div>
           </div>
+
+          {zenGuide && (
+            <div className="lg:col-span-7 self-start bg-brand-card border border-[#EAE3DB] rounded-2xl p-6 md:p-8 space-y-6 shadow-2xs">
+              <div className="border-b border-[#F8F4EF] pb-4">
+                <h2 className="font-serif text-xl md:text-2xl text-brand-dark">
+                  Mindful Resonance Guide
+                </h2>
+                <p className="text-xs text-brand-dark/50 mt-1">
+                  Understanding the energy and purpose of this canvas
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed text-brand-dark/75">
+                <div className="space-y-1.5">
+                  <h4 className="font-serif font-semibold text-brand-dark text-sm">
+                    Spiritual Vibration
+                  </h4>
+                  <p>{zenGuide.resonance}</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h4 className="font-serif font-semibold text-brand-dark text-sm">
+                    Sanctuary Placement
+                  </h4>
+                  <p>{zenGuide.placement}</p>
+                </div>
+              </div>
+
+              <div className="bg-brand-light border border-[#EAE3DB]/50 rounded-xl p-4 space-y-1.5">
+                <h4 className="font-serif font-semibold text-brand-dark text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                  <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
+                  Meditation Practice
+                </h4>
+                <p className="text-brand-dark/70 leading-relaxed font-sans text-xs italic">
+                  &ldquo;{zenGuide.meditation}&rdquo;
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Similar Paintings Section */}
+        {/* Similar Artworks Section */}
         {sortedSimilar.length > 0 && (
           <section className="mt-16 pt-10 border-t border-[#EAE3DB]">
             <div className="flex items-baseline justify-between mb-6">
               <h2 className="font-serif text-xl md:text-2xl text-brand-dark uppercase tracking-wide">
-                Similar Paintings
+                You May Also Like
               </h2>
               <Link
                 href="/"

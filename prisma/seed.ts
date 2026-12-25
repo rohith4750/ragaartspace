@@ -33,7 +33,7 @@ async function main() {
       title: 'Shiva Canvas Art',
       description: 'A stunning minimalist representation of Lord Shiva, capturing peaceful energy and cosmic stillness. Painted with beige, sand, and sage green tones to bring a sense of spiritual calm into your space.',
       price: 799.0,
-      category: 'Spiritual',
+      category: 'Paintings',
       imageUrl: '/images/shiva_canvas_art.png',
       stock: 10,
       dimensions: '18x24 inches',
@@ -42,7 +42,7 @@ async function main() {
       title: 'Sacred Mandala',
       description: 'An elegant, symmetrical mandala piece featuring intricate patterns that invite mindfulness and meditative focus. Crafted with smooth organic textures and modern metallic gold accents.',
       price: 1299.0,
-      category: 'Mandala',
+      category: 'Paintings',
       imageUrl: '/images/mandala_art.png',
       stock: 5,
       dimensions: '12x12 inches',
@@ -51,7 +51,7 @@ async function main() {
       title: 'Lotus Harmony Zen Painting',
       description: 'A peaceful zen landscape drawing featuring a blooming lotus flower. The calming backdrop of soft olive, gray, and warm beige watercolor washes creates an immediate sanctuary of quiet contemplation.',
       price: 1599.0,
-      category: 'Zen',
+      category: 'Paintings',
       imageUrl: '/images/spiritual_painting.png',
       stock: 8,
       dimensions: '24x30 inches',
@@ -60,7 +60,7 @@ async function main() {
       title: 'Mindful Meditation Line Art',
       description: 'A contemporary single-line drawing of a meditating figure, surrounded by soft organic earth-toned shapes. Perfect minimalist wall decor for yoga studios, bedrooms, or modern homes.',
       price: 499.0,
-      category: 'Minimalist',
+      category: 'Paintings',
       imageUrl: '/images/minimal_line_art.png',
       stock: 15,
       dimensions: '16x20 inches',
@@ -74,7 +74,7 @@ async function main() {
 
     if (!existing) {
       const created = await prisma.artwork.create({
-        data: artwork,
+        data: { ...artwork, material: 'Canvas', choices: ['Gallery Wrapped', 'Rolled Canvas'] },
       });
       console.log(`Seeded artwork: ${created.title}`);
     } else {

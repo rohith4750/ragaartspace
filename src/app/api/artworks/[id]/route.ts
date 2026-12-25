@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { readTextList } from '@/lib/form-input';
+import { MAX_CHOICES, MAX_PRODUCT_PHOTOS } from '@/lib/shop';
 
 export async function GET(
   request: NextRequest,
@@ -37,6 +39,7 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
     const { title, description, price, category, imageUrl, stock, dimensions } = body;
+    const { images, material, choices, boxContents } = body;
 
     const updatedData: any = {};
     if (title !== undefined) updatedData.title = title;
@@ -46,6 +49,10 @@ export async function PUT(
     if (imageUrl !== undefined) updatedData.imageUrl = imageUrl;
     if (stock !== undefined) updatedData.stock = parseInt(stock);
     if (dimensions !== undefined) updatedData.dimensions = dimensions;
+    if (images !== undefined) updatedData.images = readTextList(images, MAX_PRODUCT_PHOTOS - 1);
+    if (material !== undefined) updatedData.material = material;
+    if (choices !== undefined) updatedData.choices = readTextList(choices, MAX_CHOICES);
+    if (boxContents !== undefined) updatedData.boxContents = boxContents;
 
     const artwork = await prisma.artwork.update({
       where: { id },

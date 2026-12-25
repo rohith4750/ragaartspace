@@ -97,7 +97,9 @@ export default function CartDrawer() {
                         <p className="text-[10px] uppercase text-brand-dark/50 tracking-wider">
                           {item.artwork.category} ({item.artwork.dimensions})
                         </p>
-                        <p className="text-xs text-brand-dark/60 mt-0.5">{item.finish}</p>
+                        {item.finish && (
+                          <p className="text-xs text-brand-dark/60 mt-0.5">{item.finish}</p>
+                        )}
                       </div>
 
                       {/* Controls */}

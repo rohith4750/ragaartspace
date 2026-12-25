@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { UserError } from '@/lib/api-error';
+import { readEmail, readPhone, requiredText } from '@/lib/form-input';
 import { issueInvoice } from '@/lib/invoice';
 import { sendCancellationEmail, sendOrderEmail, sendShippingEmail } from '@/lib/mail';
 import { sumLines, toPaise, toRupees } from '@/lib/money';
@@ -23,7 +24,7 @@ import {
   isRazorpayConfigured,
 } from '@/lib/razorpay';
 import { sendRefund } from '@/lib/refunds';
-import { FINISHES, PAYMENT_WINDOW_MINUTES, type Finish } from '@/lib/shop';
+import { isOffered, PAYMENT_WINDOW_MINUTES } from '@/lib/shop';
 import { giveBackStock, takeStock } from '@/lib/stock';
 
 const MINUTE = 60 * 1000;
@@ -35,31 +36,15 @@ const DAY = 24 * 60 * MINUTE;
 
 interface CheckoutLine {
   artworkId: string;
-  finish: Finish;
+  /** Null when the artwork has nothing to choose from. */
+  finish: string | null;
   quantity: number;
-}
-
-function requiredText(value: unknown, name: string, maxLength: number) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (!text) throw new UserError(`Please enter your ${name}.`);
-  if (text.length > maxLength) throw new UserError(`Your ${name} is too long.`);
-  return text;
 }
 
 /** Checks everything the browser sent. Prices are never read from it, only compared. */
 function readCheckout(body: Record<string, unknown>) {
-  const email = requiredText(body.email, 'email address', 200).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new UserError('Please enter a valid email address.');
-  }
-
-  // Accepts 98765 43210, 098765 43210 and +91 98765 43210.
-  const phone = requiredText(body.phone, 'phone number', 30)
-    .replace(/\D/g, '')
-    .replace(/^(?:91|0)(?=\d{10}$)/, '');
-  if (!/^[6-9]\d{9}$/.test(phone)) {
-    throw new UserError('Please enter a valid 10-digit Indian mobile number.');
-  }
+  const email = readEmail(body.email);
+  const phone = readPhone(body.phone);
 
   const pincode = requiredText(body.pincode, 'PIN code', 10);
   const place = lookupPincode(pincode);
@@ -77,11 +62,11 @@ function readCheckout(body: Record<string, unknown>) {
     const { artworkId, finish, quantity } = (item ?? {}) as Record<string, unknown>;
     const isValid =
       typeof artworkId === 'string' &&
-      FINISHES.includes(finish as Finish) &&
+      (finish === null || typeof finish === 'string') &&
       Number.isInteger(quantity) &&
       (quantity as number) > 0;
     if (!isValid) throw new UserError('Something in your bag is not valid. Please add it again.');
-    return { artworkId, finish: finish as Finish, quantity: quantity as number };
+    return { artworkId, finish: finish as string | null, quantity: quantity as number };
   });
 
   const street = requiredText(body.street, 'address', 400);
@@ -89,7 +74,7 @@ function readCheckout(body: Record<string, unknown>) {
   return {
     customerName: requiredText(body.customerName, 'name', 100),
     email,
-    phone: `+91${phone}`,
+    phone,
     address: `${street}, ${city}, ${state} - ${pincode}`,
     state,
     pincode,
@@ -147,7 +132,7 @@ export async function placeOrder(body: Record<string, unknown>, userId: string |
     });
     const items = lines.flatMap((line) => {
       const artwork = artworks.find(({ id }) => id === line.artworkId);
-      if (!artwork) return [];
+      if (!artwork || !isOffered(artwork, line.finish)) return [];
       return {
         artworkId: artwork.id,
         title: artwork.title,

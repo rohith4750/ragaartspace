@@ -38,7 +38,7 @@ export default function DashboardOverviewPage() {
   });
 
   // Orders, without checkouts nobody has paid for
-  const { data: allOrders = [], isLoading: ordersLoading } = useAdminOrders();
+  const { data: allOrders = [], isLoading: ordersLoading, dataUpdatedAt } = useAdminOrders();
   const orders = allOrders.filter((o) => !UNPAID_STATUSES.includes(o.orderStatus));
 
   // Fetch artworks
@@ -166,7 +166,7 @@ export default function DashboardOverviewPage() {
           </p>
         </div>
         <div className="text-xs text-brand-dark/50 bg-brand-card px-4 py-2 border border-[#EAE3DB] rounded-2xl self-start font-mono">
-          Last sync: {new Date().toLocaleTimeString()}
+          Last sync: {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : '…'}
         </div>
       </div>
 
@@ -188,7 +188,7 @@ export default function DashboardOverviewPage() {
             color: 'text-blue-600 bg-blue-50 border-blue-100',
           },
           {
-            title: 'Spiritual Catalog',
+            title: 'Products',
             value: stats ? stats.totalArtworks : 0,
             subtitle: `${artworks.filter(a => a.stock === 0).length} items sold out`,
             icon: Palette,
@@ -271,7 +271,7 @@ export default function DashboardOverviewPage() {
                     <tr className="text-[10px] uppercase tracking-widest text-brand-dark/40 border-b border-[#F8F4EF] pb-3">
                       <th className="pb-3 font-semibold">Order</th>
                       <th className="pb-3 font-semibold">Customer</th>
-                      <th className="pb-3 font-semibold">Spiritual Canvas</th>
+                      <th className="pb-3 font-semibold">Items</th>
                       <th className="pb-3 font-semibold">Pipeline Status</th>
                       <th className="pb-3 font-semibold text-right">Amount</th>
                     </tr>

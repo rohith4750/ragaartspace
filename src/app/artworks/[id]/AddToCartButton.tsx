@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, Plus, Minus, Heart, ArrowRight } from 'lucide-react';
 import { Artwork } from '@/types';
-import { DEFAULT_FINISH, FINISHES, type Finish } from '@/lib/shop';
 import { quantityLeft, useCart } from '@/store/useCart';
 import { useWishlist } from '@/store/useWishlist';
 
@@ -15,13 +14,13 @@ export default function AddToCartButton({ artwork }: AddToCartButtonProps) {
   const { cartItems, addToCart, toggleCart } = useCart();
   const { items: wishlistItems, toggleWishlist } = useWishlist();
   const [chosenQuantity, setChosenQuantity] = useState(1);
-  const [finish, setFinish] = useState<Finish>(DEFAULT_FINISH);
+  const [finish, setFinish] = useState(artwork.choices[0] ?? null);
 
   const isOutOfStock = artwork.stock <= 0;
   const isInBag = cartItems.some(
     (item) => item.artwork.id === artwork.id && item.finish === finish
   );
-  // What is already in the bag, in any finish, counts towards the stock.
+  // What is already in the bag, whatever was chosen, counts towards the stock.
   const left = quantityLeft(cartItems, artwork);
   const quantity = Math.max(Math.min(chosenQuantity, left), 1);
   const isAllInBag = !isOutOfStock && left === 0;
@@ -29,14 +28,11 @@ export default function AddToCartButton({ artwork }: AddToCartButtonProps) {
 
   return (
     <div className="space-y-5">
-      {/* Myntra-style Size / Canvas Dimension Selector */}
+      {/* Size */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-widest text-brand-dark">
-            Canvas Size
-          </span>
-          <span className="text-[11px] text-brand-dark/55">Ready to hang</span>
-        </div>
+        <span className="text-xs font-bold uppercase tracking-widest text-brand-dark block">
+          Size
+        </span>
         <div className="flex flex-wrap gap-2">
           <span className="px-4 py-2 rounded-full border-2 border-brand-accent bg-brand-accent/10 text-xs font-bold text-brand-dark">
             {artwork.dimensions}
@@ -44,28 +40,31 @@ export default function AddToCartButton({ artwork }: AddToCartButtonProps) {
         </div>
       </div>
 
-      {/* Finish Option */}
-      <div className="space-y-2">
-        <span className="text-xs font-bold uppercase tracking-widest text-brand-dark block">
-          Select Finish
-        </span>
-        <div className="flex flex-wrap gap-2">
-          {FINISHES.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => setFinish(opt)}
-              className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                finish === opt
-                  ? 'border-brand-dark bg-brand-dark text-white'
-                  : 'border-[#EAE3DB] bg-brand-card text-brand-dark/75 hover:border-brand-dark'
-              }`}
-            >
-              {opt}
-            </button>
-          ))}
+      {/* Choices, such as the finish of a canvas */}
+      {artwork.choices.length > 0 && (
+        <div className="space-y-2">
+          <span className="text-xs font-bold uppercase tracking-widest text-brand-dark block">
+            Choose an Option
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {artwork.choices.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setFinish(opt)}
+                aria-pressed={finish === opt}
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                  finish === opt
+                    ? 'border-brand-dark bg-brand-dark text-white'
+                    : 'border-[#EAE3DB] bg-brand-card text-brand-dark/75 hover:border-brand-dark'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Quantity */}
       {!isOutOfStock && (
@@ -102,7 +101,7 @@ export default function AddToCartButton({ artwork }: AddToCartButtonProps) {
 
       {isAllInBag && !isInBag && (
         <p role="status" className="text-xs text-brand-dark/70">
-          Your bag already has every piece we have left, in the other finish. To switch, remove it
+          Your bag already has every piece we have left, with another option. To switch, remove it
           from your bag first.
         </p>
       )}

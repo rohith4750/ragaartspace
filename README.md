@@ -9,14 +9,14 @@ Raaga Artspace allows customers to explore mindful artworks, place orders online
 ## 🌿 Project Vision
 
 Raaga Artspace is designed as a calm digital sanctuary where users can:
-- Explore spiritual artworks
-- View handmade canvas paintings
-- Order custom art
+- Explore handmade trays, Ganesha idols, frames and paintings
+- Ask for a custom order, with photos of what they have in mind
 - Pay online with Razorpay (UPI, cards, net banking, wallets)
 - Track, cancel and return orders, with or without an account
 
 Admins can:
-- Upload artworks (locally stored image files)
+- Add products with several photos, options and box contents
+- Read and follow up custom order requests
 - Pack, ship, cancel and refund orders, and handle returns
 - Track revenue and metrics
 - Control inventory levels
@@ -50,16 +50,17 @@ Customers can browse artworks visually and place orders directly from the websit
 ## 🌟 Main Features
 
 ### 👩🎨 Admin Features
-- ✅ **Upload Artwork Images**: File input with loading indicators and upload image previews.
-- ✅ **Manage Artworks**: Full catalog listing with prices, categories, dimensions, and delete/update buttons.
-- ✅ **Orders Dashboard**: What to pack (with finish), where to send it, courier and tracking ID, cancel and refund.
+- ✅ **Manage Products**: Up to 8 photos each, price, stock, size, material, options to pick from and what is in the box. Photos are made smaller before they are uploaded.
+- ✅ **Custom Orders**: Every request with its photos, buttons to contact the customer, a status and a private note.
+- ✅ **Orders Dashboard**: What to pack (with the chosen option), where to send it, courier and tracking ID, cancel and refund.
 - ✅ **Returns**: Approve or reject requests, then refund and restock when the parcel is back.
 - ✅ **Revenue Analytics**: Live counters for total sales, active listings, customer count, and low-stock indicators.
 - ✅ **Order Status Tracking**: Pending -> Processing -> Shipped -> Delivered. Payment status comes from Razorpay.
 
 ### 🛍 Customer Features
 - ✅ **Explore Art Gallery**: Calm modern storefront showing catalog items.
-- ✅ **Search & Filters**: Live search input and filter chips (All, Spiritual, Mandala, Zen, Minimalist).
+- ✅ **Search & Filters**: Search, and filters for category (Chitra Charm, Little Ganesha, Frames, Paintings), price and size.
+- ✅ **Custom Orders**: A form for one piece or many, with up to 3 photos. The studio agrees the price with the customer directly.
 - ✅ **View Artwork Details**: Detailed server-side rendered pages for maximum SEO benefit.
 - ✅ **Add to Cart**: Integrated sliding cart drawer managing variable quantities and stock limits.
 - ✅ **Pay with Razorpay**: Prices, stock and payments are checked on the server, never taken from the browser.
@@ -93,10 +94,12 @@ src/
 │   ├── api/
 │   │   ├── artworks/, reels/, users/, upload/, analytics/, profile/
 │   │   ├── auth/               # Login, sign-up and password reset
+│   │   ├── custom-orders/      # Requests from the custom order page, and their photos
 │   │   ├── orders/             # Checkout, admin list, and per order: verify payment, cancel, return
 │   │   ├── refunds/, returns/  # Admin actions
 │   │   └── webhooks/razorpay/  # Razorpay reports payments and refunds here
 │   ├── artworks/[id]/          # Product page
+│   ├── custom-orders/          # Custom order form
 │   ├── checkout/               # Address form and payment
 │   ├── orders/                 # My Orders, order page, invoice, guest tracking
 │   ├── admin/                  # Admin login and password reset
@@ -105,10 +108,10 @@ src/
 ├── hooks/                      # Data for the admin pages
 ├── lib/                        # Server logic
 │   ├── orders.ts               # Checkout, payment, expiry, cancelling, shipping
-│   ├── refunds.ts, returns.ts, invoice.ts, stock.ts
+│   ├── refunds.ts, returns.ts, invoice.ts, stock.ts, custom-orders.ts
 │   ├── razorpay.ts             # Razorpay API (server), pay.ts opens its window (browser)
 │   ├── order-status.ts         # Every status and what is allowed in it
-│   └── shop.ts                 # Shop rules: payment time, return period, delivery days
+│   └── shop.ts                 # Shop rules: categories, payment time, return period, delivery days
 ├── store/                      # Bag and wishlist, kept in the browser
 ├── types/
 └── proxy.ts                    # Keeps signed-out visitors out of /admin and /dashboard
@@ -120,9 +123,11 @@ src/
 
 The schema is in `prisma/schema.prisma`, and changes to it are in `prisma/migrations`.
 
-- **Order** has one **OrderItem** per artwork and finish. Each line keeps a copy of the title and price, so editing an artwork never changes old orders.
+- **Artwork** is any product. If it has choices, such as "Rolled Canvas", the customer picks one.
+- **Order** has one **OrderItem** per artwork and choice. Each line keeps a copy of the title and price, so editing an artwork never changes old orders.
 - **Shipment**, **Refund**, **ReturnRequest** and **Invoice** belong to an order.
 - **InvoiceCounter** gives invoices their numbers without gaps, for each financial year (`RA/26-27/0001`).
+- **CustomOrder** is a request from the custom order page. Its photos are in **CustomOrderPhoto**, not in a public folder, and only admins can open them.
 
 ### How an order moves
 
@@ -133,7 +138,7 @@ Awaiting Payment -> Pending -> Processing -> Shipped -> Delivered -> Returned
     Expired               Cancelled (refunded)
 ```
 
-Paintings are put on hold for 30 minutes when the customer goes to pay. If nobody pays, the order expires and they go back on sale.
+Artworks are put on hold for 30 minutes when the customer goes to pay. If nobody pays, the order expires and they go back on sale.
 
 ---
 

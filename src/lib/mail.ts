@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
-import type { Order, OrderItem, Shipment } from '@prisma/client';
+import type { CustomOrder, Order, OrderItem, Shipment } from '@prisma/client';
+import { formatDate } from '@/lib/dates';
 import { formatRupees } from '@/lib/money';
 import { orderNumber } from '@/lib/order-status';
 
@@ -21,7 +22,18 @@ function escapeHtml(value: string) {
     .replace(/"/g, '&quot;');
 }
 
-async function send(message: { to: string; subject: string; html: string; link?: string }) {
+interface Attachment {
+  filename: string;
+  content: Buffer;
+}
+
+async function send(message: {
+  to: string;
+  subject: string;
+  html: string;
+  link?: string;
+  attachments?: Attachment[];
+}) {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
 
@@ -41,6 +53,7 @@ async function send(message: { to: string; subject: string; html: string; link?:
       to: message.to,
       subject: message.subject,
       html: message.html,
+      attachments: message.attachments,
     });
   } catch (error) {
     console.error(`[Email failed] "${message.subject}"`, error);
@@ -109,13 +122,14 @@ function itemRows(items: OrderItem[]): [string, string][] {
 const greeting = (order: Order) => paragraph(`Dear <strong>${escapeHtml(order.customerName)}</strong>,`);
 
 /** Sends a copy to the shop's own inbox, linking to the dashboard instead of the customer's page. */
-async function notifyShop(subject: string, content: string, page: string) {
+async function notifyShop(subject: string, content: string, page: string, attachments?: Attachment[]) {
   const shopInbox = process.env.GMAIL_USER;
   if (!shopInbox) return;
   await send({
     to: shopInbox,
     subject,
     html: layout(content + button('Open dashboard', `${siteUrl()}/dashboard/${page}`), ''),
+    attachments,
   });
 }
 
@@ -230,6 +244,46 @@ export async function sendReturnUpdateEmail(
     ),
     link: url,
   });
+}
+
+export async function sendCustomOrderEmails(customOrder: CustomOrder, photos: { data: Uint8Array }[]) {
+  const number = orderNumber(customOrder.id);
+  const { kind, quantity, idea, size, neededBy, similarTo, customerName, phone, email } = customOrder;
+
+  if (email) {
+    // Anyone can type any email address into the form, so this repeats none of their own words.
+    await send({
+      to: email,
+      subject: `Raaga Artspace - We received your custom order request #${number}`,
+      html: layout(
+        paragraph('Hello,') +
+          paragraph(
+            `Thank you for your request (${escapeHtml(kind)}, quantity ${quantity}). We will reply with a price and a date.`
+          )
+      ),
+    });
+  }
+
+  const optional: [string, string | null][] = [
+    ['Size', size],
+    ['Needed by', neededBy && formatDate(neededBy)],
+    ['Similar to', similarTo],
+    ['Email', email],
+  ];
+  const rows: [string, string][] = [
+    ['What', escapeHtml(kind)],
+    ['Quantity', String(quantity)],
+    ['Name', escapeHtml(customerName)],
+    ['Phone', escapeHtml(phone)],
+    ...optional.flatMap(([label, value]): [string, string][] => (value ? [[label, escapeHtml(value)]] : [])),
+  ];
+  await notifyShop(
+    `[Custom order] ${quantity} × ${kind} #${number}`,
+    card(`Custom order request (#${number})`, table(rows)) +
+      card('Their idea', paragraph(escapeHtml(idea).replace(/\n/g, '<br />'))),
+    'custom-orders',
+    photos.map(({ data }, i) => ({ filename: `photo-${i + 1}.jpg`, content: Buffer.from(data) }))
+  );
 }
 
 export async function sendPasswordResetEmail(email: string, token: string) {

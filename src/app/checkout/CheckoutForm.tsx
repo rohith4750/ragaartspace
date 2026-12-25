@@ -285,7 +285,7 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
                     <div>
                       <span className="font-serif block text-brand-dark">{item.artwork.title}</span>
                       <span className="text-xs text-brand-dark/60">
-                        {item.finish}, Qty: {item.quantity}
+                        {item.finish && `${item.finish}, `}Qty: {item.quantity}
                       </span>
                     </div>
                   </div>

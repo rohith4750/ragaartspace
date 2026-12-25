@@ -36,6 +36,9 @@ export default function ZenSoundscape() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       audioRef.current = new Audio();
+      // Each track is several MB, so only fetch it when someone presses play. This works as long
+      // as nothing calls load().
+      audioRef.current.preload = 'none';
       audioRef.current.loop = true;
       audioRef.current.volume = volume;
       
@@ -74,7 +77,6 @@ export default function ZenSoundscape() {
     // Only update src if it changed
     if (audio.src !== currentSound.url) {
       audio.src = currentSound.url;
-      audio.load();
       if (wasPlaying) {
         audio.play().catch((err) => console.log('Audio autoplay blocked by browser:', err));
       }

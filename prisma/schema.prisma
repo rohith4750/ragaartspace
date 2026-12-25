@@ -24,9 +24,17 @@ model Artwork {
   description String
   price       Float
   category    String
+  /// The main photo.
   imageUrl    String
+  /// More photos, in the order customers see them.
+  images      String[] @default([])
   stock       Int
   dimensions  String
+  material    String   @default("")
+  /// What the customer can pick from, such as "Rolled Canvas". Empty if there is nothing to pick.
+  choices     String[] @default([])
+  /// What is in the box, one thing per line.
+  boxContents String   @default("")
   createdAt   DateTime @default(now())
 
   orderItems  OrderItem[]
@@ -88,6 +96,7 @@ model OrderItem {
   category    String
   dimensions  String
   imageUrl    String
+  /// The one of the artwork's choices that the customer picked.
   finish      String?
   unitPrice   Float
   quantity    Int
@@ -179,6 +188,44 @@ model Invoice {
 model InvoiceCounter {
   financialYear String @id
   lastNumber    Int
+}
+
+/// A request for something made to order. The studio agrees the price with the customer directly.
+model CustomOrder {
+  id           String    @id @default(uuid())
+  /// One of CUSTOM_ORDER_KINDS in src/lib/shop.ts.
+  kind         String
+  idea         String
+  quantity     Int
+  size         String?
+  neededBy     DateTime? @db.Date
+  /// Title of the artwork the customer wants something similar to.
+  similarTo    String?
+
+  customerName String
+  phone        String
+  email        String?
+
+  /// Status values are listed in src/lib/order-status.ts.
+  status       String    @default("New")
+  /// Only for the studio. Customers never see it.
+  note         String?
+  createdAt    DateTime  @default(now())
+
+  photos       CustomOrderPhoto[]
+
+  @@index([createdAt])
+}
+
+/// Kept here and not in a public folder, because customers may send photos of people.
+model CustomOrderPhoto {
+  id            String      @id @default(uuid())
+  customOrderId String
+  customOrder   CustomOrder @relation(fields: [customOrderId], references: [id], onDelete: Cascade)
+  /// The photo itself, a JPEG.
+  data          Bytes
+
+  @@index([customOrderId])
 }
 
 model Reel {

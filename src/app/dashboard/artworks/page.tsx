@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, Loader2, Upload, X, Palette, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Loader2, X, Palette, AlertCircle } from 'lucide-react';
+import PhotoPicker from '@/components/ui/PhotoPicker';
+import { sendForm } from '@/lib/send-json';
+import { CATEGORIES, MAX_CHOICES, MAX_PRODUCT_PHOTOS } from '@/lib/shop';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 import { Artwork } from '@/types';
 
 export default function AdminArtworksPage() {
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Modal control states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -16,11 +19,15 @@ export default function AdminArtworksPage() {
   // Form states
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('Spiritual');
+  const [category, setCategory] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
   const [dimensions, setDimensions] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [material, setMaterial] = useState('');
+  const [choices, setChoices] = useState('');
+  const [boxContents, setBoxContents] = useState('');
+  // The first photo is the main one.
+  const [photos, setPhotos] = useState<string[]>([]);
 
   // Local helper states
   const [isUploading, setIsUploading] = useState(false);
@@ -41,11 +48,14 @@ export default function AdminArtworksPage() {
     setEditingArtwork(null);
     setTitle('');
     setDescription('');
-    setCategory('Spiritual');
+    setCategory('');
     setPrice('');
     setStock('');
     setDimensions('');
-    setImageUrl('');
+    setMaterial('');
+    setChoices('');
+    setBoxContents('');
+    setPhotos([]);
     setUploadError('');
     setIsModalOpen(true);
   };
@@ -55,40 +65,32 @@ export default function AdminArtworksPage() {
     setEditingArtwork(artwork);
     setTitle(artwork.title);
     setDescription(artwork.description);
-    setCategory(artwork.category);
+    // Asks for a new category if the shop no longer has the old one.
+    setCategory(CATEGORIES.find((name) => name === artwork.category) ?? '');
     setPrice(artwork.price.toString());
     setStock(artwork.stock.toString());
     setDimensions(artwork.dimensions);
-    setImageUrl(artwork.imageUrl);
+    setMaterial(artwork.material);
+    setChoices(artwork.choices.join(', '));
+    setBoxContents(artwork.boxContents);
+    setPhotos([artwork.imageUrl, ...artwork.images]);
     setUploadError('');
     setIsModalOpen(true);
   };
 
-  // Handle local image file upload
-  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  // Uploads one photo after another, so they stay in the order they were picked
+  const handleAddPhotos = async (files: File[]) => {
     setIsUploading(true);
     setUploadError('');
-
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error('Image upload failed');
+      for (const file of files) {
+        const form = new FormData();
+        form.append('file', await shrinkPhoto(file, 2000));
+        const { imageUrl } = await sendForm('/api/upload', form);
+        setPhotos((current) => [...current, imageUrl]);
       }
-
-      const data = await response.json();
-      setImageUrl(data.imageUrl);
     } catch (err: any) {
-      setUploadError(err.message || 'Failed to upload image. Make sure you are signed in.');
+      setUploadError(err.message || 'Failed to upload the photo. Make sure you are signed in.');
     } finally {
       setIsUploading(false);
     }
@@ -103,7 +105,11 @@ export default function AdminArtworksPage() {
         category,
         price: parseFloat(price),
         dimensions,
-        imageUrl,
+        material,
+        choices: choices.split(','),
+        boxContents,
+        imageUrl: photos[0],
+        images: photos.slice(1),
         // Someone may be buying it right now, so only send the stock if it was edited.
         ...(stock !== editingArtwork?.stock.toString() && { stock: parseInt(stock) }),
       };
@@ -119,7 +125,7 @@ export default function AdminArtworksPage() {
 
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.error || 'Failed to save artwork');
+        throw new Error(err.error || 'Failed to save the product');
       }
 
       return response.json();
@@ -141,21 +147,21 @@ export default function AdminArtworksPage() {
       });
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.error || 'Failed to delete artwork');
+        throw new Error(err.error || 'Failed to delete the product');
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-artworks'] });
     },
     onError: (err: any) => {
-      alert(err.message || 'Failed to delete artwork');
+      alert(err.message || 'Failed to delete the product');
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageUrl) {
-      setUploadError('Artwork image is required.');
+    if (photos.length === 0) {
+      setUploadError('Please add at least one photo.');
       return;
     }
     saveMutation.mutate();
@@ -172,9 +178,9 @@ export default function AdminArtworksPage() {
       {/* Header controls */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Artwork Catalog</h1>
+          <h1 className="font-serif text-3xl text-brand-dark mb-2">Products</h1>
           <p className="text-sm text-brand-dark/60">
-            Publish new art pieces, manage canvas inventory levels, or update sizes and details.
+            Add what you sell, and keep prices, stock and photos up to date.
           </p>
         </div>
         <button
@@ -182,7 +188,7 @@ export default function AdminArtworksPage() {
           className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase px-6 py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center space-x-2 cursor-pointer self-start sm:self-center"
         >
           <Plus className="w-4 h-4" />
-          <span>Upload Artwork</span>
+          <span>Add Product</span>
         </button>
       </div>
 
@@ -196,11 +202,11 @@ export default function AdminArtworksPage() {
           </div>
         ) : error ? (
           <div className="text-center py-12 text-red-600 font-medium">
-            Failed to load artworks. Please check your database tables.
+            Failed to load products. Please refresh the page.
           </div>
         ) : artworks.length === 0 ? (
           <div className="text-center py-12 text-brand-dark/50 font-serif">
-            No artworks in catalog. Click "Upload Artwork" to add one!
+            No products yet. Click &quot;Add Product&quot; to add one!
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -212,7 +218,7 @@ export default function AdminArtworksPage() {
                   <th className="pb-3 font-semibold">Category</th>
                   <th className="pb-3 font-semibold text-right">Price</th>
                   <th className="pb-3 font-semibold text-center">Stock</th>
-                  <th className="pb-3 font-semibold">Dimensions</th>
+                  <th className="pb-3 font-semibold">Size</th>
                   <th className="pb-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
@@ -255,14 +261,14 @@ export default function AdminArtworksPage() {
                       <button
                         onClick={() => handleOpenEdit(artwork)}
                         className="text-brand-dark/60 hover:text-brand-accent p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer"
-                        title="Edit artwork"
+                        title="Edit product"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(artwork.id, artwork.title)}
                         className="text-brand-dark/40 hover:text-red-600 p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer"
-                        title="Delete artwork"
+                        title="Delete product"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -284,11 +290,13 @@ export default function AdminArtworksPage() {
               <div className="flex items-center space-x-2">
                 <Palette className="w-5 h-5 text-brand-accent" />
                 <h2 className="font-serif text-xl text-brand-dark">
-                  {editingArtwork ? `Edit ${editingArtwork.title}` : 'Upload New Artwork'}
+                  {editingArtwork ? `Edit ${editingArtwork.title}` : 'Add Product'}
                 </h2>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
+                disabled={isUploading}
+                aria-label="Close"
                 className="p-1 hover:bg-brand-light rounded-full text-brand-dark/60 hover:text-brand-dark transition-colors"
               >
                 <X className="w-6 h-6" />
@@ -304,56 +312,25 @@ export default function AdminArtworksPage() {
                 </div>
               )}
 
-              {/* Visual Asset Uploader (With Preview) */}
               <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Artwork Canvas Image
-                </label>
-                <div className="flex flex-col sm:flex-row items-center gap-6 p-4 border border-dashed border-[#EAE3DB] rounded-2xl bg-brand-light/30">
-                  {/* Image preview box */}
-                  <div className="w-32 h-24 bg-brand-light rounded-xl overflow-hidden border border-[#EAE3DB] flex items-center justify-center flex-shrink-0 relative">
-                    {imageUrl ? (
-                      <img src={imageUrl} alt="Artwork preview" className="w-full h-full object-cover" />
-                    ) : (
-                      <Palette className="w-8 h-8 text-brand-dark/20" />
-                    )}
-                    {isUploading && (
-                      <div className="absolute inset-0 bg-brand-dark/20 flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-brand-accent" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Upload triggers */}
-                  <div className="flex-grow space-y-2 text-center sm:text-left">
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageChange}
-                      accept="image/*"
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="inline-flex items-center space-x-2 bg-brand-accent/15 hover:bg-brand-accent/25 text-brand-dark text-xs font-semibold px-4 py-2.5 rounded-full transition-colors cursor-pointer"
-                    >
-                      <Upload className="w-4 h-4 text-brand-accent" />
-                      <span>{imageUrl ? 'Replace Canvas File' : 'Upload Image File'}</span>
-                    </button>
-                    <p className="text-[10px] text-brand-dark/50">
-                      Supports JPG, PNG or WebP files. High-resolution canvas crops recommended.
-                    </p>
-                  </div>
-                </div>
+                <span className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
+                  Photos (up to {MAX_PRODUCT_PHOTOS})
+                </span>
+                <PhotoPicker
+                  photos={photos}
+                  limit={MAX_PRODUCT_PHOTOS}
+                  isAdding={isUploading}
+                  onAdd={handleAddPhotos}
+                  onRemove={(photo) => setPhotos(photos.filter((other) => other !== photo))}
+                  onMakeMain={(photo) => setPhotos([photo, ...photos.filter((other) => other !== photo)])}
+                />
               </div>
 
               {/* Form Input fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Artwork Title
+                    Name
                   </label>
                   <input
                     type="text"
@@ -361,7 +338,7 @@ export default function AdminArtworksPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. Shiva Canvas Art"
+                    placeholder="e.g. Chitra Charm Tray"
                   />
                 </div>
 
@@ -370,14 +347,17 @@ export default function AdminArtworksPage() {
                     Category
                   </label>
                   <select
+                    required
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
                   >
-                    <option value="Spiritual">Spiritual</option>
-                    <option value="Mandala">Mandala</option>
-                    <option value="Zen">Zen</option>
-                    <option value="Minimalist">Minimalist</option>
+                    <option value="" disabled>
+                      Please choose
+                    </option>
+                    {CATEGORIES.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -416,7 +396,7 @@ export default function AdminArtworksPage() {
 
                 <div className="space-y-2">
                   <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Dimensions
+                    Size
                   </label>
                   <input
                     type="text"
@@ -424,21 +404,78 @@ export default function AdminArtworksPage() {
                     value={dimensions}
                     onChange={(e) => setDimensions(e.target.value)}
                     className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. 18x24 inches"
+                    placeholder="e.g. 12 x 8 inches"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="material"
+                    className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block"
+                  >
+                    Material (optional)
+                  </label>
+                  <input
+                    id="material"
+                    type="text"
+                    value={material}
+                    onChange={(e) => setMaterial(e.target.value)}
+                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
+                    placeholder="e.g. Wood"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="choices"
+                    className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block"
+                  >
+                    Options (optional)
+                  </label>
+                  <input
+                    id="choices"
+                    type="text"
+                    value={choices}
+                    onChange={(e) => setChoices(e.target.value)}
+                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
+                    placeholder="e.g. Red, Blue, Green"
+                  />
+                  <p className="text-[11px] text-brand-dark/60">
+                    The customer picks one. Up to {MAX_CHOICES}, with commas between them, all at the same
+                    price. For another price, add another product.
+                  </p>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Description / Story
+                  Description
                 </label>
                 <textarea
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark resize-none"
-                  placeholder="Detail the spiritual history, textures, and meditation guidelines for this art piece..."
+                  placeholder="What it is, how it is made and how to look after it"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="boxContents"
+                  className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block"
+                >
+                  In the box (optional, one thing per line)
+                </label>
+                <textarea
+                  id="boxContents"
+                  rows={3}
+                  value={boxContents}
+                  onChange={(e) => setBoxContents(e.target.value)}
+                  className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark resize-none"
+                  placeholder={'1 Ganesha idol\n1 paint set\n1 brush'}
                 />
               </div>
 
@@ -447,17 +484,18 @@ export default function AdminArtworksPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
+                  disabled={isUploading}
                   className="px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#EAE3DB] text-brand-dark hover:bg-brand-light transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={saveMutation.isPending}
+                  disabled={saveMutation.isPending || isUploading}
                   className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase px-6 py-2.5 rounded-full shadow-xs flex items-center space-x-1.5 transition-all cursor-pointer"
                 >
                   {saveMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{editingArtwork ? 'Save Changes' : 'Publish Artwork'}</span>
+                  <span>{editingArtwork ? 'Save Changes' : 'Publish Product'}</span>
                 </button>
               </div>
             </form>

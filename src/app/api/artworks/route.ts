@@ -2,7 +2,9 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { readTextList } from '@/lib/form-input';
 import { releaseExpiredOrders } from '@/lib/orders';
+import { MAX_CHOICES, MAX_PRODUCT_PHOTOS } from '@/lib/shop';
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' }
     });
 
-    // Put paintings from abandoned checkouts back on sale.
+    // Put artworks from abandoned checkouts back on sale.
     after(() => releaseExpiredOrders());
 
     return NextResponse.json(artworks);
@@ -47,6 +49,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const { title, description, price, category, imageUrl, stock, dimensions } = body;
+    const { images, material, choices, boxContents } = body;
 
     if (!title || price === undefined || !category || !imageUrl || stock === undefined || !dimensions) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -59,8 +62,12 @@ export async function POST(request: NextRequest) {
         price: parseFloat(price),
         category,
         imageUrl,
+        images: readTextList(images, MAX_PRODUCT_PHOTOS - 1),
         stock: parseInt(stock),
         dimensions,
+        material: material || '',
+        choices: readTextList(choices, MAX_CHOICES),
+        boxContents: boxContents || '',
       }
     });
 

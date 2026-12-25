@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Heart, ShoppingBag, X, ArrowRight } from 'lucide-react';
 import { useWishlist } from '@/store/useWishlist';
 import { useCart } from '@/store/useCart';
@@ -10,9 +11,15 @@ import { Artwork } from '@/types';
 export default function WishlistPage() {
   const { items, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const router = useRouter();
 
   const handleMoveToBag = (artwork: Artwork) => {
     if (artwork.stock <= 0) return;
+    // The customer has to pick first. Older saved wishlists do not have the choices.
+    if (artwork.choices?.length !== 0 && artwork.choices?.length !== 1) {
+      router.push(`/artworks/${artwork.id}`);
+      return;
+    }
     addToCart(artwork, 1);
     removeFromWishlist(artwork.id);
   };
@@ -24,7 +31,7 @@ export default function WishlistPage() {
         <div className="flex items-baseline gap-3">
           <h1 className="font-serif text-2xl md:text-3xl text-brand-dark">My Wishlist</h1>
           <span className="text-sm text-brand-dark/60 font-medium">
-            {items.length} {items.length === 1 ? 'painting' : 'paintings'}
+            {items.length} {items.length === 1 ? 'item' : 'items'}
           </span>
         </div>
         <Link
@@ -43,13 +50,13 @@ export default function WishlistPage() {
           </div>
           <h2 className="font-serif text-xl text-brand-dark">Your wishlist is empty</h2>
           <p className="text-sm text-brand-dark/60 max-w-sm">
-            Save paintings that speak to your space so you can easily revisit and move them to your bag.
+            Save the pieces you love, so you can easily find them again and move them to your bag.
           </p>
           <Link
             href="/"
             className="mt-2 bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold uppercase tracking-widest px-7 py-3.5 rounded-full transition-colors shadow-xs"
           >
-            Explore Paintings
+            Explore the Shop
           </Link>
         </div>
       ) : (

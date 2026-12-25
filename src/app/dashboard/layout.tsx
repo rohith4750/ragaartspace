@@ -2,7 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { LayoutDashboard, Palette, ShoppingBag, ArrowLeft, Truck, Film, Users, Bell, Search, Globe, Undo2, UserCircle } from 'lucide-react';
+import NewCount from './custom-orders/NewCount';
+import { LayoutDashboard, Palette, ShoppingBag, ArrowLeft, Truck, Film, Users, Bell, Search, Globe, Undo2, UserCircle, Brush } from 'lucide-react';
 
 export default async function DashboardLayout({
   children,
@@ -78,7 +79,7 @@ export default async function DashboardLayout({
               className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
             >
               <Palette className="w-4 h-4 text-brand-accent" />
-              <span>Artworks</span>
+              <span>Products</span>
             </Link>
           )}
 
@@ -89,6 +90,17 @@ export default async function DashboardLayout({
             >
               <ShoppingBag className="w-4 h-4 text-brand-accent" />
               <span>Orders</span>
+            </Link>
+          )}
+
+          {isAdmin && (
+            <Link
+              href="/dashboard/custom-orders"
+              className="flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-brand-accent/25 hover:text-white transition-all"
+            >
+              <Brush className="w-4 h-4 text-brand-accent" />
+              <span>Custom Orders</span>
+              <NewCount />
             </Link>
           )}
 
@@ -179,13 +191,22 @@ export default async function DashboardLayout({
         {['ADMIN', 'MANAGER'].includes(userRole) && (
           <Link href="/dashboard/artworks" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
             <Palette className="w-5 h-5 text-brand-accent" />
-            <span className="text-[9px] mt-0.5 tracking-wider">Artworks</span>
+            <span className="text-[9px] mt-0.5 tracking-wider">Products</span>
           </Link>
         )}
         {['ADMIN', 'MANAGER'].includes(userRole) && (
           <Link href="/dashboard/orders" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
             <ShoppingBag className="w-5 h-5 text-brand-accent" />
             <span className="text-[9px] mt-0.5 tracking-wider">Orders</span>
+          </Link>
+        )}
+        {isAdmin && (
+          <Link href="/dashboard/custom-orders" className="relative flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">
+            <Brush className="w-5 h-5 text-brand-accent" />
+            <span className="text-[9px] mt-0.5 tracking-wider">Custom</span>
+            <span className="absolute -top-1.5 -right-1">
+              <NewCount />
+            </span>
           </Link>
         )}
         <Link href="/dashboard/shipments" className="flex flex-col items-center text-[#F4EFEB]/70 hover:text-white transition-colors">

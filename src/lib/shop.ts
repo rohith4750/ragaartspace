@@ -1,6 +1,30 @@
 // Shop rules you may want to change, all in one place.
 
-/** How long an unpaid order keeps its paintings on hold. */
+/** What the shop sells, in the order customers see it. */
+export const CATEGORIES = ['Chitra Charm', 'Little Ganesha', 'Frames', 'Paintings'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/** Shown at the top of each category. */
+export const CATEGORY_TEXT: Record<Category, string> = {
+  'Chitra Charm': 'Hand-painted trays with traditional Telugu designs, for your wall or display shelf.',
+  'Little Ganesha': 'Little Ganesha idols and DIY paint kits.',
+  Frames: 'Hand-painted frames for your wall.',
+  Paintings: 'Paintings and mandalas for your home.',
+};
+
+/** How many photos and choices one product can have. */
+export const MAX_PRODUCT_PHOTOS = 8;
+export const MAX_CHOICES = 6;
+
+/** If an artwork can be bought with this choice. Null means there was nothing to choose. */
+export const isOffered = ({ choices }: { choices: string[] }, choice: string | null) =>
+  choice === null ? choices.length === 0 : choices.includes(choice);
+
+/** What customers can ask for on the custom order page. */
+export const CUSTOM_ORDER_KINDS: readonly string[] = [...CATEGORIES, 'Something else'];
+export const MAX_CUSTOM_ORDER_PHOTOS = 3;
+
+/** How long an unpaid order keeps its artworks on hold. */
 export const PAYMENT_WINDOW_MINUTES = 30;
 
 /** How long after delivery a customer can ask for a return. */
@@ -12,10 +36,6 @@ export const DELIVERY_DAYS = {
   restOfIndia: [5, 8],
   remote: [8, 12],
 } as const;
-
-export const FINISHES = ['Gallery Wrapped', 'Rolled Canvas'] as const;
-export type Finish = (typeof FINISHES)[number];
-export const DEFAULT_FINISH: Finish = 'Gallery Wrapped';
 
 export const RETURN_REASONS = [
   'Arrived damaged',

@@ -4,8 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
+import { INSTAGRAM_URL } from '@/lib/contact';
 
-export default function Footer() {
+export default function Footer({ whatsappUrl }: { whatsappUrl: string | null }) {
   const { data: session } = useSession();
   const pathname = usePathname();
 
@@ -38,6 +39,9 @@ export default function Footer() {
               <Link href="/" className="hover:text-brand-accent transition-colors">Art Gallery</Link>
             </li>
             <li>
+              <Link href="/custom-orders" className="hover:text-brand-accent transition-colors">Custom Orders</Link>
+            </li>
+            <li>
               <Link href="/blog" className="hover:text-brand-accent transition-colors">Video Meditations (Blog)</Link>
             </li>
             <li>
@@ -54,6 +58,14 @@ export default function Footer() {
             <li>
               <Link href="/orders/track" className="hover:text-brand-accent transition-colors">Track an Order</Link>
             </li>
+            <li>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">Instagram</a>
+            </li>
+            {whatsappUrl && (
+              <li>
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-brand-accent transition-colors">WhatsApp</a>
+              </li>
+            )}
           </ul>
         </div>
         <div>

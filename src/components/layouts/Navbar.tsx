@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ShoppingBag,
@@ -13,11 +14,32 @@ import {
   Package,
   Heart,
   Search,
+  Brush,
 } from 'lucide-react';
+import { CATEGORIES } from '@/lib/shop';
 import { useCart } from '@/store/useCart';
 import { useWishlist } from '@/store/useWishlist';
 import { useSession, signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
+
+const categoryUrl = (name: string) => `/?category=${encodeURIComponent(name)}`;
+
+/** A link to the shop. If the shop is already open, only its filter changes, which is instant. */
+function ShopLink({ href, ...props }: { href: string } & React.ComponentProps<'a'>) {
+  const isShopOpen = usePathname() === '/';
+  return (
+    <Link
+      href={href}
+      onNavigate={(e) => {
+        if (!isShopOpen) return;
+        e.preventDefault();
+        window.history.pushState(null, '', href);
+        window.scrollTo({ top: 0 });
+      }}
+      {...props}
+    />
+  );
+}
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -51,70 +73,38 @@ export default function Navbar() {
     <nav className="sticky top-0 z-40 w-full glass shadow-xs border-b border-[#EAE3DB] px-4 md:px-8 py-3 transition-all duration-300">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
         {/* Left: Mobile Menu + Logo */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 md:gap-3 shrink-0">
           <button
-            className="xl:hidden flex items-center text-brand-dark hover:text-brand-accent transition-colors"
+            className="lg:hidden flex items-center text-brand-dark hover:text-brand-accent transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label="Toggle menu"
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
 
-          <Link href="/" className="flex items-center space-x-2.5 group">
+          <ShopLink href="/" className="flex items-center space-x-2 md:space-x-2.5 group">
             <img
               src="/images/logo.jpg"
               alt="RAAGA Artspace"
-              className="w-9 h-9 md:w-10 md:h-10 rounded-full object-cover border border-[#EAE3DB] group-hover:scale-105 transition-transform duration-300"
+              className="w-8 h-8 md:w-10 md:h-10 rounded-full object-cover border border-[#EAE3DB] group-hover:scale-105 transition-transform duration-300"
             />
-            <span className="font-serif text-lg md:text-2xl tracking-widest text-brand-dark font-medium group-hover:text-brand-accent transition-colors duration-300">
-              RAAGA <span className="text-brand-accent text-base md:text-lg">Artspace</span>
+            <span className="font-serif text-base md:text-2xl tracking-wider md:tracking-widest whitespace-nowrap text-brand-dark font-medium group-hover:text-brand-accent transition-colors duration-300">
+              RAAGA <span className="text-brand-accent text-sm md:text-lg">Artspace</span>
             </span>
-          </Link>
-        </div>
-
-        {/* Center-Left: Category & Page Links (Desktop) */}
-        <div className="hidden xl:flex items-center space-x-6 text-xs font-bold tracking-wider text-brand-dark/80 shrink-0">
-          <Link href="/" className="hover:text-brand-accent transition-colors uppercase">
-            Shop All
-          </Link>
-          <Link href="/?category=Spiritual" className="hover:text-brand-accent transition-colors uppercase">
-            Spiritual
-          </Link>
-          <Link href="/?category=Mandala" className="hover:text-brand-accent transition-colors uppercase">
-            Mandala
-          </Link>
-          <Link href="/?category=Zen" className="hover:text-brand-accent transition-colors uppercase">
-            Zen
-          </Link>
-          <Link href="/blog" className="hover:text-brand-accent transition-colors flex items-center gap-1 uppercase">
-            <Play className="w-3.5 h-3.5" />
-            Blog
-          </Link>
-          <Link href="/about" className="hover:text-brand-accent transition-colors uppercase">
-            About
-          </Link>
-          {(session?.user as any)?.role === 'ADMIN' && (
-            <Link
-              href="/dashboard"
-              className="hover:text-brand-accent transition-colors flex items-center gap-1 font-bold text-brand-accent uppercase"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              Control
-            </Link>
-          )}
+          </ShopLink>
         </div>
 
         {/* Center-Right: Myntra-style Search Bar */}
         <form
           onSubmit={handleSearchSubmit}
-          className="hidden md:flex flex-grow max-w-sm relative items-center"
+          className="hidden md:flex flex-grow max-w-md relative items-center"
         >
           <Search className="w-4 h-4 text-brand-dark/45 absolute left-3.5 pointer-events-none" />
           <input
             type="text"
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
-            placeholder="Search for paintings, mandalas, zen..."
+            placeholder="Search for trays, Ganesha, frames..."
             className="w-full bg-brand-light/90 focus:bg-white border border-[#EAE3DB] focus:border-brand-accent rounded-md pl-10 pr-8 py-2 text-xs text-brand-dark placeholder:text-brand-dark/40 focus:outline-hidden transition-all"
           />
           {navSearch && (
@@ -133,10 +123,10 @@ export default function Navbar() {
         </form>
 
         {/* Right: Auth + Wishlist + Bag */}
-        <div className="flex items-center space-x-3 md:space-x-4 shrink-0">
+        <div className="flex items-center space-x-2 md:space-x-4 shrink-0">
           {session ? (
             <div className="hidden md:flex items-center gap-2.5">
-              <span className="xl:hidden 2xl:inline text-xs text-brand-dark/65 font-semibold max-w-[100px] truncate">
+              <span className="text-xs text-brand-dark/65 font-semibold max-w-[100px] truncate">
                 Hi, {session.user?.name || 'User'}
               </span>
               <button
@@ -160,7 +150,7 @@ export default function Navbar() {
           {!session && (
             <Link
               href="/login"
-              className="md:hidden text-xs font-semibold uppercase tracking-wider text-brand-accent hover:underline"
+              className="hidden min-[380px]:inline-block md:hidden text-xs font-semibold uppercase text-brand-accent hover:underline"
             >
               LOGIN
             </Link>
@@ -169,7 +159,7 @@ export default function Navbar() {
           {/* Orders (on smaller screens this is in the menu) */}
           <Link
             href={ordersLink.href}
-            className="hidden xl:block p-1.5 text-brand-dark hover:text-brand-accent transition-colors"
+            className="hidden lg:block p-1.5 text-brand-dark hover:text-brand-accent transition-colors"
             aria-label={ordersLink.label}
             title={ordersLink.label}
           >
@@ -206,6 +196,37 @@ export default function Navbar() {
         </div>
       </div>
 
+      {/* Category & Page Links (Desktop) */}
+      <div className="hidden lg:flex max-w-7xl mx-auto items-center space-x-7 pt-3 text-xs font-bold tracking-wider uppercase text-brand-dark/80">
+        <ShopLink href="/" className="hover:text-brand-accent transition-colors">
+          Shop All
+        </ShopLink>
+        {CATEGORIES.map((name) => (
+          <ShopLink key={name} href={categoryUrl(name)} className="hover:text-brand-accent transition-colors">
+            {name}
+          </ShopLink>
+        ))}
+        <Link href="/custom-orders" className="hover:text-brand-accent transition-colors">
+          Custom Orders
+        </Link>
+        <Link href="/blog" className="hover:text-brand-accent transition-colors flex items-center gap-1">
+          <Play className="w-3.5 h-3.5" />
+          Blog
+        </Link>
+        <Link href="/about" className="hover:text-brand-accent transition-colors">
+          About
+        </Link>
+        {(session?.user as any)?.role === 'ADMIN' && (
+          <Link
+            href="/dashboard"
+            className="hover:text-brand-accent transition-colors flex items-center gap-1 text-brand-accent"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            Control
+          </Link>
+        )}
+      </div>
+
       {/* Mobile Search Bar */}
       <form onSubmit={handleSearchSubmit} className="mt-2.5 md:hidden relative flex items-center">
         <Search className="w-4 h-4 text-brand-dark/45 absolute left-3 pointer-events-none" />
@@ -213,15 +234,16 @@ export default function Navbar() {
           type="text"
           value={navSearch}
           onChange={(e) => setNavSearch(e.target.value)}
-          placeholder="Search paintings, mandalas, zen..."
+          placeholder="Search trays, Ganesha, frames..."
           className="w-full bg-brand-light border border-[#EAE3DB] rounded-md pl-9 pr-4 py-2 text-xs text-brand-dark placeholder:text-brand-dark/40 focus:outline-hidden focus:border-brand-accent"
         />
       </form>
 
-      {/* Mobile Navigation Drawer */}
-      {isMenuOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs xl:hidden z-50">
-          <div className="bg-white w-72 h-full shadow-xl p-6 flex flex-col space-y-4">
+      {/* Mobile Navigation Drawer. The blur of the bar would keep it inside the bar, so it goes
+          into the body instead. */}
+      {isMenuOpen && createPortal(
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs lg:hidden z-50">
+          <div className="bg-white w-72 h-full shadow-xl p-6 flex flex-col space-y-4 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#EAE3DB] pb-3">
               <span className="font-serif text-lg text-brand-dark">RAAGA Artspace</span>
               <button
@@ -232,26 +254,34 @@ export default function Navbar() {
                 <X className="w-6 h-6" />
               </button>
             </div>
-            <Link
+            <ShopLink
               href="/"
               className="flex items-center space-x-2.5 py-1 hover:text-brand-accent font-medium"
               onClick={() => setIsMenuOpen(false)}
             >
               <Compass className="w-4 h-4" />
-              <span>Shop All Paintings</span>
-            </Link>
+              <span>Shop All</span>
+            </ShopLink>
             <div className="pl-6 flex flex-col space-y-2 text-sm text-brand-dark/75">
-              {['Spiritual', 'Mandala', 'Zen', 'Minimalist'].map((cat) => (
-                <Link
+              {CATEGORIES.map((cat) => (
+                <ShopLink
                   key={cat}
-                  href={`/?category=${cat}`}
+                  href={categoryUrl(cat)}
                   onClick={() => setIsMenuOpen(false)}
                   className="hover:text-brand-accent"
                 >
                   {cat}
-                </Link>
+                </ShopLink>
               ))}
             </div>
+            <Link
+              href="/custom-orders"
+              className="flex items-center space-x-2.5 py-1 hover:text-brand-accent font-medium"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              <Brush className="w-4 h-4" />
+              <span>Custom Orders</span>
+            </Link>
             <Link
               href="/wishlist"
               className="flex items-center space-x-2.5 py-1 hover:text-brand-accent font-medium"
@@ -317,7 +347,8 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </nav>
   );

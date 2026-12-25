@@ -1,4 +1,10 @@
-import { ORDER_STATUS, PAYMENT_STATUS, REFUND_STATUS, RETURN_STATUS } from '@/lib/order-status';
+import {
+  CUSTOM_ORDER_STATUS,
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  REFUND_STATUS,
+  RETURN_STATUS,
+} from '@/lib/order-status';
 
 const GREEN = 'bg-green-100 text-green-800';
 const AMBER = 'bg-amber-100 text-amber-800';
@@ -23,9 +29,13 @@ const COLOURS: Record<string, string> = {
   [RETURN_STATUS.APPROVED]: BLUE,
   [RETURN_STATUS.REJECTED]: RED,
   [RETURN_STATUS.COMPLETED]: GREEN,
+  [CUSTOM_ORDER_STATUS.NEW]: AMBER,
+  [CUSTOM_ORDER_STATUS.IN_PROGRESS]: BLUE,
+  [CUSTOM_ORDER_STATUS.DONE]: GREEN,
+  [CUSTOM_ORDER_STATUS.DECLINED]: RED,
 };
 
-/** A coloured label for any order, payment, refund or return status. */
+/** A coloured label for any order, payment, refund, return or custom order status. */
 export default function StatusBadge({ status }: { status: string }) {
   return (
     <span
