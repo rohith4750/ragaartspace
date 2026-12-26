@@ -119,11 +119,6 @@ export default function DashboardShell({ user, children }: Props) {
           </List>
         ))}
       </Box>
-      <Box sx={{ p: 2, flexShrink: 0 }}>
-        <Button component={NextLink} href={shopLink('/')} variant="outlined" color="inherit" fullWidth startIcon={<Storefront />}>
-          Back to the shop
-        </Button>
-      </Box>
     </Stack>
   );
   const menuPaper = { width: MENU_WIDTH, bgcolor: 'text.primary', color: 'primary.contrastText', border: 0 };

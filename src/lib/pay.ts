@@ -10,9 +10,18 @@ interface RazorpayResponse {
   razorpay_signature: string;
 }
 
+interface RazorpayFailure {
+  error?: { description?: string; reason?: string };
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on?: (event: 'payment.failed', handler: (response: RazorpayFailure) => void) => void;
+}
+
 declare global {
   interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
   }
 }
 
@@ -55,8 +64,9 @@ export async function payForOrder(
   if (secondsLeft <= 0) throw new Error('The time to pay for this order has run out.');
 
   const Razorpay = await loadRazorpay();
+  let lastFailureMessage = '';
   const response = await new Promise<RazorpayResponse | null>((resolve) => {
-    new Razorpay({
+    const checkout = new Razorpay({
       key: payment.keyId,
       order_id: payment.razorpayOrderId,
       amount: payment.amountPaise,
@@ -72,13 +82,20 @@ export async function payForOrder(
       timeout: secondsLeft,
       handler: resolve,
       modal: { confirm_close: true, ondismiss: () => resolve(null) },
-    }).open();
+    });
+    checkout.on?.('payment.failed', (failure) => {
+      lastFailureMessage =
+        failure?.error?.description || 'Your payment failed. Please try another payment method.';
+    });
+    checkout.open();
   });
 
   if (response) return confirmPayment(orderId, response);
   // Closed. With UPI the money may still have been paid in the other app, so ask.
   const status = await fetchOrderStatus(orderId, token).catch(() => null);
-  return status?.isPaid ? 'paid' : 'not-paid';
+  if (status?.isPaid) return 'paid';
+  if (lastFailureMessage) throw new Error(lastFailureMessage);
+  return 'not-paid';
 }
 
 async function confirmPayment(orderId: string, payment: RazorpayResponse): Promise<PaymentOutcome> {

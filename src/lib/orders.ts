@@ -22,6 +22,7 @@ import {
   fetchOrderPayments,
   isPaymentSignatureValid,
   isRazorpayConfigured,
+  RazorpayError,
 } from '@/lib/razorpay';
 import { sendRefund } from '@/lib/refunds';
 import { isOffered, PAYMENT_WINDOW_MINUTES } from '@/lib/shop';
@@ -147,6 +148,9 @@ export async function placeOrder(body: Record<string, unknown>, userId: string |
 
     // Never charge an amount the customer has not seen.
     const amount = sumLines(items);
+    if (toPaise(amount) < 100) {
+      throw new UserError('Order amount must be at least ₹1.00.', 400);
+    }
     const isAsExpected =
       items.length === lines.length && toPaise(amount) === toPaise(expectedTotal);
     if (!isAsExpected || !(await takeStock(tx, items))) return null;
@@ -171,9 +175,10 @@ export async function placeOrder(body: Record<string, unknown>, userId: string |
   } catch (error) {
     console.error('Razorpay could not start a payment', error);
     await closeUnpaidOrder(order.id, ORDER_STATUS.EXPIRED, 'The payment could not be started');
+    const status = error instanceof RazorpayError && error.status === 401 ? 401 : 502;
     throw new UserError(
       'We could not start the payment, and you have not been charged. Please try again in a moment.',
-      502
+      status
     );
   }
 }

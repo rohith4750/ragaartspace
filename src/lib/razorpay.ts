@@ -70,6 +70,9 @@ async function request<T>(
 }
 
 export function createRazorpayOrder(amountPaise: number, ourOrderId: string) {
+  if (!Number.isInteger(amountPaise) || amountPaise < 100) {
+    throw new RazorpayError('Order amount must be at least 100 paise (₹1).', 400);
+  }
   return request<{ id: string }>('POST', '/orders', {
     amount: amountPaise,
     currency: 'INR',

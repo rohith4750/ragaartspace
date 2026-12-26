@@ -12,7 +12,19 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const { razorpay_payment_id, razorpay_signature } = await request.json();
+    const body = await request.json().catch(() => null);
+    const { razorpay_payment_id, razorpay_signature } = (body ?? {}) as Record<string, unknown>;
+    if (
+      typeof razorpay_payment_id !== 'string' ||
+      !razorpay_payment_id ||
+      typeof razorpay_signature !== 'string' ||
+      !razorpay_signature
+    ) {
+      return NextResponse.json(
+        { error: 'Missing required payment verification fields.' },
+        { status: 400 }
+      );
+    }
     const isPaid = await confirmPayment(id, razorpay_payment_id, razorpay_signature);
     return NextResponse.json({ isPaid });
   } catch (error) {
