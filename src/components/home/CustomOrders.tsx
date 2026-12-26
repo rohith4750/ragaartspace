@@ -1,5 +1,8 @@
+import WhatsApp from '@mui/icons-material/WhatsApp';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import NextLink from '@/components/ui/NextLink';
 import Image from 'next/image';
-import Link from 'next/link';
 import Steps from '@/components/ui/Steps';
 import { whatsappUrl } from '@/lib/contact';
 import { CUSTOM_ORDER_STEPS } from '@/lib/shop';
@@ -15,21 +18,29 @@ export default function CustomOrders() {
       className={`bg-leaf text-rice [--focus:var(--turmeric)] ${styles.half}`}
     >
       <div>
-        <h2 id="custom-orders" className="title">
+        <Typography variant="h1" component="h2" id="custom-orders">
           Have an idea? We will paint it.
-        </h2>
-        <p className="mt-3 max-w-[30rem] text-[1.0625rem] leading-relaxed">
+        </Typography>
+        <Typography sx={{ mt: 1.5, maxWidth: '30rem', fontSize: '1.0625rem', lineHeight: 1.625 }}>
           One piece for your home, or many as gifts. These ten round frames are one order.
-        </p>
+        </Typography>
         <Steps steps={CUSTOM_ORDER_STEPS} className="mt-4" />
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/custom-orders" className="btn btn-sun">
+          <Button variant="contained" color="secondary" size="large" component={NextLink} href="/custom-orders">
             Start a custom order
-          </Link>
+          </Button>
           {chatUrl && (
-            <a href={chatUrl} target="_blank" rel="noopener noreferrer" className="btn btn-line">
+            <Button
+              variant="outlined"
+              color="inherit"
+              size="large"
+              startIcon={<WhatsApp />}
+              href={chatUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Ask on WhatsApp
-            </a>
+            </Button>
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, ViewTransition } from 'react';
+import ButtonBase from '@mui/material/ButtonBase';
 import Photo from '@/components/ui/Photo';
 
 interface Props {
@@ -44,16 +45,15 @@ export default function ProductGallery({ id, photos, title }: Props) {
       {photos.length > 1 && (
         <div className="mt-2.5 flex flex-wrap gap-2">
           {photos.map((photo, i) => (
-            <button
+            <ButtonBase
               key={photo}
-              type="button"
               onClick={() => show(i)}
               aria-label={`Show photo ${i + 1} of ${photos.length}`}
               aria-current={i === current}
-              className={`h-14 w-14 cursor-pointer overflow-hidden rounded-2xl border-[3px] transition-colors lg:h-16 lg:w-16 ${i === current ? 'border-kumkum' : 'border-transparent'}`}
+              className={`h-14 w-14 overflow-hidden rounded-2xl border-[3px] border-solid transition-colors lg:h-16 lg:w-16 ${i === current ? 'border-kumkum' : 'border-transparent'}`}
             >
               <Photo src={photo} alt="" sizes="4rem" className="h-full w-full object-cover" />
-            </button>
+            </ButtonBase>
           ))}
         </div>
       )}

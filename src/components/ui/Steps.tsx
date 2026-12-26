@@ -1,15 +1,23 @@
+import Avatar from '@mui/material/Avatar';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+
 /** Short steps with their numbers. */
-export default function Steps({ steps, className = '' }: { steps: readonly string[]; className?: string }) {
+export default function Steps({ steps, className }: { steps: readonly string[]; className?: string }) {
   return (
-    <ol className={`space-y-2 ${className}`}>
+    <Stack component="ol" spacing={1} className={className}>
       {steps.map((step, i) => (
-        <li key={step} className="flex items-center gap-3 text-[1.0625rem] font-medium leading-snug">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-turmeric font-display text-lg font-bold leading-none text-ink">
+        <Stack key={step} component="li" direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Avatar
+            sx={{ width: 36, height: 36, bgcolor: 'secondary.main', color: 'text.primary', typography: 'h6', fontWeight: 700 }}
+          >
             {i + 1}
-          </span>
-          {step}
-        </li>
+          </Avatar>
+          <Typography component="span" sx={{ fontSize: '1.0625rem', fontWeight: 500, lineHeight: 1.375 }}>
+            {step}
+          </Typography>
+        </Stack>
       ))}
-    </ol>
+    </Stack>
   );
 }

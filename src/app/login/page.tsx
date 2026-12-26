@@ -2,13 +2,23 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { signIn, useSession } from 'next-auth/react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
+import Stack from '@mui/material/Stack';
+import SvgIcon from '@mui/material/SvgIcon';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import Muggu from '@/components/ui/Muggu';
+import PasswordField from '@/components/ui/PasswordField';
 import { safeCallbackPath } from '@/lib/safe-redirect';
 
 function CombinedLoginPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
 
@@ -31,13 +41,13 @@ function CombinedLoginPageContent() {
       const callbackUrl = safeCallbackPath(searchParams.get('callbackUrl'));
       if (callbackUrl) {
         window.location.href = callbackUrl;
-      } else if ((session?.user as any)?.role === 'ADMIN') {
+      } else if (session?.user?.role === 'ADMIN') {
         window.location.href = '/dashboard';
       } else {
         window.location.href = '/';
       }
     }
-  }, [status, session, router, searchParams]);
+  }, [status, session, searchParams]);
 
   // Show spinner while loading OR while already authenticated (redirect pending)
   if (status === 'loading' || status === 'authenticated') return <Waiting />;
@@ -77,7 +87,7 @@ function CombinedLoginPageContent() {
           window.location.href = '/';
         }
       }
-    } catch (err: any) {
+    } catch {
       setErrorMsg('Login failed. Please try again.');
       setIsLoading(false);
     }
@@ -124,8 +134,8 @@ function CombinedLoginPageContent() {
       } else {
         window.location.href = '/';
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Signup failed. Please try again.');
+    } catch (err) {
+      setErrorMsg((err as Error).message || 'Signup failed. Please try again.');
       setIsLoading(false);
     }
   };
@@ -140,118 +150,106 @@ function CombinedLoginPageContent() {
           className="absolute -right-10 -top-2 h-52 text-turmeric opacity-30 md:relative md:right-0 md:top-0 md:mx-auto md:mt-8 md:h-[min(22rem,38vw,40svh)] md:opacity-100 lg:mt-10 short:hidden"
         />
         <div className="relative px-4 pb-5 pt-6 md:px-8 md:pb-10 md:text-center">
-          <h1 className="title">{isLogin ? 'Welcome back' : 'Welcome'}</h1>
-          <p className="mx-auto mt-1 max-w-[26rem] text-[1.0625rem] leading-relaxed">
+          <Typography variant="h1">{isLogin ? 'Welcome back' : 'Welcome'}</Typography>
+          <Typography sx={{ maxWidth: '26rem', mx: 'auto', mt: 0.5, fontSize: '1.0625rem' }}>
             {isLogin ? 'Log in to see your orders.' : 'With an account, all your orders are in one place.'}
-          </p>
+          </Typography>
         </div>
       </section>
 
       <section className="flex flex-col justify-center px-4 py-6 md:px-8 md:py-10">
-        <div className="mx-auto w-full max-w-md">
-          <div className="grid grid-cols-2 rounded-full bg-rice p-1">
-            {(['login', 'signup'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => chooseTab(tab)}
-                aria-pressed={activeTab === tab}
-                className={`min-h-11 cursor-pointer rounded-full font-semibold transition-colors ${activeTab === tab ? 'bg-kumkum text-rice' : 'hover:text-kumkum'}`}
-              >
-                {tab === 'login' ? 'Log in' : 'Create account'}
-              </button>
-            ))}
-          </div>
+        <Box sx={{ width: '100%', maxWidth: 448, mx: 'auto' }}>
+          <Tabs
+            value={activeTab}
+            onChange={(_, tab) => chooseTab(tab)}
+            variant="fullWidth"
+            aria-label="Log in or create an account"
+          >
+            <Tab value="login" label="Log in" />
+            <Tab value="signup" label="Create account" />
+          </Tabs>
 
-          <form onSubmit={isLogin ? handleLoginSubmit : handleSignupSubmit} className="mt-5 space-y-3.5">
-            {errorMsg && (
-              <p role="alert" className="problem">
-                {errorMsg}
-              </p>
-            )}
+          <Stack
+            component="form"
+            spacing={2}
+            onSubmit={isLogin ? handleLoginSubmit : handleSignupSubmit}
+            sx={{ mt: 3 }}
+          >
+            {errorMsg && <Alert severity="error">{errorMsg}</Alert>}
             {successMsg && (
-              <p role="status" className="rounded-2xl bg-leaf px-4 py-3 font-medium text-rice">
+              <Alert severity="success" role="status">
                 {successMsg}
-              </p>
+              </Alert>
             )}
             {!isLogin && (
-              <label className="block">
-                <span className="label">Your name</span>
-                <input
-                  type="text"
-                  required
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="field"
-                />
-              </label>
+              <TextField
+                label="Your name"
+                required
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             )}
-            <label className="block">
-              <span className="label">Email</span>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="field"
-              />
-            </label>
-            <label className="block">
-              <span className="label">{isLogin ? 'Password' : 'Password (at least 6 characters)'}</span>
-              <input
-                type="password"
-                required
-                minLength={isLogin ? undefined : 6}
-                autoComplete={isLogin ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="field"
-              />
-            </label>
+            <TextField
+              label="Email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <PasswordField
+              label="Password"
+              required
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              helperText={isLogin ? undefined : 'At least 6 characters'}
+              slotProps={{ htmlInput: { minLength: isLogin ? undefined : 6 } }}
+            />
             {!isLogin && (
-              <label className="block">
-                <span className="label">Password again</span>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="field"
-                />
-              </label>
+              <PasswordField
+                label="Password again"
+                required
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                slotProps={{ htmlInput: { minLength: 6 } }}
+              />
             )}
-            <button type="submit" disabled={isLoading} className="btn btn-red w-full">
+            <Button type="submit" variant="contained" size="large" loading={isLoading}>
               {isLogin ? 'Log in' : 'Create account'}
-              {isLoading && <Loader2 className="h-5 w-5 animate-spin" />}
-            </button>
-          </form>
+            </Button>
+          </Stack>
 
-          <p className="my-3.5 flex items-center gap-4 before:h-px before:flex-1 before:bg-edge after:h-px after:flex-1 after:bg-edge">
-            or
-          </p>
-          <button type="button" onClick={() => signIn('google')} className="btn btn-line w-full">
-            <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.87c2.27-2.09 3.58-5.17 3.58-8.81z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.96-1.08 7.94-2.91l-3.87-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1A12 12 0 0 0 12 24z"
-              />
-              <path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.28a12 12 0 0 0 0 10.76z" />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.43A11.97 11.97 0 0 0 1.28 6.62l3.99 3.1C6.22 6.86 8.87 4.75 12 4.75z"
-              />
-            </svg>
+          <Divider sx={{ my: 2 }}>or</Divider>
+          <Button
+            variant="outlined"
+            color="inherit"
+            size="large"
+            fullWidth
+            onClick={() => signIn('google')}
+            startIcon={
+                <SvgIcon viewBox="0 0 24 24">
+                  <path
+                    fill="#4285F4"
+                    d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.87c2.27-2.09 3.58-5.17 3.58-8.81z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.96-1.08 7.94-2.91l-3.87-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1A12 12 0 0 0 12 24z"
+                  />
+                  <path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.28a12 12 0 0 0 0 10.76z" />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.43-3.43A11.97 11.97 0 0 0 1.28 6.62l3.99 3.1C6.22 6.86 8.87 4.75 12 4.75z"
+                  />
+                </SvgIcon>
+            }
+          >
             Continue with Google
-          </button>
-        </div>
+          </Button>
+        </Box>
       </section>
     </div>
   );
@@ -259,9 +257,9 @@ function CombinedLoginPageContent() {
 
 function Waiting() {
   return (
-    <div className="flex min-h-[70vh] flex-1 items-center justify-center">
-      <Loader2 className="h-9 w-9 animate-spin text-kumkum" />
-    </div>
+    <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+      <CircularProgress aria-label="Loading" />
+    </Box>
   );
 }
 

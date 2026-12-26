@@ -1,7 +1,14 @@
 'use client';
 
 import React from 'react';
-import { ImagePlus, Loader2, X } from 'lucide-react';
+import AddPhotoAlternate from '@mui/icons-material/AddPhotoAlternate';
+import Close from '@mui/icons-material/Close';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 
 interface Props {
   /** Addresses of the photos chosen so far. */
@@ -14,6 +21,8 @@ interface Props {
   onMakeMain?: (photo: string) => void;
 }
 
+const SIZE = 88;
+
 /** Small previews of the chosen photos, with a button to add more. */
 export default function PhotoPicker({ photos, limit, isAdding, onAdd, onRemove, onMakeMain }: Props) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -24,46 +33,54 @@ export default function PhotoPicker({ photos, limit, isAdding, onAdd, onRemove, 
   };
 
   return (
-    <div className="flex flex-wrap gap-3">
+    <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap' }}>
       {photos.map((photo, i) => (
-        <div key={photo} className="relative w-21 text-center text-[0.8125rem]">
-          <img
+        <Stack key={photo} spacing={0.5} sx={{ position: 'relative', width: SIZE, alignItems: 'center' }}>
+          <Box
+            component="img"
             src={photo}
             alt={`Photo ${i + 1}`}
-            className="h-21 w-21 rounded-2xl object-cover"
+            sx={{ width: SIZE, height: SIZE, borderRadius: 1, objectFit: 'cover' }}
           />
-          <button
-            type="button"
+          <IconButton
             onClick={() => onRemove(photo)}
             aria-label={`Remove photo ${i + 1}`}
-            className="absolute -right-3 -top-3 flex h-11 w-11 cursor-pointer items-center justify-center"
+            sx={{ position: 'absolute', top: -14, right: -14 }}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-rice">
-              <X className="h-4 w-4" />
-            </span>
-          </button>
+            <Close sx={{ fontSize: 26, p: 0.5, borderRadius: '50%', bgcolor: 'text.primary', color: '#fff' }} />
+          </IconButton>
           {onMakeMain &&
             (i === 0 ? (
-              <span className="font-semibold">Main photo</span>
+              <Chip size="small" color="secondary" label="Main" />
             ) : (
-              <button
-                type="button"
-                onClick={() => onMakeMain(photo)}
-                className="cursor-pointer font-semibold text-kumkum underline underline-offset-2"
-              >
+              <Button size="small" onClick={() => onMakeMain(photo)} sx={{ px: 0.5 }}>
                 Make main
-              </button>
+              </Button>
             ))}
-        </div>
+        </Stack>
       ))}
 
       {photos.length < limit && (
-        <label className="flex h-21 w-21 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-kumkum/50 bg-rice text-[0.8125rem] font-semibold transition-colors focus-within:outline-3 focus-within:outline-kumkum hover:border-kumkum">
-          {isAdding ? (
-            <Loader2 className="h-6 w-6 animate-spin text-kumkum" />
-          ) : (
-            <ImagePlus className="h-6 w-6 text-kumkum" />
-          )}
+        <Button
+          component="label"
+          role={undefined}
+          tabIndex={-1}
+          variant="outlined"
+          disabled={isAdding}
+          sx={{
+            flexDirection: 'column',
+            gap: 0.5,
+            width: SIZE,
+            height: SIZE,
+            p: 0,
+            borderRadius: 1,
+            borderStyle: 'dashed',
+            fontSize: '0.8125rem',
+            bgcolor: 'var(--rice)',
+            '&:focus-within': { outline: '3px solid', outlineColor: 'primary.main' },
+          }}
+        >
+          {isAdding ? <CircularProgress size={24} /> : <AddPhotoAlternate />}
           Add photo
           <input
             type="file"
@@ -73,8 +90,8 @@ export default function PhotoPicker({ photos, limit, isAdding, onAdd, onRemove, 
             onChange={handleChange}
             className="sr-only"
           />
-        </label>
+        </Button>
       )}
-    </div>
+    </Stack>
   );
 }

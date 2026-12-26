@@ -1,7 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import React, { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Close from '@mui/icons-material/Close';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import StatusBadge from '@/components/orders/StatusBadge';
 import { useAdminOrders } from '@/hooks/useAdminOrders';
 import { formatDate } from '@/lib/dates';
@@ -19,134 +35,209 @@ function matchesFilter(order: Order, filter: string) {
   return !isUnpaid && (filter === 'All' || order.orderStatus === filter);
 }
 
-export default function AdminOrdersPage() {
-  const { data: orders = [], isLoading, error } = useAdminOrders();
-  const [filter, setFilter] = useState('All');
-  const [openId, setOpenId] = useState<string | null>(null);
+/** The filter and the open order are in the address, so other pages can link to them. */
+function setInAddress(name: 'status' | 'order', value: string | null) {
+  const params = new URLSearchParams(window.location.search);
+  if (value) params.set(name, value);
+  else params.delete(name);
+  window.history.replaceState(null, '', params.size > 0 ? `?${params}` : window.location.pathname);
+}
 
-  const shown = orders.filter((order) => matchesFilter(order, filter));
+const openOrder = (id: string | null) => setInAddress('order', id);
+
+function shipmentText(order: Order) {
+  const shipment = DISPATCHED_STATUSES.includes(order.orderStatus) ? order.shipments[0] : undefined;
+  return shipment ? `${shipment.courierPartner} #${shipment.trackingId}` : '';
+}
+
+const COLUMNS: GridColDef<Order>[] = [
+  { field: 'id', headerName: 'Order', width: 115, valueGetter: (_, order) => `#${orderNumber(order.id)}` },
+  {
+    field: 'createdAt',
+    headerName: 'Date',
+    type: 'dateTime',
+    width: 160,
+    valueGetter: (_, order) => new Date(order.createdAt),
+    valueFormatter: (value: Date) => formatDate(value),
+  },
+  {
+    field: 'customerName',
+    headerName: 'Customer',
+    flex: 1,
+    minWidth: 160,
+    renderCell: ({ row }) => (
+      <Box>
+        {row.customerName}
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {row.phone}
+        </Typography>
+        {/* A phone has no space for the columns with these. */}
+        <Stack direction="row" sx={{ display: { xs: 'flex', md: 'none' }, mt: 0.5, gap: 1, alignItems: 'center' }}>
+          <StatusBadge status={row.orderStatus} />
+          {formatRupees(row.amount)}
+        </Stack>
+      </Box>
+    ),
+  },
+  {
+    field: 'items',
+    headerName: 'Items',
+    flex: 1.4,
+    minWidth: 190,
+    valueGetter: (_, order) => order.items.map((item) => `${item.title} × ${item.quantity}`).join(', '),
+  },
+  {
+    field: 'amount',
+    headerName: 'Amount',
+    type: 'number',
+    width: 100,
+    // Not a formatter, so that the CSV file gets plain numbers.
+    renderCell: ({ value }) => formatRupees(value),
+  },
+  {
+    field: 'paymentStatus',
+    headerName: 'Payment',
+    width: 125,
+    renderCell: ({ row }) => <StatusBadge status={row.paymentStatus} />,
+  },
+  {
+    field: 'orderStatus',
+    headerName: 'Status',
+    width: 130,
+    renderCell: ({ row }) => <StatusBadge status={row.orderStatus} />,
+  },
+  { field: 'shipment', headerName: 'Shipment', width: 170, valueGetter: (_, order) => shipmentText(order) },
+  { field: 'phone', headerName: 'Phone', width: 130 },
+  { field: 'email', headerName: 'Email', width: 200 },
+  {
+    field: 'details',
+    headerName: 'Details',
+    width: 110,
+    sortable: false,
+    filterable: false,
+    disableExport: true,
+    renderCell: ({ row }) => (
+      <Button size="small" variant="outlined" onClick={() => openOrder(row.id)}>
+        Manage
+      </Button>
+    ),
+  },
+];
+
+export default function AdminOrdersPage() {
+  return (
+    <Suspense fallback={<Skeleton variant="rounded" height={480} />}>
+      <Orders />
+    </Suspense>
+  );
+}
+
+function Orders() {
+  const { data: orders = [], isLoading, error } = useAdminOrders();
+  const params = useSearchParams();
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('md'));
+  const wanted = params.get('status') ?? 'All';
+  const filter = FILTERS.includes(wanted) ? wanted : 'All';
+  const open = orders.find(({ id }) => id === params.get('order'));
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Order Management</h1>
-          <p className="text-sm text-brand-dark/60">
-            Open an order to see what to pack, ship it, cancel it or follow up a refund.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={filter === option}
-              onClick={() => setFilter(option)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
-                filter === option
-                  ? 'bg-brand-accent text-white shadow-xs'
-                  : 'bg-brand-card border border-[#EAE3DB] text-brand-dark/70 hover:border-brand-accent hover:text-brand-dark'
-              }`}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      </div>
+    <>
+      <AdminPageHeader
+        title="Orders"
+        text="Open an order to see what to pack, ship it, cancel it or follow up a refund."
+      />
 
-      <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-xs p-6">
-        {isLoading ? (
-          <div className="space-y-4 py-8 animate-pulse">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-12 bg-[#EAE3DB]/30 rounded-xl" />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="text-center py-12 text-red-600 font-medium">
-            Failed to load orders. Please refresh the page.
-          </div>
-        ) : shown.length === 0 ? (
-          <div className="text-center py-12 text-brand-dark/50 font-serif">No orders here.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="text-xs uppercase tracking-wider text-brand-dark/60 border-b border-[#F8F4EF]">
-                  <th className="pb-3 pr-4 font-semibold">Order</th>
-                  <th className="pb-3 pr-4 font-semibold">Customer</th>
-                  <th className="pb-3 pr-4 font-semibold">Items</th>
-                  <th className="pb-3 pr-4 font-semibold">Amount</th>
-                  <th className="pb-3 pr-4 font-semibold">Payment</th>
-                  <th className="pb-3 pr-4 font-semibold">Status</th>
-                  <th className="pb-3 font-semibold text-right">Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F8F4EF] text-brand-dark/80">
-                {shown.map((order) => {
-                  const isOpen = openId === order.id;
-                  const shipment = DISPATCHED_STATUSES.includes(order.orderStatus)
-                    ? order.shipments[0]
-                    : undefined;
-                  return (
-                    <React.Fragment key={order.id}>
-                      <tr className="align-top">
-                        <td className="py-4 pr-4">
-                          <span className="block font-medium text-brand-dark">#{orderNumber(order.id)}</span>
-                          <span className="block text-xs text-brand-dark/60 whitespace-nowrap">
-                            {formatDate(order.createdAt)}
-                          </span>
-                        </td>
-                        <td className="py-4 pr-4">
-                          <span className="block text-brand-dark font-medium">{order.customerName}</span>
-                          <span className="block text-xs text-brand-dark/60">{order.phone}</span>
-                        </td>
-                        <td className="py-4 pr-4">
-                          {order.items.map((item) => (
-                            <span key={item.id} className="block font-serif">
-                              {item.title} × {item.quantity}
-                            </span>
-                          ))}
-                        </td>
-                        <td className="py-4 pr-4 font-serif font-medium">{formatRupees(order.amount)}</td>
-                        <td className="py-4 pr-4">
-                          <StatusBadge status={order.paymentStatus} />
-                        </td>
-                        <td className="py-4 pr-4 space-y-1">
-                          <StatusBadge status={order.orderStatus} />
-                          {shipment && (
-                            <span className="block text-xs text-brand-dark/60">
-                              {shipment.courierPartner} #{shipment.trackingId}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-4 text-right">
-                          <button
-                            type="button"
-                            aria-expanded={isOpen}
-                            onClick={() => setOpenId(isOpen ? null : order.id)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-dark hover:text-brand-accent cursor-pointer"
-                          >
-                            {isOpen ? 'Close' : 'Manage'}
-                            {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                          </button>
-                        </td>
-                      </tr>
-                      {isOpen && (
-                        <tr>
-                          <td colSpan={7} className="pb-6">
-                            {/* The key resets the form after the order has changed. */}
-                            <OrderPanel key={`${order.orderStatus}-${order.paymentStatus}`} order={order} />
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      <Tabs
+        value={filter}
+        onChange={(_, option) => setInAddress('status', option === 'All' ? null : option)}
+        variant="scrollable"
+        allowScrollButtonsMobile
+        aria-label="Show orders that are"
+        sx={{ mb: 2 }}
+      >
+        {FILTERS.map((option) => (
+          <Tab
+            key={option}
+            value={option}
+            label={option}
+            iconPosition="end"
+            icon={<Chip size="small" label={orders.filter((order) => matchesFilter(order, option)).length} />}
+            sx={{ minHeight: 38 }}
+          />
+        ))}
+      </Tabs>
+
+      {error ? (
+        <Alert severity="error">Failed to load orders. Please refresh the page.</Alert>
+      ) : (
+        <DataGrid
+          // Starts again with the columns that fit when the screen changes.
+          key={String(isPhone)}
+          rows={orders.filter((order) => matchesFilter(order, filter))}
+          columns={COLUMNS}
+          loading={isLoading}
+          showToolbar
+          autoHeight
+          disableRowSelectionOnClick
+          getRowHeight={() => 'auto'}
+          pageSizeOptions={[10, 25, 50, 100]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+            // Still found by the search, and there to switch on.
+            columns: { columnVisibilityModel: {
+                shipment: false,
+                phone: false,
+                email: false,
+                ...(isPhone && {
+                  id: false,
+                  createdAt: false,
+                  items: false,
+                  amount: false,
+                  paymentStatus: false,
+                  orderStatus: false,
+                }),
+              },
+            },
+            filter: { filterModel: { items: [], quickFilterExcludeHiddenColumns: false } },
+          }}
+          slotProps={{ toolbar: { csvOptions: { fileName: 'raaga-orders', utf8WithBom: true, allColumns: true } } }}
+          localeText={{ noRowsLabel: 'No orders here.' }}
+          sx={{ '& .MuiDataGrid-cell': { py: 0.75, display: 'flex', alignItems: 'center' } }}
+        />
+      )}
+
+      <Drawer
+        anchor="right"
+        open={!!open}
+        onClose={() => openOrder(null)}
+        slotProps={{
+          paper: { 'aria-label': 'Order details', sx: { width: { xs: '100%', md: 600 }, bgcolor: 'background.default' } },
+        }}
+      >
+        {open && (
+          <Box sx={{ p: 2 }}>
+            <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
+              <Box>
+                <Typography variant="h5" component="h2">
+                  Order #{orderNumber(open.id)}
+                </Typography>
+                <Typography sx={{ color: 'text.secondary' }}>
+                  {formatDate(open.createdAt)}, {formatRupees(open.amount)}
+                </Typography>
+                <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                  <StatusBadge status={open.orderStatus} />
+                  <StatusBadge status={open.paymentStatus} />
+                </Stack>
+              </Box>
+              <IconButton onClick={() => openOrder(null)} aria-label="Close order">
+                <Close />
+              </IconButton>
+            </Stack>
+            {/* The key resets the form after the order has changed. */}
+            <OrderPanel key={`${open.id}-${open.orderStatus}-${open.paymentStatus}`} order={open} />
+          </Box>
         )}
-      </div>
-    </div>
+      </Drawer>
+    </>
   );
 }

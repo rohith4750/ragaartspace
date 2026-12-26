@@ -1,5 +1,7 @@
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import NextLink from '@/components/ui/NextLink';
 import ArtCard from '@/components/gallery/ArtCard';
 import { prisma } from '@/lib/prisma';
 
@@ -17,13 +19,12 @@ export default async function NewInShop() {
   return (
     <section aria-labelledby="in-the-shop" className="bg-white py-7 lg:py-10">
       <div className="wrap mb-4 flex flex-wrap items-center justify-between gap-x-8 lg:mb-6">
-        <h2 id="in-the-shop" className="title">
+        <Typography variant="h1" component="h2" id="in-the-shop">
           In the shop now
-        </h2>
-        <Link href="/shop" className="link group inline-flex min-h-11 items-center gap-2">
+        </Typography>
+        <Button component={NextLink} href="/shop" endIcon={<ArrowForward />} sx={{ px: 1.5 }}>
           See everything
-          <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1.5" aria-hidden="true" />
-        </Link>
+        </Button>
       </div>
       <ul className="row-scroll mx-auto max-w-[84rem] gap-3 scroll-px-4 px-4 md:grid md:grid-cols-4 md:gap-5 md:px-6 lg:gap-6 lg:px-8">
         {artworks.map((artwork) => (

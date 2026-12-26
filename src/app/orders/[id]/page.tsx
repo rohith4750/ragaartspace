@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowUpRight, Check, ClipboardList, Package, Truck } from 'lucide-react';
+import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import MuiLink from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import StatusBadge from '@/components/orders/StatusBadge';
+import NextLink from '@/components/ui/NextLink';
 import PageHeader from '@/components/ui/PageHeader';
 import Petals from '@/components/ui/Petals';
 import Photo from '@/components/ui/Photo';
@@ -21,6 +26,7 @@ import { paymentDetails } from '@/lib/orders';
 import { returnableQuantities, returnDeadline } from '@/lib/returns';
 import CancelOrder from './CancelOrder';
 import { loadOrder, type FullOrder } from './load-order';
+import OrderSteps from './OrderSteps';
 import PayNow from './PayNow';
 import ReturnItems from './ReturnItems';
 
@@ -40,13 +46,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     robots: { index: false },
   };
 }
-
-const STEPS = [
-  { label: 'Placed', desc: 'We have your order.', icon: ClipboardList },
-  { label: 'Processing', desc: 'We are getting your package ready.', icon: Package },
-  { label: 'Shipped', desc: 'Your package is with the courier.', icon: Truck },
-  { label: 'Delivered', desc: 'Your package has arrived. Enjoy it!', icon: Check },
-];
 
 /** Explains where the order stands when it is not simply on its way. */
 function statusNote(order: FullOrder) {
@@ -111,41 +110,20 @@ export default async function OrderPage({ params, searchParams }: Props) {
       <div className="wrap grid flex-1 items-start gap-4 py-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:py-8">
         <div className="min-w-0 space-y-4 lg:space-y-6">
           {note && (
-            <div className="space-y-3 rounded-3xl bg-rice p-4 leading-relaxed lg:p-6">
-              <p>{note}</p>
+            <Alert
+              severity={payment ? 'warning' : 'info'}
+              role="note"
+              sx={{ borderRadius: 6, p: 2, fontSize: '1rem', '& .MuiAlert-message': { flex: 1 } }}
+            >
+              <Typography sx={{ mb: payment ? 1.5 : 0 }}>{note}</Typography>
               {payment && <PayNow orderId={order.id} token={token} payment={payment} />}
-            </div>
+            </Alert>
           )}
 
           {currentStep >= 0 && (
-            <section className="card p-4 lg:p-6">
+            <Card component="section" className="p-4 lg:p-6">
               <h2 className="sr-only">Where your order is</h2>
-              <ol className="grid grid-cols-4">
-                {STEPS.map(({ label, icon: Icon }, index) => {
-                  const isDone = index <= currentStep;
-                  return (
-                    <li
-                      key={label}
-                      aria-current={index === currentStep ? 'step' : undefined}
-                      className="relative flex flex-col items-center gap-1.5 text-center text-sm font-semibold md:text-base"
-                    >
-                      {index > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute right-1/2 top-5.5 h-1 w-full ${isDone ? 'bg-leaf' : 'bg-edge'}`}
-                        />
-                      )}
-                      <span
-                        className={`relative z-1 flex h-12 w-12 items-center justify-center rounded-full ${isDone ? 'bg-leaf text-rice' : 'bg-edge text-ink/70'} ${index === currentStep ? 'ring-4 ring-turmeric' : ''}`}
-                      >
-                        <Icon className="h-6 w-6" />
-                      </span>
-                      {label}
-                    </li>
-                  );
-                })}
-              </ol>
-              <p className="mt-3 text-center">{STEPS[currentStep].desc}</p>
+              <OrderSteps current={currentStep} />
               {shipment && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-rice p-3.5">
                   <p className="leading-snug">
@@ -155,22 +133,24 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     </span>
                     <span className="block">Courier status: {shipment.currentStatus}</span>
                   </p>
-                  <a
+                  <Button
                     href={courierTrackingUrl(shipment.courierPartner, shipment.trackingId)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-red"
+                    variant="contained"
+                    endIcon={<ArrowOutwardIcon />}
                   >
                     Track package
-                    <ArrowUpRight className="h-5 w-5" />
-                  </a>
+                  </Button>
                 </div>
               )}
-            </section>
+            </Card>
           )}
 
-          <section className="card p-4 lg:p-6">
-            <h2 className="title-small">Your pieces</h2>
+          <Card component="section" className="p-4 lg:p-6">
+            <Typography variant="h3" component="h2">
+              Your pieces
+            </Typography>
             <ul className="divide-y divide-edge">
               {order.items.map((item) => (
                 <li key={item.id} className="flex items-center gap-3.5 py-3">
@@ -210,29 +190,34 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 </p>
               ))}
               {order.invoice && (
-                <Link
+                <MuiLink
+                  component={NextLink}
                   href={`/orders/${order.id}/invoice${token ? `?token=${token}` : ''}`}
-                  className="link inline-block py-2"
+                  sx={{ display: 'inline-block', py: 1, fontWeight: 600 }}
                 >
                   View invoice
-                </Link>
+                </MuiLink>
               )}
             </div>
-          </section>
+          </Card>
         </div>
 
         <div className="min-w-0 space-y-4 lg:space-y-6">
-          <section className="card p-4 leading-relaxed lg:p-6">
-            <h2 className="title-small mb-1">Where we send it</h2>
+          <Card component="section" className="p-4 leading-relaxed lg:p-6">
+            <Typography variant="h3" component="h2" sx={{ mb: 0.5 }}>
+              Where we send it
+            </Typography>
             <p className="font-semibold">{order.customerName}</p>
             <p className="break-words">{order.address}</p>
             <p>{order.phone}</p>
             <p className="break-all">{order.email}</p>
-          </section>
+          </Card>
 
           {order.returnRequests.length > 0 && (
-            <section className="card p-4 lg:p-6">
-              <h2 className="title-small">Returns</h2>
+            <Card component="section" className="p-4 lg:p-6">
+              <Typography variant="h3" component="h2">
+              Returns
+            </Typography>
               <ul className="divide-y divide-edge">
                 {order.returnRequests.map((request) => (
                   <li key={request.id} className="space-y-1 py-3 last:pb-0">
@@ -252,7 +237,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </Card>
           )}
 
           {canReturn && (

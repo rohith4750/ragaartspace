@@ -1,3 +1,4 @@
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import Muggu from './Muggu';
 
@@ -20,8 +21,12 @@ export default function PageHeader({ title, text, color, muggu, children }: Prop
         className="absolute -bottom-14 -right-12 h-56 opacity-25 md:-bottom-20 md:right-4 md:h-80"
       />
       <div className="wrap relative py-6 lg:py-9">
-        <h1 className="title">{title}</h1>
-        {text && <p className="mt-1 max-w-[38rem] text-[1.0625rem] leading-relaxed">{text}</p>}
+        <Typography variant="h1">{title}</Typography>
+        {text && (
+          <Typography component="div" sx={{ mt: 0.5, maxWidth: '38rem', fontSize: '1.0625rem', lineHeight: 1.625 }}>
+            {text}
+          </Typography>
+        )}
         {children}
       </div>
     </section>

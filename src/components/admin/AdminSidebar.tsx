@@ -1,89 +1,95 @@
-// src/components/admin/AdminSidebar.tsx
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
-import {
-  Menu,
-  X,
-  Home,
-  ShoppingBag,
-  Settings,
-  LogOut,
-  Box,
-} from "lucide-react";
+import React, { useState } from 'react';
+import NextLink from 'next/link';
+import { signOut } from 'next-auth/react';
+import Close from '@mui/icons-material/Close';
+import Home from '@mui/icons-material/Home';
+import Inventory2 from '@mui/icons-material/Inventory2';
+import Logout from '@mui/icons-material/Logout';
+import Menu from '@mui/icons-material/Menu';
+import Settings from '@mui/icons-material/Settings';
+import ShoppingBag from '@mui/icons-material/ShoppingBag';
+import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
-const menuItems = [
-  { href: "/admin", label: "Dashboard", icon: <Home size={20} /> },
-  { href: "/admin/orders", label: "Orders", icon: <ShoppingBag size={20} /> },
-  { href: "/admin/products", label: "Products", icon: <Box size={20} /> },
-  { href: "/admin/settings", label: "Settings", icon: <Settings size={20} /> },
+const MENU = [
+  { href: '/admin', label: 'Dashboard', icon: Home },
+  { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { href: '/admin/products', label: 'Products', icon: Inventory2 },
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function AdminSidebar() {
-  const [open, setOpen] = useState(false);
+const PAPER = { width: 256, bgcolor: 'primary.dark', color: 'primary.contrastText' };
 
-  const toggle = () => setOpen(!open);
+export default function AdminSidebar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const close = () => setIsOpen(false);
+
+  const links = (
+    <List component="nav" aria-label="Admin navigation" sx={{ px: 1 }}>
+      {MENU.map(({ href, label, icon: Icon }) => (
+        <ListItem key={href} disablePadding>
+          <ListItemButton component={NextLink} href={href} onClick={close} sx={{ borderRadius: 1 }}>
+            <ListItemIcon sx={{ color: 'secondary.main' }}>
+              <Icon />
+            </ListItemIcon>
+            <ListItemText primary={label} />
+          </ListItemButton>
+        </ListItem>
+      ))}
+      <ListItem disablePadding>
+        <ListItemButton onClick={() => signOut()} sx={{ borderRadius: 1 }}>
+          <ListItemIcon sx={{ color: 'secondary.main' }}>
+            <Logout />
+          </ListItemIcon>
+          <ListItemText primary="Logout" />
+        </ListItemButton>
+      </ListItem>
+    </List>
+  );
 
   return (
     <>
-      {/* Hamburger for mobile */}
-      <button
-        onClick={toggle}
-        className="admin-hamburger absolute top-4 left-4 z-20 md:hidden"
-        aria-label="Toggle menu"
+      <IconButton
+        onClick={() => setIsOpen(true)}
+        aria-label="Open menu"
+        sx={{ position: 'absolute', top: 16, left: 16, zIndex: 20, display: { md: 'none' } }}
       >
-        {open ? <X size={24} /> : <Menu size={24} />}
-      </button>
+        <Menu />
+      </IconButton>
 
-      {/* Overlay on mobile */}
-      {open && (
-        <div
-          className="admin-overlay fixed inset-0 bg-black/30 md:hidden"
-          onClick={toggle}
-        />
-      )}
-
-      <nav
-        className={`admin-sidebar bg-gradient-to-b from-indigo-800 to-indigo-900 text-white p-4 md:static fixed inset-y-0 left-0 transform transition-transform duration-300 ease-in-out ${
-          open ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 w-64`}
-        aria-label="Admin navigation"
+      <Drawer
+        open={isOpen}
+        onClose={close}
+        sx={{ display: { md: 'none' } }}
+        slotProps={{ paper: { sx: PAPER } }}
       >
-        <div className="flex items-center justify-between mb-6 md:hidden">
-          <h2 className="text-xl font-semibold">Admin</h2>
-          <button onClick={toggle} aria-label="Close menu">
-            <X size={24} />
-          </button>
-        </div>
-        <ul className="space-y-2">
-          {menuItems.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className="flex items-center gap-3 p-2 rounded hover:bg-indigo-700 transition-colors"
-                onClick={() => setOpen(false)}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </Link>
-            </li>
-          ))}
-          <li>
-            <button
-              onClick={() => {
-                // Sign out via next-auth client API
-                // Imported lazily to avoid SSR issues
-                import("next-auth/react").then(({ signOut }) => signOut());
-              }}
-              className="flex items-center gap-3 p-2 rounded hover:bg-indigo-700 transition-colors w-full text-left"
-            >
-              <LogOut size={20} />
-              <span>Logout</span>
-            </button>
-          </li>
-        </ul>
-      </nav>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', p: 2 }}>
+          <Typography variant="h6" component="h2">
+            Admin
+          </Typography>
+          <IconButton color="inherit" onClick={close} aria-label="Close menu">
+            <Close />
+          </IconButton>
+        </Stack>
+        {links}
+      </Drawer>
+
+      <Drawer
+        variant="permanent"
+        sx={{ display: { xs: 'none', md: 'block' }, width: PAPER.width }}
+        slotProps={{ paper: { sx: PAPER } }}
+      >
+        {links}
+      </Drawer>
     </>
   );
 }

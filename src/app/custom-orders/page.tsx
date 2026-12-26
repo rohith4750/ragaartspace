@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Typography from '@mui/material/Typography';
 import Muggu from '@/components/ui/Muggu';
 import Steps from '@/components/ui/Steps';
 import { INSTAGRAM_URL, whatsappUrl } from '@/lib/contact';
@@ -33,7 +34,7 @@ export default async function CustomOrdersPage({ searchParams }: Props) {
         <Muggu drawing={9} className="absolute -bottom-10 -right-14 h-64 opacity-20 md:h-80" />
         <div className="wrap relative grid gap-x-12 gap-y-4 pb-20 pt-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end lg:pb-24 lg:pt-10">
           <div>
-            <h1 className="title">Custom orders</h1>
+            <Typography variant="h1">Custom orders</Typography>
             <p className="mt-1 max-w-[30rem] text-[1.0625rem] leading-relaxed">
               One piece made just for you, or many as gifts for a wedding, festival or office.
             </p>

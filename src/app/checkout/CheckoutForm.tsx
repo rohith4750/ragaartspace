@@ -1,12 +1,26 @@
 'use client';
 
 import React, { useState, useSyncExternalStore } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ChevronDown, Loader2, ShieldCheck } from 'lucide-react';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import LockIcon from '@mui/icons-material/LockOutlined';
+import VerifiedUserIcon from '@mui/icons-material/VerifiedUserOutlined';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Alert from '@mui/material/Alert';
+import Backdrop from '@mui/material/Backdrop';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import Empty from '@/components/ui/Empty';
 import Muggu from '@/components/ui/Muggu';
+import NextLink from '@/components/ui/NextLink';
 import Photo from '@/components/ui/Photo';
 import { formatRupees } from '@/lib/money';
 import { payForOrder } from '@/lib/pay';
@@ -14,21 +28,7 @@ import { INDIAN_STATES, lookupPincode } from '@/lib/pincode';
 import { bagTotal, useCart } from '@/store/useCart';
 import type { Artwork } from '@/types';
 import { CheckoutError, forgetStartedOrder, startOrder } from './start-order';
-
-interface FieldProps {
-  label: string;
-  className?: string;
-  children: React.ReactNode;
-}
-
-function Field({ label, className = '', children }: FieldProps) {
-  return (
-    <label className={`block min-w-0 ${className}`}>
-      <span className="label">{label}</span>
-      {children}
-    </label>
-  );
-}
+import { useFieldErrors } from './use-field-errors';
 
 const neverChanges = () => () => {};
 
@@ -42,6 +42,7 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
   const [entered, setEntered] = useState<Partial<Record<string, string>>>({});
   const [step, setStep] = useState<'form' | 'paying' | 'done'>('form');
   const [message, setMessage] = useState('');
+  const { formProps, errorProps } = useFieldErrors();
 
   const details = {
     customerName: entered.customerName ?? session?.user?.name ?? '',
@@ -103,8 +104,12 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
 
   if (!isInBrowser) {
     return (
-      <div className="flex min-h-[70vh] flex-1 items-center justify-center">
-        <Loader2 className="h-9 w-9 animate-spin text-kumkum" />
+      <div aria-busy="true" className="wrap min-h-[70vh] flex-1 pt-5 lg:pt-9">
+        <Skeleton variant="text" width={180} height={56} />
+        <div className="mt-3 grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <Skeleton variant="rounded" height={420} />
+          <Skeleton variant="rounded" height={280} className="max-lg:hidden" />
+        </div>
       </div>
     );
   }
@@ -117,9 +122,9 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
           text={message || 'Find a piece you love, and add it to your bag first.'}
           muggu={4}
         >
-          <Link href="/shop" className="btn btn-red">
+          <Button component={NextLink} href="/shop" variant="contained">
             Go to the shop
-          </Link>
+          </Button>
         </Empty>
       </div>
     );
@@ -156,146 +161,161 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
 
   return (
     <div className="wrap flex-1 pb-8 pt-5 lg:pb-12 lg:pt-9">
-      <h1 className="title">Checkout</h1>
+      <Typography variant="h1">Checkout</Typography>
 
       {(message || !canPay) && (
-        <p role="alert" className="problem mt-3">
+        <Alert severity="error" sx={{ mt: 1.5 }}>
           {message || 'Online payment is not available right now. Please try again later.'}
-        </p>
+        </Alert>
       )}
 
       <div className="mt-3 grid items-start gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {/* On a phone the pieces are one line that opens. */}
-        <details className="fold group rounded-3xl bg-rice px-4 lg:hidden">
-          <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-            Your bag: {pieces} {pieces === 1 ? 'piece' : 'pieces'}
-            <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
-            <span className="ml-auto text-lg font-bold">{formatRupees(total)}</span>
-          </summary>
-          <div className="pb-4">{summary}</div>
-        </details>
+        <Accordion className="rounded-3xl lg:hidden" sx={{ bgcolor: '#fff6e6', '&::before': { display: 'none' } }}>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <span className="font-semibold">
+              Your bag: {pieces} {pieces === 1 ? 'piece' : 'pieces'}
+            </span>
+            <span className="ml-auto mr-2 text-lg font-bold">{formatRupees(total)}</span>
+          </AccordionSummary>
+          <AccordionDetails>{summary}</AccordionDetails>
+        </Accordion>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-x-3 gap-y-3.5 lg:gap-x-4">
-          <Field label="Full name" className="col-span-2 md:col-span-1">
-            <input
-              type="text"
-              required
-              maxLength={100}
-              autoComplete="name"
-              value={details.customerName}
-              onChange={(e) => update({ customerName: e.target.value })}
-              className="field"
-            />
-          </Field>
-          <Field label="Mobile number" className="col-span-2 md:col-span-1">
-            <input
-              type="tel"
-              required
-              autoComplete="tel"
-              value={details.phone}
-              onChange={(e) => update({ phone: e.target.value })}
-              className="field"
-              placeholder="98765 43210"
-            />
-          </Field>
-          <Field label="Email" className="col-span-2">
-            <input
-              type="email"
-              required
-              maxLength={200}
-              autoComplete="email"
-              value={details.email}
-              onChange={(e) => update({ email: e.target.value })}
-              className="field"
-              placeholder="We send your order updates here"
-            />
-          </Field>
-          <Field label="Address" className="col-span-2">
-            <textarea
-              required
-              rows={2}
-              maxLength={400}
-              autoComplete="street-address"
-              value={details.street}
-              onChange={(e) => update({ street: e.target.value })}
-              className="field"
-              placeholder="House number, building, street, area"
-            />
-          </Field>
-          <Field label="PIN code">
-            <input
-              type="text"
-              required
-              inputMode="numeric"
-              pattern="\d{6}"
-              title="6-digit PIN code"
-              autoComplete="postal-code"
-              value={details.pincode}
-              onChange={(e) => handlePincode(e.target.value)}
-              className="field"
-              placeholder="560001"
-            />
-            {pincodeError && <span className="mt-1 block font-medium text-kumkum">{pincodeError}</span>}
-          </Field>
-          <Field label="City">
-            <input
-              type="text"
-              required
-              maxLength={100}
-              autoComplete="address-level2"
-              value={details.city}
-              onChange={(e) => update({ city: e.target.value })}
-              className="field"
-            />
-          </Field>
-          <Field label="State" className="col-span-2">
-            <select
-              required
-              autoComplete="address-level1"
-              value={details.state}
-              onChange={(e) => update({ state: e.target.value })}
-              className="field"
-            >
-              <option value="">Choose a state</option>
-              {INDIAN_STATES.map((state) => (
-                <option key={state}>{state}</option>
-              ))}
-            </select>
-          </Field>
+        <form
+          onSubmit={handleSubmit}
+          {...formProps}
+          className="grid grid-cols-2 items-start gap-x-3 gap-y-4 pt-1.5 lg:gap-x-4"
+        >
+          <TextField
+            label="Full name"
+            required
+            autoComplete="name"
+            value={details.customerName}
+            onChange={(e) => update({ customerName: e.target.value })}
+            slotProps={{ htmlInput: { maxLength: 100 } }}
+            className="col-span-2 md:col-span-1"
+            {...errorProps('customerName')}
+          />
+          <TextField
+            label="Mobile number"
+            type="tel"
+            required
+            autoComplete="tel"
+            value={details.phone}
+            onChange={(e) => update({ phone: e.target.value })}
+            placeholder="98765 43210"
+            className="col-span-2 md:col-span-1"
+            {...errorProps('phone')}
+          />
+          <TextField
+            label="Email"
+            type="email"
+            required
+            autoComplete="email"
+            value={details.email}
+            onChange={(e) => update({ email: e.target.value })}
+            slotProps={{ htmlInput: { maxLength: 200 } }}
+            className="col-span-2"
+            {...errorProps('email', 'We send your order updates here')}
+          />
+          <TextField
+            label="Address"
+            required
+            multiline
+            minRows={2}
+            autoComplete="street-address"
+            value={details.street}
+            onChange={(e) => update({ street: e.target.value })}
+            slotProps={{ htmlInput: { maxLength: 400 } }}
+            className="col-span-2"
+            {...errorProps('street', 'House number, building, street, area')}
+          />
+          <TextField
+            label="PIN code"
+            required
+            autoComplete="postal-code"
+            value={details.pincode}
+            onChange={(e) => handlePincode(e.target.value)}
+            placeholder="560001"
+            slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '\\d{6}', title: '6-digit PIN code' } }}
+            {...errorProps('pincode')}
+            {...(pincodeError && { error: true, helperText: pincodeError })}
+          />
+          <TextField
+            label="City"
+            required
+            autoComplete="address-level2"
+            value={details.city}
+            onChange={(e) => update({ city: e.target.value })}
+            slotProps={{ htmlInput: { maxLength: 100 } }}
+            {...errorProps('city')}
+          />
+          {/* The list of the browser itself, so that it can fill in the state. */}
+          <TextField
+            select
+            label="State"
+            required
+            autoComplete="address-level1"
+            value={details.state}
+            onChange={(e) => update({ state: e.target.value })}
+            slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+            className="col-span-2"
+            {...errorProps('state')}
+          >
+            <option value="">Choose a state</option>
+            {INDIAN_STATES.map((state) => (
+              <option key={state}>{state}</option>
+            ))}
+          </TextField>
 
-          <button type="submit" disabled={!canPay || step !== 'form'} className="btn btn-red col-span-2 mt-1.5">
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            disabled={!canPay || step !== 'form'}
+            startIcon={<LockIcon />}
+            className="col-span-2"
+          >
             Pay {formatRupees(total)}
-          </button>
+          </Button>
           <p className="col-span-2 flex items-start justify-center gap-2 text-[0.9375rem] leading-snug">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-leaf" />
+            <VerifiedUserIcon fontSize="small" color="success" />
             You pay securely with Razorpay: UPI, cards, net banking or wallets.
           </p>
         </form>
 
-        <section className="sticky top-[calc(var(--bar)+1.25rem)] rounded-3xl bg-rice p-6 max-lg:hidden">
-          <h2 className="title-small">Your bag</h2>
+        <Card component="section" className="sticky top-[calc(var(--bar)+1.25rem)] max-lg:hidden">
+          <CardContent>
+          <Typography variant="h3" component="h2">Your bag</Typography>
           {summary}
           <p className="mt-1 flex items-baseline justify-between text-lg font-bold">
             <span>Total</span>
             <span className="text-2xl">{formatRupees(total)}</span>
           </p>
-          <p className="text-[0.9375rem] text-ink/75">Includes all taxes.</p>
-        </section>
+          <Typography variant="body2" color="textSecondary">Includes all taxes.</Typography>
+          </CardContent>
+        </Card>
       </div>
 
-      {step !== 'form' && (
-        <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 px-4">
-          <div className="card w-full max-w-sm p-6 text-center">
-            <Muggu drawing={step === 'paying' ? 5 : 6} className="mx-auto h-32 text-kumkum" />
-            <h2 className="title-small mt-3">{step === 'paying' ? 'Waiting for your payment' : 'Thank you!'}</h2>
-            <p className="mt-1">
-              {step === 'paying'
-                ? 'Please finish in the payment window, and keep this page open.'
-                : 'Opening your order...'}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Not a dialog: that would keep the focus, and the payment window needs it. */}
+      <Backdrop open={step !== 'form'} sx={{ zIndex: 'modal', px: 2 }}>
+        {step !== 'form' && (
+          <Card role="status" sx={{ width: '100%', maxWidth: '24rem', textAlign: 'center' }}>
+            <LinearProgress />
+            <CardContent sx={{ p: 3 }}>
+              <Muggu drawing={step === 'paying' ? 5 : 6} className="mx-auto h-32 text-kumkum" />
+              <Typography variant="h3" component="h2" sx={{ mt: 1.5 }}>
+                {step === 'paying' ? 'Waiting for your payment' : 'Thank you!'}
+              </Typography>
+              <Typography sx={{ mt: 0.5 }}>
+                {step === 'paying'
+                  ? 'Please finish in the payment window, and keep this page open.'
+                  : 'Opening your order...'}
+              </Typography>
+            </CardContent>
+          </Card>
+        )}
+      </Backdrop>
     </div>
   );
 }

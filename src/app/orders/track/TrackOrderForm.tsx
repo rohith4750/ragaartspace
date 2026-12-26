@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import MuiLink from '@mui/material/Link';
+import TextField from '@mui/material/TextField';
+import NextLink from '@/components/ui/NextLink';
 import PageHeader from '@/components/ui/PageHeader';
 import { sendJson } from '@/lib/send-json';
 
@@ -40,42 +44,45 @@ export default function TrackOrderForm({ initialNumber }: { initialNumber: strin
       <div className="wrap flex-1 py-6 lg:py-9">
         <form onSubmit={handleSubmit} className="grid max-w-3xl gap-x-4 gap-y-3.5 md:grid-cols-2">
           {error && (
-            <p role="alert" className="problem md:col-span-2">
+            <Alert severity="error" className="md:col-span-2">
               {error}
-            </p>
+            </Alert>
           )}
-          <label className="block">
-            <span className="label">Order number</span>
-            <input
-              type="text"
-              required
-              placeholder="e.g. 3F9A1C20"
-              autoCapitalize="characters"
-              autoComplete="off"
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value)}
-              className="field"
-            />
-          </label>
-          <label className="block">
-            <span className="label">Your email</span>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="field"
-            />
-          </label>
-          <button type="submit" disabled={isSearching} className="btn btn-red">
+          <TextField
+            label="Order number"
+            required
+            placeholder="e.g. 3F9A1C20"
+            autoComplete="off"
+            value={orderNumber}
+            onChange={(e) => setOrderNumber(e.target.value)}
+            slotProps={{ htmlInput: { autoCapitalize: 'characters' } }}
+          />
+          <TextField
+            label="Your email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            loading={isSearching}
+            loadingPosition="end"
+            endIcon={<ArrowForwardIcon />}
+          >
             Find my order
-            {isSearching ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
-          </button>
+          </Button>
           <p className="flex min-h-11 items-center max-md:justify-center">
-            <Link href={session ? '/orders' : '/login?callbackUrl=/orders'} className="link">
+            <MuiLink
+              component={NextLink}
+              href={session ? '/orders' : '/login?callbackUrl=/orders'}
+              sx={{ fontWeight: 600 }}
+            >
               {session ? 'See all my orders' : 'Have an account? Log in'}
-            </Link>
+            </MuiLink>
           </p>
         </form>
       </div>

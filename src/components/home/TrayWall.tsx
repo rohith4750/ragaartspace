@@ -2,7 +2,16 @@
 
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
-import { ImagePlus } from 'lucide-react';
+import AddPhotoAlternateOutlined from '@mui/icons-material/AddPhotoAlternateOutlined';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
+import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import styles from './home.module.css';
 import trayDancer from './photos/tray-dancer.webp';
@@ -85,39 +94,70 @@ export default function TrayWall() {
       </div>
 
       <div className={styles.wallChoice}>
-        <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <legend className="float-left font-semibold">Try your wall colour</legend>
-          <span className="flex flex-wrap">
-            {WALLS.map((wall) => (
-              <label key={wall.name} className={styles.swatch} title={wall.name}>
-                <input
-                  type="radio"
-                  name="wall"
-                  checked={!photo && color === wall.color}
-                  onChange={() => showColor(wall.color)}
+        <Typography id="wall-colour" sx={{ fontWeight: 600 }}>
+          Try your wall colour
+        </Typography>
+        <Stack direction="row" sx={{ flexWrap: 'wrap' }}>
+          <RadioGroup
+            row
+            name="wall"
+            aria-labelledby="wall-colour"
+            value={photo ? '' : color}
+            onChange={(_, newColor) => showColor(newColor)}
+          >
+            {WALLS.map(({ name, color: wallColor }) => (
+              <Tooltip key={name} title={name}>
+                <Radio
+                  value={wallColor}
+                  icon={<Swatch background={wallColor} />}
+                  checkedIcon={<Swatch background={wallColor} isChosen />}
+                  slotProps={{ input: { 'aria-label': name } }}
+                  sx={{ width: 44, height: 44 }}
                 />
-                <span style={{ backgroundColor: wall.color }} />
-                <span className="sr-only">{wall.name}</span>
-              </label>
+              </Tooltip>
             ))}
-            <label className={styles.swatch} title="Any colour">
-              <input type="color" value={color} onChange={(e) => showColor(e.target.value)} />
-              <span className={styles.anyColor} />
-              <span className="sr-only">Any colour</span>
-            </label>
-          </span>
-        </fieldset>
-        <label className={styles.wallPhoto}>
-          <input type="file" accept="image/*" onChange={showPhoto} />
-          <ImagePlus className="h-5 w-5" aria-hidden="true" />
+          </RadioGroup>
+          <Tooltip title="Any colour">
+            <IconButton component="label" color="inherit">
+              <Swatch background="conic-gradient(#e33, #fb3, #7c3, #3bb, #46d, #c4c, #e33)" />
+              <input
+                type="color"
+                value={color}
+                onChange={(e) => showColor(e.target.value)}
+                aria-label="Any colour"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+        <Button component="label" color="inherit" startIcon={<AddPhotoAlternateOutlined />} sx={{ px: 1.5 }}>
           Use a photo of your wall
-        </label>
+          <input type="file" accept="image/*" onChange={showPhoto} className="sr-only" />
+        </Button>
         {error && (
-          <p role="alert" className="basis-full text-turmeric">
+          <Alert severity="error" sx={{ flexBasis: '100%', my: 1 }}>
             {error}
-          </p>
+          </Alert>
         )}
       </div>
     </>
+  );
+}
+
+function Swatch({ background, isChosen = false }: { background: string; isChosen?: boolean }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        width: 30,
+        height: 30,
+        border: '2px solid rgb(255 255 255 / 0.55)',
+        borderRadius: '50%',
+        background,
+        outline: isChosen ? '3px solid' : 'none',
+        outlineColor: (theme) => theme.palette.secondary.main,
+        outlineOffset: 2,
+      }}
+    />
   );
 }

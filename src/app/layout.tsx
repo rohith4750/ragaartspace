@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import { El_Messiri, Mulish } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layouts/Navbar";
@@ -7,6 +8,7 @@ import CartDrawer from "@/components/gallery/CartDrawer";
 import ZenSoundscape from "@/components/layouts/ZenSoundscape";
 import MobileBottomNav from "@/components/layouts/MobileBottomNav";
 import AuthProvider from "@/components/providers/AuthProvider";
+import MaterialProvider from "@/components/providers/MaterialProvider";
 import QueryProvider from "@/components/providers/QueryProvider";
 import { whatsappUrl } from "@/lib/contact";
 
@@ -32,18 +34,23 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${text.variable} ${title.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        <AuthProvider>
-          <QueryProvider>
-            <Navbar />
-            <main className="flex-grow flex flex-col">
-              {children}
-            </main>
-            <Footer whatsappUrl={whatsappUrl(process.env.SHOP_WHATSAPP, 'Hello! I have a question.')} />
-            <MobileBottomNav />
-            <CartDrawer />
-            <ZenSoundscape />
-          </QueryProvider>
-        </AuthProvider>
+        {/* The styles of Material UI go in a layer, so that classes on an element win from them. */}
+        <AppRouterCacheProvider options={{ enableCssLayer: true }}>
+          <MaterialProvider>
+            <AuthProvider>
+              <QueryProvider>
+                <Navbar />
+                <main className="flex-grow flex flex-col">
+                  {children}
+                </main>
+                <Footer whatsappUrl={whatsappUrl(process.env.SHOP_WHATSAPP, 'Hello! I have a question.')} />
+                <MobileBottomNav />
+                <CartDrawer />
+                <ZenSoundscape />
+              </QueryProvider>
+            </AuthProvider>
+          </MaterialProvider>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );

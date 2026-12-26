@@ -3,7 +3,16 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Trash2, X } from 'lucide-react';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import Close from '@mui/icons-material/Close';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import Empty from '@/components/ui/Empty';
 import Photo from '@/components/ui/Photo';
 import QuantityPicker from '@/components/ui/QuantityPicker';
@@ -24,30 +33,31 @@ export default function CartDrawer() {
   return (
     <Sheet isOpen={isOpen} onClose={close} label="Shopping bag" side="right" className="bg-paper text-ink">
       <div className="flex h-(--bar) shrink-0 items-center justify-between bg-floor pl-4 pr-2 text-rice [--focus:var(--turmeric)]">
-        <h2 className="title-small">Your bag</h2>
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close bag"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
-        >
-          <X className="h-6 w-6" />
-        </button>
+        <Typography variant="h5" component="h2">
+          Your bag
+        </Typography>
+        <IconButton color="inherit" onClick={close} aria-label="Close bag">
+          <Close />
+        </IconButton>
       </div>
 
       {cartItems.length === 0 ? (
         <div className="flex flex-1 items-center overflow-y-auto">
           <Empty title="Your bag is empty" text="Find a piece you love, and add it here." muggu={4}>
-            <Link href="/shop" onClick={close} className="btn btn-red">
+            <Button variant="contained" component={Link} href="/shop" onClick={close}>
               Go to the shop
-            </Link>
+            </Button>
           </Empty>
         </div>
       ) : (
         <>
-          <ul className="flex-1 divide-y divide-edge overflow-y-auto overscroll-contain px-4">
+          <List disablePadding className="flex-1 overflow-y-auto overscroll-contain">
             {cartItems.map((item) => (
-              <li key={`${item.artwork.id}-${item.finish}`} className="flex gap-3.5 py-4">
+              <ListItem
+                key={`${item.artwork.id}-${item.finish}`}
+                divider
+                sx={{ gap: 1.75, py: 2, alignItems: 'flex-start' }}
+              >
                 <Link href={`/artworks/${item.artwork.id}`} onClick={close} className="shrink-0">
                   <Photo
                     src={item.artwork.imageUrl}
@@ -58,45 +68,47 @@ export default function CartDrawer() {
                 </Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-3">
-                    <h3 className="font-semibold leading-snug">{item.artwork.title}</h3>
-                    <span className="shrink-0 font-bold">
+                    <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.375 }}>
+                      {item.artwork.title}
+                    </Typography>
+                    <Typography component="span" sx={{ flexShrink: 0, fontWeight: 700 }}>
                       {formatRupees(item.artwork.price * item.quantity)}
-                    </span>
+                    </Typography>
                   </div>
-                  <p className="text-[0.9375rem] leading-snug text-ink/75">
+                  <Typography variant="body2" color="textSecondary">
                     {[item.finish, item.artwork.dimensions].filter(Boolean).join(', ')}
-                  </p>
+                  </Typography>
                   <div className="mt-1.5 flex items-center justify-between">
                     <QuantityPicker
                       quantity={item.quantity}
                       canAdd={quantityLeft(cartItems, item.artwork) > 0}
                       onChange={(quantity) => updateQuantity(item.artwork.id, item.finish, quantity)}
                     />
-                    <button
-                      type="button"
+                    <IconButton
+                      edge="end"
                       onClick={() => removeFromCart(item.artwork.id, item.finish)}
                       aria-label="Remove item"
-                      className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink/70 hover:text-kumkum"
                     >
-                      <Trash2 className="h-5 w-5" />
-                    </button>
+                      <DeleteOutlined />
+                    </IconButton>
                   </div>
                 </div>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
 
-          <div className="shrink-0 border-t border-edge bg-white p-4">
-            <div className="flex items-baseline justify-between text-lg font-bold">
-              <span>Total</span>
+          <Paper square elevation={8} sx={{ flexShrink: 0, p: 2 }}>
+            <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', fontWeight: 700 }}>
+              <span className="text-lg">Total</span>
               <span className="text-2xl">{formatRupees(bagTotal(cartItems))}</span>
-            </div>
-            <p className="mb-3 text-[0.9375rem] text-ink/75">Includes all taxes. Delivery in India is free.</p>
-            <button type="button" onClick={handleCheckoutClick} className="btn btn-red w-full">
+            </Stack>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
+              Includes all taxes. Delivery in India is free.
+            </Typography>
+            <Button variant="contained" size="large" fullWidth endIcon={<ArrowForward />} onClick={handleCheckoutClick}>
               Go to checkout
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          </div>
+            </Button>
+          </Paper>
         </>
       )}
     </Sheet>

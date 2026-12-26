@@ -1,4 +1,13 @@
+/* Material UI sits between the basics and the classes. */
+@layer theme, base, mui, components, utilities;
 @import "tailwindcss";
+
+/* The build forgets the place of a layer without any rules, so this one keeps it. */
+@layer mui {
+  :root {
+    --mui-layer: 1;
+  }
+}
 
 :root {
   /* The colours of our trays and of a painted Telugu doorstep. */
@@ -77,11 +86,6 @@
     outline-offset: 2px;
   }
 
-  /* Nothing behind an open menu, bag or video can scroll. */
-  html:has(dialog[open]) {
-    overflow: hidden;
-  }
-
   ::selection {
     background: var(--turmeric);
     color: var(--ink);
@@ -94,166 +98,6 @@
     max-width: 84rem;
     margin-inline: auto;
     padding-inline: 1rem;
-  }
-
-  .title {
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 1.35rem + 1.8vw, 3rem);
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-
-  .title-small {
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1.15rem + 0.45vw, 1.55rem);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.005em;
-  }
-
-  .btn {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    white-space: nowrap;
-    min-height: 3rem;
-    padding: 0.5rem 1.5rem;
-    border-radius: 999rem;
-    font-weight: 700;
-    line-height: 1.2;
-    text-align: center;
-    cursor: pointer;
-    color: var(--btn-text);
-    background: var(--btn);
-    transition: color 0.3s, scale 0.15s;
-  }
-
-  /* On hover the second colour comes in from the left, like one stroke of a broad brush. */
-  .btn::before {
-    content: "";
-    position: absolute;
-    inset: -1px -12% -1px -1px;
-    z-index: -1;
-    border-radius: 0 45% 60% 0 / 0 60% 40% 0;
-    background: var(--btn-paint);
-    translate: -101% 0;
-    transition: translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .btn:active {
-    scale: 0.97;
-  }
-
-  .btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  @media (hover: hover) {
-    .btn:hover:not(:disabled) {
-      color: var(--btn-text-painted, var(--btn-text));
-    }
-
-    .btn:hover:not(:disabled)::before {
-      translate: 0 0;
-    }
-  }
-
-  .btn-red {
-    --btn: var(--kumkum);
-    --btn-text: var(--rice);
-    --btn-paint: var(--floor);
-  }
-
-  .btn-sun {
-    --btn: var(--turmeric);
-    --btn-text: var(--ink);
-    --btn-paint: var(--rice);
-  }
-
-  /* An outline in the colour of the text around it. */
-  .btn-line {
-    --btn: transparent;
-    --btn-text: currentColor;
-    --btn-paint: var(--turmeric);
-    --btn-text-painted: var(--ink);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 45%, transparent);
-  }
-
-  .card {
-    border: 1px solid var(--edge);
-    border-radius: 1.5rem;
-    background: white;
-  }
-
-  .link {
-    font-weight: 600;
-    color: var(--kumkum);
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.25em;
-  }
-
-  .link:hover {
-    color: var(--floor);
-    text-decoration-thickness: 3px;
-  }
-
-  .label {
-    display: block;
-    margin-bottom: 0.35rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-
-  /* Text smaller than 16px here would make an iPhone zoom in. */
-  .field {
-    display: block;
-    width: 100%;
-    min-height: 3rem;
-    padding: 0.6rem 0.9rem;
-    border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);
-    border-radius: 0.875rem;
-    font-size: 1rem;
-    line-height: 1.5;
-    color: var(--ink);
-    background: white;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-
-  /* Every browser draws its own arrow and background, so lists bring their own. */
-  .select,
-  select.field {
-    appearance: none;
-    padding-right: 2.5rem;
-    background: white
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b1714' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-      no-repeat right 0.85rem center / 1.15rem;
-  }
-
-  .field::placeholder {
-    color: color-mix(in srgb, var(--ink) 50%, transparent);
-  }
-
-  .field:focus {
-    outline: none;
-    border-color: var(--kumkum);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--kumkum) 16%, transparent);
-  }
-
-  .problem {
-    padding: 0.75rem 1rem;
-    border-radius: 0.875rem;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: #8c1610;
-    background: #fde8e4;
   }
 
   /* A muggu: rice flour dots, and one line that draws itself around them. */
@@ -291,21 +135,6 @@
     flex: none;
     scroll-snap-align: start;
   }
-}
-
-/* Where the browser can do it, these parts open and close smoothly. */
-.fold {
-  interpolate-size: allow-keywords;
-}
-
-.fold::details-content {
-  height: 0;
-  overflow: clip;
-  transition: height 0.3s ease-out, content-visibility 0.3s allow-discrete;
-}
-
-.fold[open]::details-content {
-  height: auto;
 }
 
 @keyframes draw {
@@ -387,7 +216,6 @@
     animation: none;
   }
 
-  .btn::before,
   .come-in,
   .pop {
     transition: none;

@@ -2,6 +2,14 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import TextField from '@mui/material/TextField';
 import { sendJson } from '@/lib/send-json';
 
 interface Props {
@@ -30,53 +38,49 @@ export default function CancelOrder({ orderId, token, willRefund }: Props) {
     router.refresh();
   };
 
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="link min-h-11 cursor-pointer px-1"
-      >
-        Cancel this order
-      </button>
-    );
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="card space-y-3.5 p-4 lg:p-6">
-      <h2 className="title-small">Cancel this order?</h2>
-      <p>
-        {willRefund
-          ? 'We will refund the full amount to the account you paid from. Banks usually take 5 to 7 working days.'
-          : 'You have not been charged for this order.'}
-      </p>
-      <label className="block">
-        <span className="label">Reason (optional)</span>
-        <input
-          type="text"
-          maxLength={300}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          className="field"
-        />
-      </label>
-      {error && <p role="alert" className="problem">{error}</p>}
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="submit"
-          disabled={isSending}
-          className="btn btn-red"
-        >
-          {isSending ? 'Cancelling...' : 'Yes, cancel it'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsOpen(false)}
-          className="btn btn-line"
-        >
-          Keep my order
-        </button>
-      </div>
-    </form>
+    <>
+      <Button variant="text" onClick={() => setIsOpen(true)}>
+        Cancel this order
+      </Button>
+      <Dialog
+        open={isOpen}
+        onClose={() => !isSending && setIsOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        aria-labelledby="cancel-title"
+      >
+        <form onSubmit={handleSubmit}>
+          <DialogTitle id="cancel-title">Cancel this order?</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              {willRefund
+                ? 'We will refund the full amount to the account you paid from. Banks usually take 5 to 7 working days.'
+                : 'You have not been charged for this order.'}
+            </DialogContentText>
+            <TextField
+              label="Reason (optional)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 300 } }}
+              sx={{ mt: 2 }}
+            />
+            {error && (
+              <Alert severity="error" sx={{ mt: 2 }}>
+                {error}
+              </Alert>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, pb: 2.5 }}>
+            <Button color="inherit" onClick={() => setIsOpen(false)} disabled={isSending}>
+              Keep my order
+            </Button>
+            <Button type="submit" variant="contained" disabled={isSending}>
+              {isSending ? 'Cancelling...' : 'Yes, cancel it'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </>
   );
 }

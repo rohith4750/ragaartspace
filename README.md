@@ -1,6 +1,6 @@
 # Raaga Artspace 🎨✨
 
-A modern spiritual art e-commerce platform built with Next.js, TypeScript, PostgreSQL, Prisma, Tailwind CSS, Zustand, and TanStack Query.
+A modern spiritual art e-commerce platform built with Next.js, TypeScript, PostgreSQL, Prisma, Material UI, Tailwind CSS, Zustand, and TanStack Query.
 
 Raaga Artspace allows customers to explore mindful artworks, place orders online, and experience soulful digital art in a peaceful modern UI.
 
@@ -38,7 +38,7 @@ Customers can browse artworks visually and place orders directly from the websit
 
 ## 🚀 Tech Stack
 
-- **Frontend**: Next.js (App Router, Server Components & Client Leaf Nodes), TypeScript, Tailwind CSS v4, Lucide Icons, Framer Motion (drawer physics)
+- **Frontend**: Next.js (App Router, Server Components & Client Leaf Nodes), TypeScript, Material UI v9 (components, icons, tables, charts), Tailwind CSS v4 (page layout), Framer Motion (drawer physics)
 - **Backend**: Next.js API Routes, Node.js
 - **Database**: PostgreSQL (via Prisma ORM)
 - **State Management**: Zustand (cart persistence)

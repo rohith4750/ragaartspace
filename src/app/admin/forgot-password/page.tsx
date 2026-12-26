@@ -1,9 +1,15 @@
-"use client";
-import React, { useState } from 'react';
-import { Loader2, Mail } from 'lucide-react';
-import Link from 'next/link';
+'use client';
 
-function AdminForgotPasswordPage() {
+import React, { useState } from 'react';
+import NextLink from 'next/link';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import AuthCard from '../AuthCard';
+
+export default function AdminForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -26,59 +32,36 @@ function AdminForgotPasswordPage() {
       } else {
         setMessage(data.message || 'If the admin email exists, a reset link will be sent.');
       }
-    } catch (err: any) {
-      setError(err.message || 'Unexpected error');
+    } catch (err) {
+      setError((err as Error).message || 'Unexpected error');
     }
     setIsLoading(false);
   };
 
   return (
-    <div className="min-h-[85vh] w-full flex flex-col items-center justify-center bg-background px-4 md:px-0">
-      <div className="max-w-sm w-full bg-brand-card rounded-3xl p-8 border border-[#EAE3DB] shadow-xs space-y-6">
-        <h1 className="text-center text-2xl font-serif text-brand-dark mb-4">Admin Forgot Password</h1>
-        {error && (
-          <div className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-100 text-center font-medium">
-            {error}
-          </div>
-        )}
+    <AuthCard title="Forgot your password?" text="We will email you a link to choose a new one.">
+      <Stack component="form" spacing={2} onSubmit={handleSubmit}>
+        {error && <Alert severity="error">{error}</Alert>}
         {message && (
-          <div className="bg-green-50 text-green-700 text-xs p-3 rounded-lg border border-green-100 text-center font-medium">
+          <Alert severity="success" role="status">
             {message}
-          </div>
+          </Alert>
         )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                placeholder="e.g. admin@example.com"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center space-x-2 cursor-pointer"
-          >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Send Reset Link</span>}
-          </button>
-        </form>
-        <div className="text-center mt-4 text-xs">
-          <Link href="/admin/login" className="text-brand-accent hover:underline">
-            Back to Login
-          </Link>
-        </div>
-      </div>
-    </div>
+        <TextField
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Button type="submit" variant="contained" size="large" loading={isLoading}>
+          Send reset link
+        </Button>
+        <Link component={NextLink} href="/admin/login" sx={{ alignSelf: 'center', py: 1 }}>
+          Back to login
+        </Link>
+      </Stack>
+    </AuthCard>
   );
 }
-
-export default AdminForgotPasswordPage;

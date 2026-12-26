@@ -1,5 +1,6 @@
 'use client';
 
+import Button from '@mui/material/Button';
 import React, { useState } from 'react';
 import Muggu from '@/components/ui/Muggu';
 import { drawMuggu, type Muggu as Drawing } from '@/lib/muggu';
@@ -30,13 +31,15 @@ export default function TodaysMuggu({ today, children }: Props) {
       {children}
       <p className={styles.note}>
         <span className="max-lg:sr-only">A muggu welcomes you at a Telugu door. This one is new today.</span>{' '}
-        <button
-          type="button"
+        <Button
+          color="secondary"
           onClick={() => setDrawing(drawMuggu(Math.floor(Math.random() * 2 ** 32)))}
-          className="min-h-11 cursor-pointer font-semibold text-turmeric underline underline-offset-4 hover:text-rice"
+          sx={{ px: 1, ml: -1 }}
         >
-          Draw another<span className="max-lg:sr-only"> muggu</span>
-        </button>
+          <span>
+            Draw another<span className="max-lg:sr-only"> muggu</span>
+          </span>
+        </Button>
       </p>
     </div>
   );

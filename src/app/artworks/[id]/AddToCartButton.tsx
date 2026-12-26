@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Heart, ShoppingBag } from 'lucide-react';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
+import ShoppingBagIcon from '@mui/icons-material/ShoppingBagOutlined';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Paper from '@mui/material/Paper';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
+import { useNotify } from '@/components/providers/NotifyProvider';
 import QuantityPicker from '@/components/ui/QuantityPicker';
 import { formatRupees } from '@/lib/money';
 import { quantityLeft, useCart } from '@/store/useCart';
@@ -11,6 +21,7 @@ import { Artwork } from '@/types';
 export default function AddToCartButton({ artwork }: { artwork: Artwork }) {
   const { cartItems, addToCart, toggleCart } = useCart();
   const { items: wishlistItems, toggleWishlist } = useWishlist();
+  const notify = useNotify();
   const [chosenQuantity, setChosenQuantity] = useState(1);
   const [finish, setFinish] = useState(artwork.choices[0] ?? null);
 
@@ -24,49 +35,89 @@ export default function AddToCartButton({ artwork }: { artwork: Artwork }) {
   const isAllInBag = !isSoldOut && left === 0;
   const isWishlisted = wishlistItems.some((item) => item.id === artwork.id);
 
+  const handleWishlist = () => {
+    toggleWishlist(artwork);
+    notify(isWishlisted ? 'Removed from your wishlist' : 'Saved to your wishlist', isWishlisted ? 'info' : 'success');
+  };
+
   const bagButton = isSoldOut ? (
-    <button type="button" disabled className="btn btn-red flex-1">
+    <Button variant="contained" size="large" disabled className="flex-1">
       Sold out
-    </button>
+    </Button>
   ) : isAllInBag || isInBag ? (
-    <button type="button" onClick={() => toggleCart(true)} className="btn btn-red flex-1">
+    <Button
+      variant="contained"
+      size="large"
+      onClick={() => toggleCart(true)}
+      endIcon={<ArrowForwardIcon />}
+      className="flex-1"
+    >
       Go to your bag
-      <ArrowRight className="h-5 w-5" />
-    </button>
+    </Button>
   ) : (
-    <button type="button" onClick={() => addToCart(artwork, quantity, finish)} className="btn btn-red flex-1">
-      <ShoppingBag className="h-5 w-5" />
+    <Button
+      variant="contained"
+      size="large"
+      onClick={() => addToCart(artwork, quantity, finish)}
+      startIcon={<ShoppingBagIcon />}
+      className="flex-1"
+    >
       Add to bag
-    </button>
+    </Button>
   );
 
   return (
     <div className="mt-4 space-y-4">
       {/* Choices, such as the finish of a canvas */}
       {artwork.choices.length > 0 && (
-        <fieldset>
-          <legend className="label">Choose an option</legend>
-          <div className="flex flex-wrap gap-2">
+        <div>
+          <Typography id="choices" sx={{ mb: 0.75, fontWeight: 600 }}>
+            Choose an option
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            color="primary"
+            value={finish}
+            // Tapping the chosen one again keeps it.
+            onChange={(_, choice: string | null) => choice !== null && setFinish(choice)}
+            aria-labelledby="choices"
+            sx={{ flexWrap: 'wrap', gap: 1 }}
+          >
             {artwork.choices.map((choice) => (
-              <button
+              <ToggleButton
                 key={choice}
-                type="button"
-                onClick={() => setFinish(choice)}
-                aria-pressed={finish === choice}
-                className={`min-h-11 cursor-pointer rounded-full border-[1.5px] px-4 font-medium transition-colors ${finish === choice ? 'border-ink bg-ink text-rice' : 'border-ink/25 bg-white hover:border-ink'}`}
+                value={choice}
+                sx={{
+                  minHeight: 44,
+                  px: 2,
+                  bgcolor: 'background.paper',
+                  '&.MuiToggleButtonGroup-grouped': {
+                    m: 0,
+                    borderRadius: 999,
+                    border: '1.5px solid',
+                    borderColor: 'divider',
+                    color: 'text.primary',
+                  },
+                  '&.MuiToggleButtonGroup-grouped.Mui-selected': {
+                    borderColor: 'primary.main',
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    '&:hover': { bgcolor: 'primary.dark' },
+                  },
+                }}
               >
                 {choice}
-              </button>
+              </ToggleButton>
             ))}
-          </div>
-        </fieldset>
+          </ToggleButtonGroup>
+        </div>
       )}
 
       {isAllInBag && !isInBag && (
-        <p role="status">
+        <Alert severity="info" role="status">
           Your bag already has every piece we have left, with another option. To switch, remove it
           from your bag first.
-        </p>
+        </Alert>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -75,22 +126,30 @@ export default function AddToCartButton({ artwork }: { artwork: Artwork }) {
         )}
         {/* On a tablet the button has its own row. */}
         <div className="flex max-lg:order-last max-lg:basis-full max-md:hidden lg:flex-1">{bagButton}</div>
-        <button
-          type="button"
-          onClick={() => toggleWishlist(artwork)}
+        <Button
+          size="large"
+          variant={isWishlisted ? 'contained' : 'outlined'}
+          color={isWishlisted ? 'secondary' : 'inherit'}
+          onClick={handleWishlist}
           aria-pressed={isWishlisted}
-          className={`btn px-5 max-lg:flex-1 ${isWishlisted ? 'btn-sun' : 'btn-line'}`}
+          startIcon={isWishlisted ? <FavoriteIcon color="primary" /> : <FavoriteBorderIcon />}
+          className="max-lg:flex-1"
         >
-          <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-kumkum text-kumkum' : ''}`} />
           {isWishlisted ? 'Saved' : 'Save'}
-        </button>
+        </Button>
       </div>
 
       {/* On a phone the price and the button are always in reach. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 !m-0 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-center gap-4 border-t border-edge bg-white px-4 pb-[env(safe-area-inset-bottom)] md:hidden">
-        <span className="text-xl font-bold">{formatRupees(artwork.price)}</span>
+      <Paper
+        square
+        elevation={8}
+        className="fixed inset-x-0 bottom-0 z-40 !m-0 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-center gap-4 px-4 pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <Typography component="span" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>
+          {formatRupees(artwork.price)}
+        </Typography>
         {bagButton}
-      </div>
+      </Paper>
     </div>
   );
 }

@@ -3,7 +3,16 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Pause, Play, X } from 'lucide-react';
+import Close from '@mui/icons-material/Close';
+import Pause from '@mui/icons-material/Pause';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import Button from '@mui/material/Button';
+import CardActionArea from '@mui/material/CardActionArea';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import Typography from '@mui/material/Typography';
 import { signOut, useSession } from 'next-auth/react';
 import { CATEGORY_LOOK } from '@/components/gallery/category-look';
 import Sheet from '@/components/ui/Sheet';
@@ -22,7 +31,7 @@ interface Props {
 export default function PhoneMenu({ isOpen, onClose, links }: Props) {
   const { data: session } = useSession();
   const { isPlaying, setIsPlaying } = useMusic();
-  const MusicIcon = isPlaying ? Pause : Play;
+  const MusicIcon = isPlaying ? Pause : PlayArrow;
 
   return (
     <Sheet
@@ -34,20 +43,16 @@ export default function PhoneMenu({ isOpen, onClose, links }: Props) {
     >
       <div className="flex h-(--bar) shrink-0 items-center justify-between">
         <Image src={letters} alt="Raaga Artspace" className="h-8 w-auto" />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close menu"
-          className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
-        >
-          <X className="h-6 w-6" />
-        </button>
+        <IconButton color="inherit" onClick={onClose} aria-label="Close menu" className="-mr-2">
+          <Close />
+        </IconButton>
       </div>
 
       <ul className="grid grid-cols-2 gap-2">
         {CATEGORIES.map((name) => (
           <li key={name}>
-            <ShopLink
+            <CardActionArea
+              component={ShopLink}
               href={categoryUrl(name)}
               onClick={onClose}
               className={`flex h-[5.5rem] items-center gap-2.5 rounded-3xl p-2 pr-3 ${CATEGORY_LOOK[name].color}`}
@@ -56,35 +61,41 @@ export default function PhoneMenu({ isOpen, onClose, links }: Props) {
                 <Image src={CATEGORY_LOOK[name].photo} alt="" sizes="48px" className="h-full w-full object-cover" />
               </span>
               <span className="font-display text-lg font-semibold leading-tight">{name}</span>
-            </ShopLink>
+            </CardActionArea>
           </li>
         ))}
       </ul>
 
-      <ul className="mt-3 divide-y divide-rice/20 border-b border-rice/20">
+      <List sx={{ mt: 1 }}>
         {links.map(({ href, label }) => (
-          <li key={href}>
-            <Link href={href} onClick={onClose} className="block py-2.5 font-display text-[1.35rem] font-semibold leading-tight">
-              {label}
-            </Link>
-          </li>
+          <ListItem key={href} disablePadding divider sx={{ borderColor: 'rgb(255 246 230 / 0.2)' }}>
+            <ListItemButton component={Link} href={href} onClick={onClose} sx={{ px: 0.5 }}>
+              <Typography variant="h5" component="span">
+                {label}
+              </Typography>
+            </ListItemButton>
+          </ListItem>
         ))}
-      </ul>
+      </List>
 
       <div className="mt-auto flex flex-wrap gap-2.5 pt-5">
         {session ? (
-          <button type="button" onClick={() => signOut({ callbackUrl: '/' })} className="btn btn-line">
+          <Button variant="outlined" color="inherit" onClick={() => signOut({ callbackUrl: '/' })}>
             Log out
-          </button>
+          </Button>
         ) : (
-          <Link href="/login" onClick={onClose} className="btn btn-sun">
+          <Button variant="contained" color="secondary" component={Link} href="/login" onClick={onClose}>
             Log in
-          </Link>
+          </Button>
         )}
-        <button type="button" onClick={() => setIsPlaying(!isPlaying)} className="btn btn-line">
-          <MusicIcon className="h-4 w-4 fill-current" />
+        <Button
+          variant="outlined"
+          color="inherit"
+          startIcon={<MusicIcon />}
+          onClick={() => setIsPlaying(!isPlaying)}
+        >
           {isPlaying ? 'Stop music' : 'Play music'}
-        </button>
+        </Button>
       </div>
     </Sheet>
   );

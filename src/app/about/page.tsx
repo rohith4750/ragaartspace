@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import Button from '@mui/material/Button';
+import MuiLink from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import frame from '@/components/home/photos/frame.webp';
 import ganesha from '@/components/home/photos/ganesha.webp';
 import packed from '@/components/home/photos/packed.webp';
@@ -9,6 +11,7 @@ import parrots from '@/components/home/photos/tray-parrot.webp';
 import dancer from '@/components/home/photos/tray-dancer.webp';
 import garden from '@/components/home/photos/tray-garden.webp';
 import Muggu from '@/components/ui/Muggu';
+import NextLink from '@/components/ui/NextLink';
 import { INSTAGRAM_URL } from '@/lib/contact';
 import { categoryUrl } from '@/lib/shop';
 
@@ -45,7 +48,7 @@ export default function StoryPage() {
         <Muggu drawing={21} className="absolute -bottom-16 -right-16 h-72 text-kumkum opacity-35 lg:-right-10 lg:h-96" />
         <div className="wrap relative grid items-center gap-x-12 gap-y-5 py-6 md:grid-cols-[minmax(0,1fr)_auto] lg:py-10">
           <div>
-            <h1 className="title">Our story</h1>
+            <Typography variant="h1">Our story</Typography>
             <p className="mt-2 max-w-[34rem] text-lg leading-relaxed lg:text-xl lg:leading-relaxed">
               In music, a raaga sets a mood. We want our paint to do the same. We are a small studio, and
               we paint old-school Telugu charm onto trays, frames and little Ganeshas. All of it by hand.
@@ -78,11 +81,13 @@ export default function StoryPage() {
                 className="h-40 w-26 shrink-0 rounded-full object-cover lg:h-52 lg:w-34"
               />
               <div>
-                <h2 className="title-small">{title}</h2>
+                <Typography variant="h3" component="h2">
+                  {title}
+                </Typography>
                 <p className="mt-1 leading-relaxed">{text}</p>
-                <Link href={link.href} className="link inline-block py-2">
+                <MuiLink component={NextLink} href={link.href} sx={{ display: 'inline-block', py: 1, fontWeight: 600 }}>
                   {link.label}
-                </Link>
+                </MuiLink>
               </div>
             </li>
           ))}
@@ -98,27 +103,30 @@ export default function StoryPage() {
             className="rise h-52 w-full rounded-[2rem] object-cover md:h-72"
           />
           <div className="rise">
-            <h2 className="title">Packed by the same hands</h2>
+            <Typography variant="h1" component="h2">
+              Packed by the same hands
+            </Typography>
             <p className="mt-2 max-w-[34rem] text-[1.0625rem] leading-relaxed">
               We also wrap every order ourselves and stamp our name on it. You can watch us do it in our
               videos. More than 3,900 people follow our work on{' '}
-              <a
+              <MuiLink
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-turmeric underline underline-offset-4"
+                color="secondary"
+                sx={{ fontWeight: 600 }}
               >
                 Instagram
-              </a>
+              </MuiLink>
               .
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link href="/shop" className="btn btn-sun">
+              <Button component={NextLink} href="/shop" variant="contained" color="secondary">
                 Go to the shop
-              </Link>
-              <Link href="/blog" className="btn btn-line">
+              </Button>
+              <Button component={NextLink} href="/blog" variant="outlined" color="inherit">
                 Watch the videos
-              </Link>
+              </Button>
             </div>
           </div>
         </div>

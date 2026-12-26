@@ -1,8 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
-import styles from './video-player.module.css';
+import React, { useState } from 'react';
+import Close from '@mui/icons-material/Close';
+import YouTube from '@mui/icons-material/YouTube';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import Fab from '@mui/material/Fab';
+import Stack from '@mui/material/Stack';
 
 export interface Video {
   youtubeId: string;
@@ -11,46 +15,53 @@ export interface Video {
 
 /** Plays one of our YouTube Shorts over the page, while there is one to play. */
 export default function VideoPlayer({ video, onClose }: { video: Video | null; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (video && !ref.current!.open) ref.current!.showModal();
-  }, [video]);
+  // Keeps showing the last video while the window fades out.
+  const [last, setLast] = useState(video);
+  if (video && video !== last) setLast(video);
+  const shown = video ?? last;
 
   return (
-    <dialog
-      ref={ref}
-      aria-label={video ? `Video: ${video.title}` : undefined}
+    <Dialog
+      open={video !== null}
       onClose={onClose}
-      // A tap next to the video lands on the dialog itself.
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      className={styles.player}
+      aria-label={shown ? `Video: ${shown.title}` : undefined}
+      slotProps={{
+        backdrop: { sx: { bgcolor: 'rgb(24 6 4 / 0.9)' } },
+        paper: {
+          elevation: 0,
+          sx: {
+            m: 0,
+            width: 'min(92vw, calc((100svh - 6rem) * 9 / 16))',
+            maxWidth: 'none',
+            maxHeight: 'none',
+            overflow: 'visible',
+            bgcolor: 'transparent',
+          },
+        },
+      }}
     >
-      <div className="flex items-center justify-between gap-4 pb-2 text-rice [--focus:var(--turmeric)]">
-        <a
-          href={`https://www.youtube.com/shorts/${video?.youtubeId}`}
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+        <Button
+          href={`https://www.youtube.com/shorts/${shown?.youtubeId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="py-2.5 underline underline-offset-4"
+          startIcon={<YouTube />}
+          sx={{ color: 'primary.contrastText' }}
         >
           Open on YouTube
-        </a>
-        <button
-          type="button"
-          onClick={() => ref.current?.close()}
-          aria-label="Close video"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-turmeric text-ink"
-        >
-          <X className="h-6 w-6" />
-        </button>
-      </div>
-      {video && (
+        </Button>
+        <Fab size="small" color="secondary" onClick={onClose} aria-label="Close video" sx={{ width: 44, height: 44 }}>
+          <Close />
+        </Fab>
+      </Stack>
+      {shown && (
         <iframe
-          src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&playsinline=1&rel=0`}
-          title={`Video: ${video.title}`}
+          src={`https://www.youtube-nocookie.com/embed/${shown.youtubeId}?autoplay=1&playsinline=1&rel=0`}
+          title={`Video: ${shown.title}`}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          className="block aspect-[9/16] w-full rounded-3xl border-0 bg-black"
         />
       )}
-    </dialog>
+    </Dialog>
   );
 }

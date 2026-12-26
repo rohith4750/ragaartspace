@@ -1,24 +1,30 @@
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import Dashboard from '@mui/icons-material/Dashboard';
+import Button from '@mui/material/Button';
+import Container from '@mui/material/Container';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import NextLink from '@/components/ui/NextLink';
+import { authOptions } from '@/lib/auth';
 
 export default async function AdminPage() {
-  // Server‑side session check
   const session = await getServerSession(authOptions);
 
-  // Redirect non‑admin or unauthenticated users to login with callback URL
-  if (!session?.user || (session.user as any).role !== "ADMIN") {
-    redirect(`/admin/login?callbackUrl=${encodeURIComponent("/admin")}`);
+  // Redirect non-admin or unauthenticated users to login with callback URL
+  if (session?.user?.role !== 'ADMIN') {
+    redirect(`/admin/login?callbackUrl=${encodeURIComponent('/admin')}`);
   }
 
-  // Placeholder admin dashboard – replace with real UI later
   return (
-    <main className="min-h-[85vh] bg-background p-8">
-      <h1 className="text-3xl font-bold text-brand-dark mb-4">Admin Dashboard</h1>
-      <p className="text-brand-dark/70">
-        Welcome, administrator! Use this area to manage the site.
-      </p>
-      {/* TODO: Add admin management components here */}
-    </main>
+    <Container maxWidth="lg" sx={{ py: 5 }}>
+      <AdminPageHeader
+        title="Admin"
+        text="Welcome! Products, orders, returns and users are all in the dashboard."
+      >
+        <Button component={NextLink} href="/dashboard" variant="contained" startIcon={<Dashboard />}>
+          Open the dashboard
+        </Button>
+      </AdminPageHeader>
+    </Container>
   );
 }

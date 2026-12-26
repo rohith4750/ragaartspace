@@ -1,18 +1,52 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, Loader2, X, Palette, AlertCircle } from 'lucide-react';
+import Add from '@mui/icons-material/Add';
+import Close from '@mui/icons-material/Close';
+import Delete from '@mui/icons-material/Delete';
+import Edit from '@mui/icons-material/Edit';
+import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormHelperText from '@mui/material/FormHelperText';
+import Grid from '@mui/material/Grid';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { useNotify } from '@/components/providers/NotifyProvider';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import { sendForm } from '@/lib/send-json';
+import { formatRupees } from '@/lib/money';
 import { CATEGORIES, MAX_CHOICES, MAX_PRODUCT_PHOTOS } from '@/lib/shop';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import { Artwork } from '@/types';
 
+type Errors = Partial<Record<'title' | 'category' | 'price' | 'stock' | 'dimensions' | 'choices' | 'photos', string>>;
+
 export default function AdminArtworksPage() {
   const queryClient = useQueryClient();
+  const notify = useNotify();
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('md'));
 
   // Modal control states
+  // The search at the top of the dashboard links to one product.
+  const search = useSearchParams().get('search') ?? '';
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingArtwork, setEditingArtwork] = useState<Artwork | null>(null);
 
@@ -32,6 +66,9 @@ export default function AdminArtworksPage() {
   // Local helper states
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [errors, setErrors] = useState<Errors>({});
+  const [deleting, setDeleting] = useState<Artwork | null>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   // Fetch artworks
   const { data: artworks = [], isLoading, error } = useQuery<Artwork[]>({
@@ -42,41 +79,6 @@ export default function AdminArtworksPage() {
       return res.json();
     },
   });
-
-  // Open modal for adding
-  const handleOpenAdd = () => {
-    setEditingArtwork(null);
-    setTitle('');
-    setDescription('');
-    setCategory('');
-    setPrice('');
-    setStock('');
-    setDimensions('');
-    setMaterial('');
-    setChoices('');
-    setBoxContents('');
-    setPhotos([]);
-    setUploadError('');
-    setIsModalOpen(true);
-  };
-
-  // Open modal for editing
-  const handleOpenEdit = (artwork: Artwork) => {
-    setEditingArtwork(artwork);
-    setTitle(artwork.title);
-    setDescription(artwork.description);
-    // Asks for a new category if the shop no longer has the old one.
-    setCategory(CATEGORIES.find((name) => name === artwork.category) ?? '');
-    setPrice(artwork.price.toString());
-    setStock(artwork.stock.toString());
-    setDimensions(artwork.dimensions);
-    setMaterial(artwork.material);
-    setChoices(artwork.choices.join(', '));
-    setBoxContents(artwork.boxContents);
-    setPhotos([artwork.imageUrl, ...artwork.images]);
-    setUploadError('');
-    setIsModalOpen(true);
-  };
 
   // Uploads one photo after another, so they stay in the order they were picked
   const handleAddPhotos = async (files: File[]) => {
@@ -89,8 +91,8 @@ export default function AdminArtworksPage() {
         const { imageUrl } = await sendForm('/api/upload', form);
         setPhotos((current) => [...current, imageUrl]);
       }
-    } catch (err: any) {
-      setUploadError(err.message || 'Failed to upload the photo. Make sure you are signed in.');
+    } catch (err) {
+      setUploadError((err as Error).message || 'Failed to upload the photo. Make sure you are signed in.');
     } finally {
       setIsUploading(false);
     }
@@ -133,9 +135,7 @@ export default function AdminArtworksPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-artworks'] });
       setIsModalOpen(false);
-    },
-    onError: (err: any) => {
-      alert(err.message || 'Operation failed');
+      notify(editingArtwork ? 'Product saved' : 'Product published');
     },
   });
 
@@ -152,356 +152,363 @@ export default function AdminArtworksPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-artworks'] });
+      notify('Product deleted');
     },
-    onError: (err: any) => {
-      alert(err.message || 'Failed to delete the product');
-    },
+    onError: (err) => notify(err.message || 'Failed to delete the product', 'error'),
+    onSettled: () => setIsDeleteOpen(false),
   });
+
+  // Open modal for adding
+  const handleOpenAdd = () => {
+    setEditingArtwork(null);
+    setTitle('');
+    setDescription('');
+    setCategory('');
+    setPrice('');
+    setStock('');
+    setDimensions('');
+    setMaterial('');
+    setChoices('');
+    setBoxContents('');
+    setPhotos([]);
+    setUploadError('');
+    setErrors({});
+    saveMutation.reset();
+    setIsModalOpen(true);
+  };
+
+  // Open modal for editing
+  const handleOpenEdit = (artwork: Artwork) => {
+    setEditingArtwork(artwork);
+    setTitle(artwork.title);
+    setDescription(artwork.description);
+    // Asks for a new category if the shop no longer has the old one.
+    setCategory(CATEGORIES.find((name) => name === artwork.category) ?? '');
+    setPrice(artwork.price.toString());
+    setStock(artwork.stock.toString());
+    setDimensions(artwork.dimensions);
+    setMaterial(artwork.material);
+    setChoices(artwork.choices.join(', '));
+    setBoxContents(artwork.boxContents);
+    setPhotos([artwork.imageUrl, ...artwork.images]);
+    setUploadError('');
+    setErrors({});
+    saveMutation.reset();
+    setIsModalOpen(true);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (photos.length === 0) {
-      setUploadError('Please add at least one photo.');
-      return;
+    const found: Errors = {};
+    if (!title.trim()) found.title = 'Please enter a name.';
+    if (!category) found.category = 'Please choose a category.';
+    if (!(parseFloat(price) >= 0)) found.price = 'Please enter a price of 0 or more.';
+    if (!/^\d+$/.test(stock.trim())) found.stock = 'Please enter a whole number of 0 or more.';
+    if (!dimensions.trim()) found.dimensions = 'Please enter the size.';
+    if (choices.split(',').filter((choice) => choice.trim()).length > MAX_CHOICES) {
+      found.choices = `Please use at most ${MAX_CHOICES} options.`;
     }
-    saveMutation.mutate();
+    if (photos.length === 0) found.photos = 'Please add at least one photo.';
+    setErrors(found);
+    if (Object.keys(found).length === 0) saveMutation.mutate();
   };
 
-  const handleDelete = (id: string, title: string) => {
-    if (confirm(`Are you sure you want to permanently delete "${title}"?`)) {
-      deleteMutation.mutate(id);
-    }
-  };
+  const isBusy = isUploading || saveMutation.isPending;
+  const close = () => !isBusy && setIsModalOpen(false);
+
+  /** What every text field of the form has in common. */
+  const field = (name: keyof Errors, hint?: string) => ({
+    error: !!errors[name],
+    helperText: errors[name] ?? hint,
+  });
+
+  const columns: GridColDef<Artwork>[] = [
+    {
+      field: 'imageUrl',
+      headerName: 'Photo',
+      width: 76,
+      sortable: false,
+      filterable: false,
+      disableExport: true,
+      renderCell: ({ row }) => (
+        <Avatar variant="rounded" src={row.imageUrl} alt="" sx={{ width: 40, height: 40 }} />
+      ),
+    },
+    {
+      field: 'title',
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 150,
+      renderCell: ({ row }) => (
+        <Box>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{row.title}</Typography>
+          {isPhone && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {formatRupees(row.price)}, {row.stock} in stock
+            </Typography>
+          )}
+        </Box>
+      ),
+    },
+    {
+      field: 'category',
+      headerName: 'Category',
+      width: 150,
+      renderCell: ({ value }) => <Chip size="small" variant="outlined" label={value} />,
+    },
+    {
+      field: 'price',
+      headerName: 'Price',
+      type: 'number',
+      width: 110,
+      renderCell: ({ row }) => formatRupees(row.price),
+    },
+    {
+      field: 'stock',
+      headerName: 'Stock',
+      type: 'number',
+      width: 90,
+      renderCell: ({ row }) => (
+        <Chip
+          size="small"
+          label={row.stock}
+          color={row.stock <= 0 ? 'error' : row.stock <= 3 ? 'warning' : 'success'}
+        />
+      ),
+    },
+    { field: 'dimensions', headerName: 'Size', width: 150 },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      width: 112,
+      align: 'right',
+      headerAlign: 'right',
+      sortable: false,
+      filterable: false,
+      disableExport: true,
+      renderCell: ({ row }) => (
+        <>
+          <Tooltip title="Edit">
+            <IconButton onClick={() => handleOpenEdit(row)} aria-label={`Edit ${row.title}`}>
+              <Edit />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Delete">
+            <IconButton
+              color="error"
+              onClick={() => {
+                setDeleting(row);
+                setIsDeleteOpen(true);
+              }}
+              aria-label={`Delete ${row.title}`}
+            >
+              <Delete />
+            </IconButton>
+          </Tooltip>
+        </>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Products</h1>
-          <p className="text-sm text-brand-dark/60">
-            Add what you sell, and keep prices, stock and photos up to date.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenAdd}
-          className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase px-6 py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center space-x-2 cursor-pointer self-start sm:self-center"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Product</span>
-        </button>
-      </div>
+    <>
+      <AdminPageHeader title="Products" text="Add what you sell, and keep prices, stock and photos up to date.">
+        <Button variant="contained" startIcon={<Add />} onClick={handleOpenAdd}>
+          Add product
+        </Button>
+      </AdminPageHeader>
 
-      {/* Catalog Table Card */}
-      <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-xs p-6 overflow-hidden">
-        {isLoading ? (
-          <div className="space-y-4 py-8 animate-pulse">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-12 bg-[#EAE3DB]/30 rounded-xl" />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="text-center py-12 text-red-600 font-medium">
-            Failed to load products. Please refresh the page.
-          </div>
-        ) : artworks.length === 0 ? (
-          <div className="text-center py-12 text-brand-dark/50 font-serif">
-            No products yet. Click &quot;Add Product&quot; to add one!
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="text-xs uppercase tracking-wider text-brand-dark/40 border-b border-[#F8F4EF]">
-                  <th className="pb-3 font-semibold">Image</th>
-                  <th className="pb-3 font-semibold">Title</th>
-                  <th className="pb-3 font-semibold">Category</th>
-                  <th className="pb-3 font-semibold text-right">Price</th>
-                  <th className="pb-3 font-semibold text-center">Stock</th>
-                  <th className="pb-3 font-semibold">Size</th>
-                  <th className="pb-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F8F4EF] text-brand-dark/80">
-                {artworks.map((artwork) => (
-                  <tr key={artwork.id} className="hover:bg-brand-light/35 transition-colors">
-                    <td className="py-4">
-                      <span className="w-12 h-12 rounded-lg bg-brand-light overflow-hidden flex border border-[#EAE3DB]">
-                        <img
-                          src={artwork.imageUrl}
-                          alt={artwork.title}
-                          className="w-full h-full object-cover"
-                        />
-                      </span>
-                    </td>
-                    <td className="py-4 font-serif text-base text-brand-dark font-medium">
-                      {artwork.title}
-                    </td>
-                    <td className="py-4">
-                      <span className="bg-[#EAE3DB]/75 text-brand-dark text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full">
-                        {artwork.category}
-                      </span>
-                    </td>
-                    <td className="py-4 text-right font-serif">
-                      ₹{artwork.price.toLocaleString('en-IN')}
-                    </td>
-                    <td className="py-4 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        artwork.stock <= 0
-                          ? 'bg-red-100 text-red-800'
-                          : artwork.stock <= 3
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-green-100 text-green-800'
-                      }`}>
-                        {artwork.stock}
-                      </span>
-                    </td>
-                    <td className="py-4 text-xs text-brand-dark/60">{artwork.dimensions}</td>
-                    <td className="py-4 text-right space-x-2">
-                      <button
-                        onClick={() => handleOpenEdit(artwork)}
-                        className="text-brand-dark/60 hover:text-brand-accent p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer"
-                        title="Edit product"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(artwork.id, artwork.title)}
-                        className="text-brand-dark/40 hover:text-red-600 p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer"
-                        title="Delete product"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Upload/Edit Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-dark/45 backdrop-blur-xs px-4">
-          <div className="bg-brand-card rounded-3xl max-w-2xl w-full border border-[#EAE3DB] shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-            {/* Modal Header */}
-            <div className="p-6 border-b border-[#EAE3DB] flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Palette className="w-5 h-5 text-brand-accent" />
-                <h2 className="font-serif text-xl text-brand-dark">
-                  {editingArtwork ? `Edit ${editingArtwork.title}` : 'Add Product'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                disabled={isUploading}
-                aria-label="Close"
-                className="p-1 hover:bg-brand-light rounded-full text-brand-dark/60 hover:text-brand-dark transition-colors"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            {/* Modal Body / Form */}
-            <form onSubmit={handleSubmit} className="flex-grow overflow-y-auto p-6 space-y-6">
-              {uploadError && (
-                <div className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-100 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <span>{uploadError}</span>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <span className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Photos (up to {MAX_PRODUCT_PHOTOS})
-                </span>
-                <PhotoPicker
-                  photos={photos}
-                  limit={MAX_PRODUCT_PHOTOS}
-                  isAdding={isUploading}
-                  onAdd={handleAddPhotos}
-                  onRemove={(photo) => setPhotos(photos.filter((other) => other !== photo))}
-                  onMakeMain={(photo) => setPhotos([photo, ...photos.filter((other) => other !== photo)])}
-                />
-              </div>
-
-              {/* Form Input fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. Chitra Charm Tray"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Category
-                  </label>
-                  <select
-                    required
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                  >
-                    <option value="" disabled>
-                      Please choose
-                    </option>
-                    {CATEGORIES.map((name) => (
-                      <option key={name}>{name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Price (₹)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    step="0.01"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. 799"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Stock Quantity
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. 10"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                    Size
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={dimensions}
-                    onChange={(e) => setDimensions(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. 12 x 8 inches"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="material"
-                    className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block"
-                  >
-                    Material (optional)
-                  </label>
-                  <input
-                    id="material"
-                    type="text"
-                    value={material}
-                    onChange={(e) => setMaterial(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. Wood"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="choices"
-                    className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block"
-                  >
-                    Options (optional)
-                  </label>
-                  <input
-                    id="choices"
-                    type="text"
-                    value={choices}
-                    onChange={(e) => setChoices(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                    placeholder="e.g. Red, Blue, Green"
-                  />
-                  <p className="text-[11px] text-brand-dark/60">
-                    The customer picks one. Up to {MAX_CHOICES}, with commas between them, all at the same
-                    price. For another price, add another product.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  Description
-                </label>
-                <textarea
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark resize-none"
-                  placeholder="What it is, how it is made and how to look after it"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="boxContents"
-                  className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block"
-                >
-                  In the box (optional, one thing per line)
-                </label>
-                <textarea
-                  id="boxContents"
-                  rows={3}
-                  value={boxContents}
-                  onChange={(e) => setBoxContents(e.target.value)}
-                  className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-2.5 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark resize-none"
-                  placeholder={'1 Ganesha idol\n1 paint set\n1 brush'}
-                />
-              </div>
-
-              {/* Submit panel */}
-              <div className="border-t border-[#EAE3DB] pt-6 flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={isUploading}
-                  className="px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#EAE3DB] text-brand-dark hover:bg-brand-light transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saveMutation.isPending || isUploading}
-                  className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase px-6 py-2.5 rounded-full shadow-xs flex items-center space-x-1.5 transition-all cursor-pointer"
-                >
-                  {saveMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{editingArtwork ? 'Save Changes' : 'Publish Product'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {error ? (
+        <Alert severity="error">Failed to load products. Please refresh the page.</Alert>
+      ) : (
+        <DataGrid
+          // Starts again with the columns that fit when the screen changes.
+          key={`${isPhone} ${search}`}
+          rows={artworks}
+          columns={columns}
+          loading={isLoading}
+          showToolbar
+          disableRowSelectionOnClick
+          getRowHeight={() => 'auto'}
+          pageSizeOptions={[10, 25, 50, 100]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+            columns: {
+              columnVisibilityModel: isPhone
+                ? { imageUrl: false, category: false, price: false, stock: false, dimensions: false }
+                : {},
+            },
+            // The search also looks in columns that a phone has no space for.
+            filter: { filterModel: {
+                items: [],
+                quickFilterValues: search.split(' ').filter(Boolean),
+                quickFilterExcludeHiddenColumns: false,
+              },
+            },
+          }}
+          slotProps={{ toolbar: { csvOptions: { fileName: 'products', allColumns: true } } }}
+          localeText={{ noRowsLabel: 'No products yet. Use "Add product" to add one.' }}
+          sx={{ '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', py: 0.75 }, minHeight: 240 }}
+        />
       )}
-    </div>
+
+      <Dialog
+        open={isModalOpen}
+        // A tap next to the form should not throw away what someone typed.
+        onClose={(_, reason) => reason !== 'backdropClick' && close()}
+        fullScreen={isPhone}
+        fullWidth
+        maxWidth="md"
+        aria-labelledby="product-title"
+        slotProps={{ paper: { component: 'form', onSubmit: handleSubmit, noValidate: true } as object }}
+      >
+        <DialogTitle id="product-title" sx={{ pr: 8 }}>
+          {editingArtwork ? `Edit ${editingArtwork.title}` : 'Add product'}
+        </DialogTitle>
+        <IconButton onClick={close} disabled={isBusy} aria-label="Close" sx={{ position: 'absolute', top: 10, right: 12 }}>
+          <Close />
+        </IconButton>
+        <DialogContent dividers>
+          {(uploadError || saveMutation.error) && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {uploadError || saveMutation.error?.message}
+            </Alert>
+          )}
+
+          <Typography sx={{ fontWeight: 600, mb: 1.5 }}>Photos (up to {MAX_PRODUCT_PHOTOS})</Typography>
+          <PhotoPicker
+            photos={photos}
+            limit={MAX_PRODUCT_PHOTOS}
+            isAdding={isUploading}
+            onAdd={handleAddPhotos}
+            onRemove={(photo) => setPhotos(photos.filter((other) => other !== photo))}
+            onMakeMain={(photo) => setPhotos([photo, ...photos.filter((other) => other !== photo)])}
+          />
+          {errors.photos && photos.length === 0 && <FormHelperText error>{errors.photos}</FormHelperText>}
+
+          <Grid container spacing={2} sx={{ mt: 2 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                label="Name"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Chitra Charm Tray"
+                {...field('title')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                select
+                label="Category"
+                required
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                {...field('category')}
+              >
+                {CATEGORIES.map((name) => (
+                  <MenuItem key={name} value={name}>
+                    {name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                label="Price"
+                type="number"
+                required
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                slotProps={{
+                  htmlInput: { min: 0, step: '0.01' },
+                  input: { startAdornment: <InputAdornment position="start">₹</InputAdornment> },
+                }}
+                {...field('price')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                label="In stock"
+                type="number"
+                required
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                slotProps={{ htmlInput: { min: 0 } }}
+                {...field('stock')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                label="Size"
+                required
+                value={dimensions}
+                onChange={(e) => setDimensions(e.target.value)}
+                placeholder="e.g. 12 x 8 inches"
+                {...field('dimensions')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                label="Material (optional)"
+                value={material}
+                onChange={(e) => setMaterial(e.target.value)}
+                placeholder="e.g. Wood"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                label="Options (optional)"
+                value={choices}
+                onChange={(e) => setChoices(e.target.value)}
+                placeholder="e.g. Red, Blue, Green"
+                {...field(
+                  'choices',
+                  `The customer picks one. Up to ${MAX_CHOICES}, with commas between them, all at the same price. For another price, add another product.`
+                )}
+              />
+            </Grid>
+            <Grid size={12}>
+              <TextField
+                label="Description"
+                multiline
+                minRows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="What it is, how it is made and how to look after it"
+              />
+            </Grid>
+            <Grid size={12}>
+              <TextField
+                label="In the box (optional, one thing per line)"
+                multiline
+                minRows={3}
+                value={boxContents}
+                onChange={(e) => setBoxContents(e.target.value)}
+                placeholder={'1 Ganesha idol\n1 paint set\n1 brush'}
+              />
+            </Grid>
+          </Grid>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button color="inherit" onClick={close} disabled={isBusy}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" disabled={isUploading} loading={saveMutation.isPending}>
+            {editingArtwork ? 'Save changes' : 'Publish product'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        title="Delete this product?"
+        text={`"${deleting?.title}" will be deleted for good.`}
+        action="Delete"
+        isBusy={deleteMutation.isPending}
+        onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
+        onClose={() => setIsDeleteOpen(false)}
+      />
+    </>
   );
 }

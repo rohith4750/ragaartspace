@@ -3,8 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag, X } from 'lucide-react';
+import CloseIcon from '@mui/icons-material/Close';
+import ShoppingBagIcon from '@mui/icons-material/ShoppingBagOutlined';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import { useNotify } from '@/components/providers/NotifyProvider';
 import Empty from '@/components/ui/Empty';
+import NextLink from '@/components/ui/NextLink';
 import PageHeader from '@/components/ui/PageHeader';
 import Photo from '@/components/ui/Photo';
 import { formatRupees } from '@/lib/money';
@@ -16,6 +22,7 @@ export default function WishlistPage() {
   const { items, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const router = useRouter();
+  const notify = useNotify();
 
   const handleMoveToBag = (artwork: Artwork) => {
     if (artwork.stock <= 0) return;
@@ -39,9 +46,9 @@ export default function WishlistPage() {
       <div className="wrap flex-1 py-5 lg:py-8">
         {items.length === 0 ? (
           <Empty title="Nothing saved yet" text="Tap the heart on a piece you love. It will wait for you here." muggu={3}>
-            <Link href="/shop" className="btn btn-red">
+            <Button component={NextLink} href="/shop" variant="contained">
               Go to the shop
-            </Link>
+            </Button>
           </Empty>
         ) : (
           <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
@@ -60,26 +67,35 @@ export default function WishlistPage() {
                       className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${artwork.stock <= 0 ? 'opacity-60' : ''}`}
                     />
                   </span>
-                  <span className="mt-2 block font-semibold leading-snug">{artwork.title}</span>
-                  <span className="block text-lg font-bold">{formatRupees(artwork.price)}</span>
+                  <Typography component="span" sx={{ display: 'block', mt: 1, fontWeight: 600, lineHeight: 1.375 }}>
+                    {artwork.title}
+                  </Typography>
+                  <Typography component="span" sx={{ display: 'block', fontSize: '1.125rem', fontWeight: 700 }}>
+                    {formatRupees(artwork.price)}
+                  </Typography>
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => removeFromWishlist(artwork.id)}
+                <IconButton
+                  onClick={() => {
+                    removeFromWishlist(artwork.id);
+                    notify(`${artwork.title} is off your wishlist`, 'info');
+                  }}
                   aria-label={`Remove ${artwork.title}`}
-                  className="absolute right-2 top-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white shadow-sm hover:bg-turmeric"
+                  className="absolute right-2 top-2"
+                  sx={{ bgcolor: 'background.paper', boxShadow: 1, '&:hover': { bgcolor: 'secondary.main' } }}
                 >
-                  <X className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  fullWidth
                   onClick={() => handleMoveToBag(artwork)}
                   disabled={artwork.stock <= 0}
-                  className="btn btn-sun mt-2 w-full px-2"
+                  startIcon={artwork.stock > 0 && <ShoppingBagIcon />}
+                  sx={{ mt: 1, px: 1 }}
                 >
-                  {artwork.stock > 0 && <ShoppingBag className="h-5 w-5" />}
                   {artwork.stock > 0 ? 'Move to bag' : 'Sold out'}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

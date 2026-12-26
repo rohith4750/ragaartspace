@@ -1,8 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
+import Alert from '@mui/material/Alert';
+import Autocomplete from '@mui/material/Autocomplete';
+import Avatar from '@mui/material/Avatar';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import StatusBadge from '@/components/orders/StatusBadge';
+import { useNotify } from '@/components/providers/NotifyProvider';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import NextLink from '@/components/ui/NextLink';
 import { useAdminAction } from '@/hooks/useAdminOrders';
 import { COURIERS } from '@/lib/couriers';
 import { formatRupees } from '@/lib/money';
@@ -17,14 +28,21 @@ import {
 } from '@/lib/order-status';
 import type { Order } from '@/types';
 
-const INPUT_CLASS =
-  'bg-white border border-[#EAE3DB] rounded-lg px-3 py-2 text-sm text-brand-dark focus:outline-hidden focus:border-brand-accent';
-const BUTTON_CLASS =
-  'border border-[#EAE3DB] bg-white hover:border-brand-dark disabled:opacity-60 text-brand-dark text-xs font-semibold px-4 py-2 rounded-full cursor-pointer';
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Card component="section" sx={{ p: 2 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 2 }}>
+        {title}
+      </Typography>
+      {children}
+    </Card>
+  );
+}
 
 /** Everything an admin can see and do for one order. */
 export default function OrderPanel({ order }: { order: Order }) {
   const action = useAdminAction();
+  const notify = useNotify();
   const url = `/api/orders/${order.id}`;
 
   const wasDispatched = DISPATCHED_STATUSES.includes(order.orderStatus);
@@ -32,192 +50,201 @@ export default function OrderPanel({ order }: { order: Order }) {
   const [orderStatus, setOrderStatus] = useState(order.orderStatus);
   const [courierPartner, setCourierPartner] = useState(shipment?.courierPartner ?? '');
   const [trackingId, setTrackingId] = useState(shipment?.trackingId ?? '');
+  /** The question on screen. For a refund it is the id of the refund. */
+  const [asking, setAsking] = useState<'paid' | 'cancel' | { refundId: string } | null>(null);
+  const [reason, setReason] = useState('Out of stock');
 
+  const wasPaid = isPaid(order.paymentStatus);
   const canUpdate =
     FULFILMENT_STATUSES.includes(order.orderStatus) &&
-    isPaid(order.paymentStatus) &&
+    wasPaid &&
     order.paymentStatus !== PAYMENT_STATUS.REFUNDED;
-  const canMarkPaid = !isPaid(order.paymentStatus) && order.orderStatus !== ORDER_STATUS.CANCELLED;
+  const canMarkPaid = !wasPaid && order.orderStatus !== ORDER_STATUS.CANCELLED;
   const needsCourier = DISPATCHED_STATUSES.includes(orderStatus);
+
+  const send = (change: Parameters<typeof action.mutate>[0], done: string) =>
+    action.mutate(change, {
+      onSuccess: () => notify(done),
+      onError: (error) => notify(error.message, 'error'),
+      onSettled: () => setAsking(null),
+    });
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    action.mutate({
-      url,
-      body: { orderStatus, ...(needsCourier && { courierPartner, trackingId }) },
-    });
+    send({ url, body: { orderStatus, ...(needsCourier && { courierPartner, trackingId }) } }, 'Order saved');
   };
 
-  const handleMarkPaid = () => {
-    if (confirm('Mark this order as paid? Only do this if you have received the money outside Razorpay.')) {
-      action.mutate({ url, body: { markPaid: true } });
-    }
-  };
-
-  const handleCancel = () => {
-    const message = isPaid(order.paymentStatus)
-      ? `Cancel this order and refund ${formatRupees(order.amount)}? The customer will see your reason:`
-      : 'Cancel this order? The customer will see your reason:';
-    const reason = prompt(message, 'Out of stock');
-    if (reason !== null) action.mutate({ url: `${url}/cancel`, method: 'POST', body: { reason } });
-  };
-
-  const handleRefund = (refundId: string, refundAction: 'retry' | 'mark-done') => {
-    const isSure =
-      refundAction === 'retry' ||
-      confirm('Mark this refund as done? Only do this after you have sent the money back yourself.');
-    if (isSure) action.mutate({ url: `/api/refunds/${refundId}`, body: { action: refundAction } });
-  };
+  const handleRefund = (refundId: string, refundAction: 'retry' | 'mark-done') =>
+    send(
+      { url: `/api/refunds/${refundId}`, body: { action: refundAction } },
+      refundAction === 'retry' ? 'The refund was sent again' : 'Refund marked as done'
+    );
 
   return (
-    <div className="bg-brand-light border border-[#EAE3DB] rounded-2xl p-5 space-y-6 text-sm text-brand-dark/80">
-      {action.error && (
-        <p role="alert" className="bg-red-50 text-red-700 border border-red-100 rounded-lg p-3">
-          {action.error.message}
-        </p>
-      )}
+    <Stack spacing={1.5}>
+      {action.error && <Alert severity="error">{action.error.message}</Alert>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="space-y-3">
-          <h2 className="font-semibold text-brand-dark">Items to pack</h2>
+      <Section title="Items to pack">
+        <Stack spacing={1.5}>
           {order.items.map((item) => (
-            <div key={item.id} className="flex items-center gap-3">
-              <img
-                src={item.imageUrl}
-                alt=""
-                className="w-12 h-12 rounded-lg object-cover border border-[#EAE3DB] bg-white"
-              />
-              <span>
-                <span className="block text-brand-dark">
+            <Stack key={item.id} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <Avatar variant="rounded" src={item.imageUrl} alt="" sx={{ width: 56, height: 56 }} />
+              <div>
+                <Typography sx={{ fontWeight: 600 }}>
                   {item.title} × {item.quantity}
-                </span>
-                <span className="block text-xs">
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   {[item.dimensions, item.finish].filter(Boolean).join(', ')}
-                </span>
-              </span>
-            </div>
+                </Typography>
+              </div>
+            </Stack>
           ))}
-        </div>
-        <div className="space-y-1">
-          <h2 className="font-semibold text-brand-dark">Deliver to</h2>
-          <p>{order.customerName}</p>
-          <p className="break-words">{order.address}</p>
-          <p>{order.phone}</p>
-          <p className="break-all">{order.email}</p>
-        </div>
-      </div>
+        </Stack>
+      </Section>
 
-      {order.cancelReason && <p>Reason it was closed: {order.cancelReason}</p>}
+      <Section title="Deliver to">
+        <Typography sx={{ fontWeight: 600 }}>{order.customerName}</Typography>
+        <Typography sx={{ overflowWrap: 'anywhere' }}>{order.address}</Typography>
+        <Typography>{order.phone}</Typography>
+        <Typography sx={{ overflowWrap: 'anywhere' }}>{order.email}</Typography>
+      </Section>
+
+      {order.cancelReason && <Alert severity="info">Reason it was closed: {order.cancelReason}</Alert>}
 
       {order.refunds.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="font-semibold text-brand-dark">Refunds</h2>
-          {order.refunds.map((refund) => {
-            const isFailed = refund.status === REFUND_STATUS.FAILED;
-            return (
-              <div key={refund.id} className="flex flex-wrap items-center gap-3">
-                <span>{formatRupees(refund.amount)}</span>
-                <StatusBadge status={refund.status} />
-                <span className="text-xs">{refund.failureReason ?? refund.reason}</span>
-                {isFailed && (
-                  <button
-                    type="button"
-                    disabled={action.isPending}
-                    onClick={() => handleRefund(refund.id, 'retry')}
-                    className={BUTTON_CLASS}
-                  >
-                    Try again
-                  </button>
-                )}
-                {(isFailed || refund.status === REFUND_STATUS.MANUAL) && (
-                  <button
-                    type="button"
-                    disabled={action.isPending}
-                    onClick={() => handleRefund(refund.id, 'mark-done')}
-                    className={BUTTON_CLASS}
-                  >
-                    I have paid it back myself
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <Section title="Refunds">
+          <Stack spacing={1.5}>
+            {order.refunds.map((refund) => {
+              const isFailed = refund.status === REFUND_STATUS.FAILED;
+              return (
+                <Stack
+                  key={refund.id}
+                  direction="row"
+                  spacing={1}
+                  useFlexGap
+                  sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+                >
+                  <Typography sx={{ fontWeight: 700 }}>{formatRupees(refund.amount)}</Typography>
+                  <StatusBadge status={refund.status} />
+                  <Typography variant="body2">{refund.failureReason ?? refund.reason}</Typography>
+                  {isFailed && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      disabled={action.isPending}
+                      onClick={() => handleRefund(refund.id, 'retry')}
+                    >
+                      Try again
+                    </Button>
+                  )}
+                  {(isFailed || refund.status === REFUND_STATUS.MANUAL) && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      disabled={action.isPending}
+                      onClick={() => setAsking({ refundId: refund.id })}
+                    >
+                      I have paid it back myself
+                    </Button>
+                  )}
+                </Stack>
+              );
+            })}
+          </Stack>
+        </Section>
       )}
 
       {canUpdate && (
-        <form onSubmit={handleSave} className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1">
-            <span className="block text-xs font-semibold">Status</span>
-            <select value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} className={INPUT_CLASS}>
+        <Section title="Update the order">
+          <Stack component="form" spacing={1.5} onSubmit={handleSave}>
+            <TextField select label="Status" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)}>
               {FULFILMENT_STATUSES.map((status) => (
-                <option key={status}>{status}</option>
+                <MenuItem key={status} value={status}>
+                  {status}
+                </MenuItem>
               ))}
-            </select>
-          </label>
-          {needsCourier && (
-            <>
-              <label className="space-y-1">
-                <span className="block text-xs font-semibold">Courier</span>
-                <input
-                  required
-                  list="couriers"
-                  value={courierPartner}
-                  onChange={(e) => setCourierPartner(e.target.value)}
-                  className={INPUT_CLASS}
+            </TextField>
+            {needsCourier && (
+              <>
+                {/* Any other courier can be typed in. */}
+                <Autocomplete
+                  freeSolo
+                  options={COURIERS}
+                  inputValue={courierPartner}
+                  onInputChange={(_, value) => setCourierPartner(value)}
+                  renderInput={(params) => <TextField {...params} required label="Courier" />}
                 />
-              </label>
-              <datalist id="couriers">
-                {COURIERS.map((courier) => (
-                  <option key={courier} value={courier} />
-                ))}
-              </datalist>
-              <label className="space-y-1">
-                <span className="block text-xs font-semibold">Tracking ID</span>
-                <input
+                <TextField
                   required
+                  label="Tracking ID"
                   value={trackingId}
                   onChange={(e) => setTrackingId(e.target.value)}
-                  className={INPUT_CLASS}
                 />
-              </label>
-            </>
-          )}
-          <button
-            type="submit"
-            disabled={action.isPending}
-            className="bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider px-6 py-2.5 rounded-full cursor-pointer"
-          >
-            {action.isPending ? 'Saving...' : 'Save'}
-          </button>
-        </form>
+              </>
+            )}
+            <Button type="submit" variant="contained" loading={action.isPending} sx={{ alignSelf: 'flex-start' }}>
+              Save
+            </Button>
+          </Stack>
+        </Section>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/orders/${order.id}`} className={BUTTON_CLASS}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        <Button component={NextLink} href={`/orders/${order.id}`} variant="outlined">
           View order page
-        </Link>
+        </Button>
         {order.invoice && (
-          <Link href={`/orders/${order.id}/invoice`} className={BUTTON_CLASS}>
+          <Button component={NextLink} href={`/orders/${order.id}/invoice`} variant="outlined">
             Invoice {order.invoice.number}
-          </Link>
+          </Button>
         )}
         {canMarkPaid && (
-          <button type="button" disabled={action.isPending} onClick={handleMarkPaid} className={BUTTON_CLASS}>
+          <Button variant="outlined" disabled={action.isPending} onClick={() => setAsking('paid')}>
             Mark as paid
-          </button>
+          </Button>
         )}
         {CANCELLABLE_STATUSES.includes(order.orderStatus) && (
-          <button
-            type="button"
-            disabled={action.isPending}
-            onClick={handleCancel}
-            className={`${BUTTON_CLASS} text-red-700`}
-          >
-            {isPaid(order.paymentStatus) ? 'Cancel and refund' : 'Cancel order'}
-          </button>
+          <Button variant="outlined" color="error" disabled={action.isPending} onClick={() => setAsking('cancel')}>
+            {wasPaid ? 'Cancel and refund' : 'Cancel order'}
+          </Button>
         )}
-      </div>
-    </div>
+      </Stack>
+
+      <ConfirmDialog
+        isOpen={asking === 'paid'}
+        title="Mark this order as paid?"
+        text="Only do this if you have received the money outside Razorpay."
+        action="Mark as paid"
+        isBusy={action.isPending}
+        onConfirm={() => send({ url, body: { markPaid: true } }, 'Order marked as paid')}
+        onClose={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        isOpen={asking === 'cancel'}
+        title={wasPaid ? `Cancel this order and refund ${formatRupees(order.amount)}?` : 'Cancel this order?'}
+        text={
+          <TextField
+            label="Reason"
+            helperText="The customer will see this."
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            sx={{ mt: 1 }}
+          />
+        }
+        action={wasPaid ? 'Cancel and refund' : 'Cancel order'}
+        isBusy={action.isPending}
+        onConfirm={() => send({ url: `${url}/cancel`, method: 'POST', body: { reason } }, 'Order cancelled')}
+        onClose={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        isOpen={asking !== null && typeof asking === 'object'}
+        title="Mark this refund as done?"
+        text="Only do this after you have sent the money back yourself."
+        action="Mark as done"
+        isBusy={action.isPending}
+        onConfirm={() => asking !== null && typeof asking === 'object' && handleRefund(asking.refundId, 'mark-done')}
+        onClose={() => setAsking(null)}
+      />
+    </Stack>
   );
 }

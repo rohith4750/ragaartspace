@@ -1,23 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import MuiLink from '@mui/material/Link';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { useFieldErrors } from '@/app/checkout/use-field-errors';
 import Empty from '@/components/ui/Empty';
+import NextLink from '@/components/ui/NextLink';
 import Petals from '@/components/ui/Petals';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import { sendForm } from '@/lib/send-json';
 import { CUSTOM_ORDER_KINDS, MAX_CUSTOM_ORDER_PHOTOS } from '@/lib/shop';
 import { shrinkPhoto } from '@/lib/shrink-photo';
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block min-w-0">
-      <span className="label">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 interface Props {
   firstKind: string;
@@ -30,6 +28,7 @@ export default function CustomOrderForm({ firstKind, artwork, instagramUrl, what
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
   const [step, setStep] = useState<'form' | 'adding' | 'sending'>('form');
   const [error, setError] = useState('');
+  const { formProps, errorProps } = useFieldErrors();
   const [sent, setSent] = useState<{ number: string; phone: string } | null>(null);
 
   const addPhotos = async (files: File[]) => {
@@ -51,9 +50,9 @@ export default function CustomOrderForm({ firstKind, artwork, instagramUrl, what
     setPhotos((current) => current.filter((photo) => photo.preview !== preview));
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget as HTMLFormElement);
     for (const { file } of photos) form.append('photos', file);
     setError('');
     setStep('sending');
@@ -78,22 +77,22 @@ export default function CustomOrderForm({ firstKind, artwork, instagramUrl, what
       Rather chat? Message us on{' '}
       {whatsappUrl && (
         <>
-          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="link">
+          <MuiLink href={whatsappUrl} target="_blank" rel="noopener noreferrer" sx={{ fontWeight: 600 }}>
             WhatsApp
-          </a>{' '}
+          </MuiLink>{' '}
           or{' '}
         </>
       )}
-      <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="link">
+      <MuiLink href={instagramUrl} target="_blank" rel="noopener noreferrer" sx={{ fontWeight: 600 }}>
         Instagram
-      </a>
+      </MuiLink>
       .
     </p>
   );
 
   if (sent) {
     return (
-      <div role="status" className="card text-center">
+      <Card role="status" sx={{ textAlign: 'center' }}>
         <Petals />
         <Empty
           title="Thank you, we have your request"
@@ -101,21 +100,26 @@ export default function CustomOrderForm({ firstKind, artwork, instagramUrl, what
           muggu={6}
         >
           <div className="mb-3 flex flex-wrap justify-center gap-3">
-            <Link href="/shop" className="btn btn-red">
+            <Button component={NextLink} href="/shop" variant="contained">
               Back to the shop
-            </Link>
-            <button type="button" onClick={startAgain} className="btn btn-line">
+            </Button>
+            <Button variant="outlined" color="inherit" onClick={startAgain}>
               Send another request
-            </button>
+            </Button>
           </div>
           {chat}
         </Empty>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card grid gap-x-10 gap-y-4 p-4 md:grid-cols-2 md:p-6 lg:p-8">
+    <Card
+      component="form"
+      onSubmit={handleSubmit}
+      {...formProps}
+      className="grid gap-x-10 gap-y-4 p-4 md:grid-cols-2 md:p-6 lg:p-8"
+    >
       <div className="flex min-w-0 flex-col gap-4">
         {artwork && (
           <p className="flex items-center gap-3 rounded-2xl bg-rice p-2.5">
@@ -128,43 +132,43 @@ export default function CustomOrderForm({ firstKind, artwork, instagramUrl, what
         )}
 
         <div className="grid grid-cols-[3fr_2fr] gap-3">
-          <Field label="What would you like?">
-            <select name="kind" required defaultValue={firstKind} className="field">
-              <option value="" disabled>
-                Please choose
-              </option>
-              {CUSTOM_ORDER_KINDS.map((kind) => (
-                <option key={kind}>{kind}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="How many?">
-            <input
-              name="quantity"
-              type="number"
-              inputMode="numeric"
-              required
-              min={1}
-              max={10000}
-              defaultValue={1}
-              className="field"
-            />
-          </Field>
+          {/* The list of the browser itself, so that it also checks that something is chosen. */}
+          <TextField
+            select
+            label="What would you like?"
+            required
+            defaultValue={firstKind}
+            slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+            {...errorProps('kind')}
+          >
+            <option value="" disabled>
+              Please choose
+            </option>
+            {CUSTOM_ORDER_KINDS.map((kind) => (
+              <option key={kind}>{kind}</option>
+            ))}
+          </TextField>
+          <TextField
+            label="How many?"
+            type="number"
+            required
+            defaultValue={1}
+            slotProps={{ htmlInput: { inputMode: 'numeric', min: 1, max: 10000 } }}
+            {...errorProps('quantity')}
+          />
         </div>
 
-        <Field label="Your idea">
-          <textarea
-            name="idea"
-            required
-            rows={4}
-            maxLength={2000}
-            placeholder="For example the design, colours, or a name to paint on it"
-            className="field block"
-          />
-        </Field>
+        <TextField
+          label="Your idea"
+          required
+          multiline
+          minRows={4}
+          slotProps={{ htmlInput: { maxLength: 2000 } }}
+          {...errorProps('idea', 'For example the design, colours, or a name to paint on it')}
+        />
 
         <div>
-          <span className="label">Photos (optional, up to {MAX_CUSTOM_ORDER_PHOTOS})</span>
+          <Typography sx={{ mb: 0.75, fontWeight: 600 }}>Photos (optional, up to {MAX_CUSTOM_ORDER_PHOTOS})</Typography>
           <PhotoPicker
             photos={photos.map(({ preview }) => preview)}
             limit={MAX_CUSTOM_ORDER_PHOTOS}
@@ -177,47 +181,63 @@ export default function CustomOrderForm({ firstKind, artwork, instagramUrl, what
 
       <div className="flex min-w-0 flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Size (optional)">
-            <input name="size" maxLength={100} placeholder="8 x 10 inches" className="field" />
-          </Field>
-          <Field label="Needed by (optional)">
-            <input name="neededBy" type="date" className="field" />
-          </Field>
+          <TextField
+            label="Size (optional)"
+            placeholder="8 x 10 inches"
+            slotProps={{ htmlInput: { maxLength: 100 } }}
+            {...errorProps('size')}
+          />
+          <TextField
+            label="Needed by (optional)"
+            type="date"
+            slotProps={{ inputLabel: { shrink: true } }}
+            {...errorProps('neededBy')}
+          />
         </div>
         <div className="grid gap-x-3 gap-y-4 lg:grid-cols-2">
-          <Field label="Your name">
-            <input name="customerName" required maxLength={100} autoComplete="name" className="field" />
-          </Field>
-          <Field label="Mobile number">
-            <input
-              name="phone"
-              type="tel"
-              required
-              autoComplete="tel"
-              placeholder="98765 43210"
-              className="field"
-            />
-          </Field>
+          <TextField
+            label="Your name"
+            required
+            autoComplete="name"
+            slotProps={{ htmlInput: { maxLength: 100 } }}
+            {...errorProps('customerName')}
+          />
+          <TextField
+            label="Mobile number"
+            type="tel"
+            required
+            autoComplete="tel"
+            placeholder="98765 43210"
+            {...errorProps('phone')}
+          />
         </div>
-        <Field label="Email (optional)">
-          <input name="email" type="email" maxLength={200} autoComplete="email" className="field" />
-        </Field>
+        <TextField
+          label="Email (optional)"
+          type="email"
+          autoComplete="email"
+          slotProps={{ htmlInput: { maxLength: 200 } }}
+          {...errorProps('email')}
+        />
 
         {/* A trap for bots. People never see it. */}
         <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
-        {error && (
-          <p role="alert" className="problem">
-            {error}
-          </p>
-        )}
+        {error && <Alert severity="error">{error}</Alert>}
 
-        <button type="submit" disabled={step !== 'form'} className="btn btn-red w-full">
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={step === 'adding'}
+          loading={step === 'sending'}
+          loadingPosition="end"
+          endIcon={<ArrowForwardIcon />}
+        >
           Send my request
-          {step === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
-        </button>
+        </Button>
         {chat}
       </div>
-    </form>
+    </Card>
   );
 }

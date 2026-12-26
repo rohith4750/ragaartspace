@@ -3,7 +3,11 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Play } from 'lucide-react';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
+import Typography from '@mui/material/Typography';
 import VideoPlayer from '@/components/ui/VideoPlayer';
 import styles from './home.module.css';
 import castPhoto from './photos/step-cast.webp';
@@ -26,24 +30,20 @@ export default function HowItIsMade() {
     <section aria-labelledby="how-it-is-made" className="bg-wood text-rice [--focus:var(--turmeric)]">
       <div className={`wrap ${styles.made}`}>
         <div>
-          <h2 id="how-it-is-made" className="title">
+          <Typography variant="h1" component="h2" id="how-it-is-made">
             How a Little Ganesha is made
-          </h2>
-          <p className="mt-3 max-w-[30rem] text-[1.0625rem] leading-relaxed">
+          </Typography>
+          <Typography sx={{ mt: 1.5, maxWidth: '30rem', fontSize: '1.0625rem', lineHeight: 1.625 }}>
             Four short videos from our table. Tap one to watch.
-          </p>
-          <Link
-            href="/blog"
-            className="mt-2 inline-block py-2 font-semibold text-turmeric underline underline-offset-4 hover:text-rice"
-          >
+          </Typography>
+          <Button color="secondary" endIcon={<ArrowForward />} component={Link} href="/blog" sx={{ mt: 1, ml: -1.5, px: 1.5 }}>
             See all videos
-          </Link>
+          </Button>
         </div>
         <ol className={`row-scroll ${styles.steps}`}>
           {STEPS.map((step, i) => (
             <li key={step.title} className={styles.step}>
-              <button
-                type="button"
+              <ButtonBase
                 onClick={() => setPlaying(step)}
                 aria-label={`Watch step ${i + 1}: ${step.title}`}
                 className={styles.stepVideo}
@@ -60,14 +60,16 @@ export default function HowItIsMade() {
                 <span className={styles.stepPhoto}>
                   <Image src={step.photo} alt="" sizes="(min-width: 1024px) 14vw, 38vw" />
                   <span className={styles.playMark}>
-                    <Play className="h-5 w-5 translate-x-0.5 fill-current" aria-hidden="true" />
+                    <PlayArrow />
                   </span>
                 </span>
-              </button>
-              <h3 className="title-small">
+              </ButtonBase>
+              <Typography variant="h3">
                 {i + 1}. {step.title}
-              </h3>
-              <p className="mt-1 px-2 text-[0.9375rem] leading-snug">{step.text}</p>
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.5, px: 1 }}>
+                {step.text}
+              </Typography>
             </li>
           ))}
         </ol>

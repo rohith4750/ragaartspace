@@ -1,6 +1,8 @@
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
+import NextLink from '@/components/ui/NextLink';
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { isRazorpayConfigured } from '@/lib/razorpay';
 import { DELIVERY_DAYS, RETURN_WINDOW_DAYS } from '@/lib/shop';
 import styles from './home.module.css';
@@ -11,9 +13,9 @@ export default function GoodToKnow() {
   return (
     <section aria-labelledby="good-to-know" className={`bg-rice ${styles.half}`}>
       <div>
-        <h2 id="good-to-know" className="title">
+        <Typography variant="h1" component="h2" id="good-to-know">
           From our table to your door
-        </h2>
+        </Typography>
         <dl className="mt-3 divide-y divide-ink/15">
           <Fact name="Free delivery in India">
             {DELIVERY_DAYS.sameState[0]} to {DELIVERY_DAYS.remote[1]} days. Enter your PIN code on any
@@ -23,7 +25,7 @@ export default function GoodToKnow() {
             <Fact name="Safe payment">Pay online with UPI, a card or net banking.</Fact>
           )}
           <Fact name="Follow your parcel">
-            <Link href="/orders/track" className="link">
+            <Link component={NextLink} href="/orders/track" sx={{ fontWeight: 600 }}>
               Track your order
             </Link>{' '}
             with your order number and email.
@@ -44,8 +46,12 @@ export default function GoodToKnow() {
 function Fact({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div className="py-2.5">
-      <dt className="text-[1.0625rem] font-bold leading-snug">{name}</dt>
-      <dd className="leading-snug">{children}</dd>
+      <Typography component="dt" sx={{ fontSize: '1.0625rem', fontWeight: 700, lineHeight: 1.375 }}>
+        {name}
+      </Typography>
+      <Typography component="dd" sx={{ lineHeight: 1.375 }}>
+        {children}
+      </Typography>
     </div>
   );
 }

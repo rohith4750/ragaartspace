@@ -1,8 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { Loader2, Lock } from 'lucide-react';
+import NextLink from 'next/link';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import PasswordField from '@/components/ui/PasswordField';
+import AuthCard from '../AuthCard';
 
 export default function ResetPasswordForm({ token }: { token: string }) {
   const [password, setPassword] = useState('');
@@ -35,68 +40,51 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   };
 
   const fields = [
-    { id: 'new-password', label: 'New Password', value: password, onChange: setPassword },
-    { id: 'confirm-password', label: 'Repeat New Password', value: confirmPassword, onChange: setConfirmPassword },
+    { id: 'new-password', label: 'New password', value: password, onChange: setPassword },
+    { id: 'confirm-password', label: 'New password again', value: confirmPassword, onChange: setConfirmPassword },
   ];
 
   return (
-    <div className="min-h-[85vh] w-full flex flex-col items-center justify-center bg-background px-4 md:px-0">
-      <div className="max-w-sm w-full bg-brand-card rounded-3xl p-8 border border-[#EAE3DB] shadow-xs space-y-6">
-        <h1 className="text-center text-2xl font-serif text-brand-dark">Choose a New Password</h1>
-
-        {error && (
-          <div role="alert" className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-100 text-center font-medium">
-            {error}
-          </div>
-        )}
+    <AuthCard title="Choose a new password">
+      <Stack spacing={2}>
+        {error && <Alert severity="error">{error}</Alert>}
 
         {isDone ? (
-          <div role="status" className="bg-green-50 text-green-700 text-xs p-3 rounded-lg border border-green-100 text-center font-medium">
+          <Alert severity="success" role="status">
             Your password has been changed. You can now sign in with it.
-          </div>
+          </Alert>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <Stack component="form" spacing={2} onSubmit={handleSubmit}>
             {fields.map((field) => (
-              <div key={field.id} className="space-y-2">
-                <label htmlFor={field.id} className="text-xs uppercase tracking-wider text-brand-dark/70 font-semibold block">
-                  {field.label}
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/40" />
-                  <input
-                    id={field.id}
-                    type="password"
-                    required
-                    minLength={6}
-                    autoComplete="new-password"
-                    value={field.value}
-                    onChange={(e) => field.onChange(e.target.value)}
-                    className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                  />
-                </div>
-              </div>
+              <PasswordField
+                key={field.id}
+                id={field.id}
+                label={field.label}
+                required
+                autoComplete="new-password"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                helperText={field.id === 'new-password' ? 'At least 6 characters' : undefined}
+                slotProps={{ htmlInput: { minLength: 6 } }}
+              />
             ))}
-            <button
-              type="submit"
-              disabled={isLoading || !token}
-              className="w-full bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 text-white text-xs font-bold tracking-widest uppercase py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center cursor-pointer"
-            >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Save Password</span>}
-            </button>
-          </form>
+            <Button type="submit" variant="contained" size="large" disabled={!token} loading={isLoading}>
+              Save password
+            </Button>
+          </Stack>
         )}
 
-        <div className="flex justify-center gap-4 text-xs">
-          <Link href="/admin/login" className="text-brand-accent hover:underline">
-            Go to Login
+        <Stack direction="row" spacing={3} sx={{ justifyContent: 'center' }}>
+          <Link component={NextLink} href="/admin/login" sx={{ py: 1 }}>
+            Go to login
           </Link>
           {!isDone && (
-            <Link href="/admin/forgot-password" className="text-brand-accent hover:underline">
-              Get a New Link
+            <Link component={NextLink} href="/admin/forgot-password" sx={{ py: 1 }}>
+              Get a new link
             </Link>
           )}
-        </div>
-      </div>
-    </div>
+        </Stack>
+      </Stack>
+    </AuthCard>
   );
 }

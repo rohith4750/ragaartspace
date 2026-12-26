@@ -2,7 +2,11 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown } from 'lucide-react';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import CardActionArea from '@mui/material/CardActionArea';
+import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import { CATEGORY_LOOK } from '@/components/gallery/category-look';
 import { CATEGORIES, CATEGORY_TEXT, categoryUrl } from '@/lib/shop';
 import ShopLink from './ShopLink';
@@ -24,23 +28,24 @@ export default function ShopMenu({ isCurrent }: { isCurrent: boolean }) {
       <ShopLink href="/shop" onClick={close} aria-current={isCurrent ? 'page' : undefined} className={styles.link}>
         Shop
       </ShopLink>
-      <button
-        type="button"
+      <IconButton
+        color="inherit"
         // A mouse has already opened it on the way to this button.
         onClick={(e) => setIsOpen(!isOpen || (e.nativeEvent as PointerEvent).pointerType === 'mouse')}
         aria-expanded={isOpen}
         aria-label="Show what we make"
-        className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-full pointer-coarse:w-11"
+        className="w-9 pointer-coarse:w-11"
       >
-        <ChevronDown className={`h-5 w-5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
+        <ExpandMore className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </IconButton>
 
       {isOpen && (
-        <div className={styles.panel}>
+        <Paper square elevation={0} className={styles.panel}>
           <ul className="wrap grid grid-cols-4 gap-4 py-5">
             {CATEGORIES.map((name) => (
               <li key={name}>
-                <ShopLink
+                <CardActionArea
+                  component={ShopLink}
                   href={categoryUrl(name)}
                   onClick={close}
                   className={`group flex h-full items-center gap-4 rounded-[1.75rem] p-3 pr-4 ${CATEGORY_LOOK[name].color}`}
@@ -54,14 +59,18 @@ export default function ShopMenu({ isCurrent }: { isCurrent: boolean }) {
                     />
                   </span>
                   <span>
-                    <span className="title-small block">{name}</span>
-                    <span className="mt-1 block text-sm leading-snug">{CATEGORY_TEXT[name]}</span>
+                    <Typography variant="h6" component="span" sx={{ display: 'block' }}>
+                      {name}
+                    </Typography>
+                    <Typography variant="body2" component="span" sx={{ display: 'block', mt: 0.5 }}>
+                      {CATEGORY_TEXT[name]}
+                    </Typography>
                   </span>
-                </ShopLink>
+                </CardActionArea>
               </li>
             ))}
           </ul>
-        </div>
+        </Paper>
       )}
     </div>
   );

@@ -1,6 +1,8 @@
 import Image from 'next/image';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import CardActionArea from '@mui/material/CardActionArea';
+import Typography from '@mui/material/Typography';
+import NextLink from '@/components/ui/NextLink';
 import { CATEGORY_LOOK } from '@/components/gallery/category-look';
 import { CATEGORIES, CATEGORY_TEXT, categoryUrl, type Category } from '@/lib/shop';
 import TrayWall from './TrayWall';
@@ -18,21 +20,22 @@ export default function WhatWeMake() {
   return (
     <section aria-labelledby="what-we-make">
       <div className="wrap flex flex-wrap items-baseline justify-between gap-x-10 gap-y-1 py-6 lg:py-9">
-        <h2 id="what-we-make" className="title">
+        <Typography variant="h1" component="h2" id="what-we-make">
           What we make
-        </h2>
-        <p className="text-[1.0625rem]">For your wall, your shelf or a gift.</p>
+        </Typography>
+        <Typography sx={{ fontSize: '1.0625rem' }}>For your wall, your shelf or a gift.</Typography>
       </div>
       <div className={styles.quilt}>
         <div className="flex flex-col">
           <TrayWall />
-          <Link href={categoryUrl(trays)} className={`group ${styles.patch} ${CATEGORY_LOOK[trays].color}`}>
+          <CardActionArea component={NextLink} href={categoryUrl(trays)} className={`group ${styles.patch} ${CATEGORY_LOOK[trays].color}`}>
             <PatchText name={trays} />
-          </Link>
+          </CardActionArea>
         </div>
         <div className={styles.patches}>
           {others.map((name) => (
-            <Link
+            <CardActionArea
+              component={NextLink}
               key={name}
               href={categoryUrl(name)}
               className={`group ${styles.patch} ${CATEGORY_LOOK[name].color}`}
@@ -45,7 +48,7 @@ export default function WhatWeMake() {
                   sizes="(min-width: 44rem) 14rem, 8rem"
                 />
               </span>
-            </Link>
+            </CardActionArea>
           ))}
         </div>
       </div>
@@ -56,11 +59,13 @@ export default function WhatWeMake() {
 function PatchText({ name }: { name: Category }) {
   return (
     <span className="block flex-1">
-      <h3 className="font-display text-[1.6rem] font-semibold leading-tight lg:text-[2.1rem]">{name}</h3>
+      <Typography variant="h3" className="text-[1.6rem] lg:text-[2.1rem]">
+        {name}
+      </Typography>
       <span className="mt-2 block max-w-[24rem] leading-snug">{CATEGORY_TEXT[name]}</span>
       <span className="mt-2 inline-flex items-center gap-2 font-semibold">
         See all
-        <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1.5" aria-hidden="true" />
+        <ArrowForward fontSize="small" className="transition-transform group-hover:translate-x-1.5" aria-hidden="true" />
       </span>
     </span>
   );

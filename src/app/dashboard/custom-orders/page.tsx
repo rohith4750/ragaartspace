@@ -1,52 +1,55 @@
 'use client';
 
 import React, { useState } from 'react';
+import Call from '@mui/icons-material/Call';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import Email from '@mui/icons-material/Email';
+import WhatsApp from '@mui/icons-material/WhatsApp';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Divider from '@mui/material/Divider';
+import Link from '@mui/material/Link';
+import MenuItem from '@mui/material/MenuItem';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import StatusBadge from '@/components/orders/StatusBadge';
+import { useNotify } from '@/components/providers/NotifyProvider';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useAdminAction, useCustomOrders } from '@/hooks/useAdminOrders';
 import { whatsappUrl } from '@/lib/contact';
 import { formatDate } from '@/lib/dates';
 import { CUSTOM_ORDER_STATUS, orderNumber } from '@/lib/order-status';
 import type { CustomOrder } from '@/types';
 
-const INPUT_CLASS =
-  'w-full bg-brand-light border border-[#EAE3DB] rounded-lg px-3 py-2 focus:outline-hidden focus:border-brand-accent';
-const BUTTON_CLASS =
-  'border border-[#EAE3DB] bg-white hover:border-brand-dark disabled:opacity-60 text-brand-dark text-xs font-semibold px-4 py-2 rounded-full cursor-pointer';
-const MAIN_BUTTON_CLASS =
-  'bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 text-white text-xs font-bold px-5 py-2 rounded-full cursor-pointer';
-
 export default function AdminCustomOrdersPage() {
   const { data: customOrders = [], isLoading, error } = useCustomOrders();
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-3xl text-brand-dark mb-2">Custom Orders</h1>
-        <p className="text-sm text-brand-dark/60">
-          Requests from your website. Contact the customer to agree the price and the date.
-        </p>
-      </div>
+    <>
+      <AdminPageHeader
+        title="Custom orders"
+        text="Requests from your website. Contact the customer to agree the price and the date."
+      />
 
       {isLoading ? (
-        <div className="h-24 bg-[#EAE3DB]/30 rounded-2xl animate-pulse" />
+        <Skeleton variant="rounded" height={220} />
       ) : error ? (
-        <p className="text-center py-12 text-red-600 font-medium">
-          Failed to load custom orders. Please refresh the page.
-        </p>
+        <Alert severity="error">Failed to load custom orders. Please refresh the page.</Alert>
       ) : customOrders.length === 0 ? (
-        <p className="bg-brand-card rounded-2xl border border-[#EAE3DB] text-center py-12 text-brand-dark/60 font-serif">
-          No custom order requests yet.
-        </p>
+        <Card sx={{ p: 4, textAlign: 'center' }}>No custom order requests yet.</Card>
       ) : (
-        <ul className="space-y-4">
+        <Stack spacing={2}>
           {customOrders.map((customOrder) => (
-            <li key={customOrder.id}>
-              <CustomOrderCard customOrder={customOrder} />
-            </li>
+            <CustomOrderCard key={customOrder.id} customOrder={customOrder} />
           ))}
-        </ul>
+        </Stack>
       )}
-    </div>
+    </>
   );
 }
 
@@ -56,8 +59,10 @@ function CustomOrderCard({ customOrder }: { customOrder: CustomOrder }) {
   const number = orderNumber(customOrder.id);
 
   const action = useAdminAction();
+  const notify = useNotify();
   const [status, setStatus] = useState(customOrder.status);
   const [note, setNote] = useState(customOrder.note ?? '');
+  const [isDeleting, setIsDeleting] = useState(false);
   const isChanged = status !== customOrder.status || note.trim() !== (customOrder.note ?? '');
 
   const details = [
@@ -70,105 +75,137 @@ function CustomOrderCard({ customOrder }: { customOrder: CustomOrder }) {
     `Hello ${customerName}, thank you for your custom order request #${number} at Raaga Artspace.`
   );
 
-  const handleDelete = () => {
-    if (confirm(`Delete the request from ${customerName}, with its photos? This can't be undone.`)) {
-      action.mutate({ url, method: 'DELETE' });
-    }
-  };
+  const send = (change: Parameters<typeof action.mutate>[0], done: string) =>
+    action.mutate(change, {
+      onSuccess: () => notify(done),
+      onError: (error) => notify(error.message, 'error'),
+      onSettled: () => setIsDeleting(false),
+    });
 
   return (
-    <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-xs p-6 space-y-4 text-sm text-brand-dark/80">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>
-          <span className="font-medium text-brand-dark">
-            {kind} × {quantity}
-          </span>
-          , {customerName}
-          <span className="block text-xs text-brand-dark/60">
-            #{number}, {formatDate(customOrder.createdAt)}
-          </span>
-        </span>
-        <StatusBadge status={customOrder.status} />
-      </div>
+    <Card component="article" sx={{ p: 2 }}>
+      <Stack spacing={2}>
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <Typography variant="h6" component="h2">
+              {kind} × {quantity}, {customerName}
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              #{number}, {formatDate(customOrder.createdAt)}
+            </Typography>
+          </div>
+          <StatusBadge status={customOrder.status} />
+        </Stack>
 
-      <p className="whitespace-pre-line break-words">{idea}</p>
-      {details.length > 0 && (
-        <ul>
-          {details.map(([label, value]) => (
-            <li key={label}>
-              {label}: {value}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {customOrder.photos.length > 0 && (
-        <div className="flex flex-wrap gap-3">
-          {customOrder.photos.map(({ id }, i) => (
-            <a key={id} href={`${url}/photos/${id}`} target="_blank" rel="noopener noreferrer">
-              <img
-                src={`${url}/photos/${id}`}
-                alt={`Photo ${i + 1} from ${customerName}`}
-                className="w-24 h-24 rounded-xl object-cover border border-[#EAE3DB]"
-              />
-            </a>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {whatsapp && (
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={BUTTON_CLASS}>
-            WhatsApp
-          </a>
-        )}
-        <a href={`tel:${phone}`} className={BUTTON_CLASS}>
-          Call {phone}
-        </a>
-        {email && (
-          <a href={`mailto:${email}`} className={`${BUTTON_CLASS} break-all`}>
-            Email {email}
-          </a>
-        )}
-      </div>
-
-      {action.error && (
-        <p role="alert" className="bg-red-50 text-red-700 border border-red-100 rounded-lg p-3">
-          {action.error.message}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-end gap-3 border-t border-[#EAE3DB] pt-4">
-        <label className="space-y-1">
-          <span className="block text-xs font-semibold">Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT_CLASS}>
-            {Object.values(CUSTOM_ORDER_STATUS).map((name) => (
-              <option key={name}>{name}</option>
+        <Typography sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{idea}</Typography>
+        {details.length > 0 && (
+          <div>
+            {details.map(([label, value]) => (
+              <Typography key={label}>
+                <strong>{label}:</strong> {value}
+              </Typography>
             ))}
-          </select>
-        </label>
-        <label className="flex-grow space-y-1">
-          <span className="block text-xs font-semibold">Private note (the customer does not see it)</span>
-          <input
+          </div>
+        )}
+
+        {customOrder.photos.length > 0 && (
+          <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            {customOrder.photos.map(({ id }, i) => (
+              <Link key={id} href={`${url}/photos/${id}`} target="_blank" rel="noopener noreferrer">
+                <Box
+                  component="img"
+                  src={`${url}/photos/${id}`}
+                  alt={`Photo ${i + 1} from ${customerName}`}
+                  sx={{ width: 104, height: 104, objectFit: 'cover', borderRadius: 1, display: 'block' }}
+                />
+              </Link>
+            ))}
+          </Stack>
+        )}
+
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+          {whatsapp && (
+            <Button
+              variant="outlined"
+              color="success"
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              startIcon={<WhatsApp />}
+            >
+              WhatsApp
+            </Button>
+          )}
+          <Button variant="outlined" href={`tel:${phone}`} startIcon={<Call />}>
+            Call {phone}
+          </Button>
+          {email && (
+            <Button
+              variant="outlined"
+              href={`mailto:${email}`}
+              startIcon={<Email />}
+              sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+            >
+              Email {email}
+            </Button>
+          )}
+        </Stack>
+
+        {action.error && <Alert severity="error">{action.error.message}</Alert>}
+
+        <Divider />
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'flex-start' } }}>
+          <TextField
+            select
+            label="Status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            sx={{ width: { md: 170 }, flexShrink: 0 }}
+          >
+            {Object.values(CUSTOM_ORDER_STATUS).map((name) => (
+              <MenuItem key={name} value={name}>
+                {name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Private note"
+            helperText="The customer does not see it."
+            placeholder="e.g. the price and date you agreed"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            maxLength={2000}
-            placeholder="e.g. the price and date you agreed"
-            className={INPUT_CLASS}
+            slotProps={{ htmlInput: { maxLength: 2000 } }}
           />
-        </label>
-        <button
-          type="button"
-          disabled={action.isPending || !isChanged}
-          onClick={() => action.mutate({ url, body: { status, note } })}
-          className={MAIN_BUTTON_CLASS}
-        >
-          Save
-        </button>
-        <button type="button" disabled={action.isPending} onClick={handleDelete} className={BUTTON_CLASS}>
-          Delete
-        </button>
-      </div>
-    </div>
+          <Stack direction="row" spacing={1} sx={{ pt: { md: 0.75 } }}>
+            <Button
+              variant="contained"
+              loading={action.isPending && !isDeleting}
+              disabled={action.isPending || !isChanged}
+              onClick={() => send({ url, body: { status, note } }, 'Custom order saved')}
+            >
+              Save
+            </Button>
+            <Button
+              color="error"
+              startIcon={<DeleteOutlined />}
+              disabled={action.isPending}
+              onClick={() => setIsDeleting(true)}
+            >
+              Delete
+            </Button>
+          </Stack>
+        </Stack>
+      </Stack>
+
+      <ConfirmDialog
+        isOpen={isDeleting}
+        title={`Delete the request from ${customerName}?`}
+        text="Its photos are deleted too. This can't be undone."
+        action="Delete"
+        isBusy={action.isPending}
+        onConfirm={() => send({ url, method: 'DELETE' }, 'Request deleted')}
+        onClose={() => setIsDeleting(false)}
+      />
+    </Card>
   );
 }

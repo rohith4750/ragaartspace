@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import MuiLink from '@mui/material/Link';
+import Paper from '@mui/material/Paper';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import Typography from '@mui/material/Typography';
+import NextLink from '@/components/ui/NextLink';
 import { formatDate } from '@/lib/dates';
 import { splitGst } from '@/lib/invoice';
 import { formatRupees, toPaise, toRupees } from '@/lib/money';
@@ -42,19 +51,26 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-8 pt-5 md:px-8 lg:pt-9 print:max-w-none print:p-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <Link
+        <MuiLink
+          component={NextLink}
           href={`/orders/${order.id}${typeof token === 'string' ? `?token=${token}` : ''}`}
-          className="link py-2"
+          sx={{ py: 1, fontWeight: 600 }}
         >
           Back to order
-        </Link>
+        </MuiLink>
         <PrintButton />
       </div>
 
-      <article className="space-y-6 rounded-3xl border border-edge bg-white p-4 text-[0.9375rem] text-ink md:p-8 print:border-0 print:p-0">
+      <Paper
+        component="article"
+        variant="outlined"
+        className="space-y-6 rounded-3xl p-4 text-[0.9375rem] md:p-8 print:border-0 print:p-0"
+      >
         <header className="flex flex-col sm:flex-row sm:justify-between gap-6 border-b border-edge pb-6">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold">{gstRate === null ? 'Invoice' : 'Tax Invoice'}</h1>
+            <Typography variant="h4" component="h1">
+              {gstRate === null ? 'Invoice' : 'Tax Invoice'}
+            </Typography>
             <p>Invoice no: <strong>{invoice.number}</strong></p>
             <p>Invoice date: {formatDate(invoice.issuedAt)}</p>
             <p>Order: #{orderNumber(order.id)}, {formatDate(order.createdAt)}</p>
@@ -67,46 +83,48 @@ export default async function InvoicePage({ params, searchParams }: Props) {
         </header>
 
         <section className="space-y-1">
-          <h2 className="font-semibold">Billed and shipped to</h2>
+          <Typography component="h2" sx={{ fontWeight: 600 }}>
+            Billed and shipped to
+          </Typography>
           <p>{order.customerName}</p>
           <p className="max-w-md break-words">{order.address}</p>
           <p>{order.phone}</p>
           {gstRate !== null && <p>Place of supply: {order.state ?? order.address}</p>}
         </section>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-edge text-sm">
-                <th className="py-2 pr-3">Item</th>
-                {gstRate !== null && <th className="py-2 pr-3">HSN</th>}
-                <th className="py-2 pr-3 text-right">Qty</th>
-                <th className="py-2 pr-3 text-right">Price</th>
-                {gstRate !== null && <th className="py-2 pr-3 text-right">Taxable value</th>}
-                {gstRate !== null && <th className="py-2 pr-3 text-right">GST ({gstRate}%)</th>}
-                <th className="py-2 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableContainer>
+          <Table size="small" sx={{ '& td, & th': { pl: 0, py: 1.25, verticalAlign: 'top' }, '& tr > :last-child': { pr: 0 } }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Item</TableCell>
+                {gstRate !== null && <TableCell>HSN</TableCell>}
+                <TableCell align="right">Qty</TableCell>
+                <TableCell align="right">Price</TableCell>
+                {gstRate !== null && <TableCell align="right">Taxable value</TableCell>}
+                {gstRate !== null && <TableCell align="right">GST ({gstRate}%)</TableCell>}
+                <TableCell align="right">Total</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {lines.map(({ item, total, taxable, tax }) => (
-                <tr key={item.id} className="border-b border-edge align-top">
-                  <td className="py-3 pr-3">
+                <TableRow key={item.id}>
+                  <TableCell>
                     {item.title}
                     <span className="block text-sm text-ink/75">
                       {[item.dimensions, item.finish].filter(Boolean).join(', ')}
                     </span>
-                  </td>
-                  {gstRate !== null && <td className="py-3 pr-3">{invoice.hsnCode}</td>}
-                  <td className="py-3 pr-3 text-right">{item.quantity}</td>
-                  <td className="py-3 pr-3 text-right">{formatRupees(item.unitPrice)}</td>
-                  {gstRate !== null && <td className="py-3 pr-3 text-right">{paise(taxable)}</td>}
-                  {gstRate !== null && <td className="py-3 pr-3 text-right">{paise(tax)}</td>}
-                  <td className="py-3 text-right">{paise(total)}</td>
-                </tr>
+                  </TableCell>
+                  {gstRate !== null && <TableCell>{invoice.hsnCode}</TableCell>}
+                  <TableCell align="right">{item.quantity}</TableCell>
+                  <TableCell align="right">{formatRupees(item.unitPrice)}</TableCell>
+                  {gstRate !== null && <TableCell align="right">{paise(taxable)}</TableCell>}
+                  {gstRate !== null && <TableCell align="right">{paise(tax)}</TableCell>}
+                  <TableCell align="right">{paise(total)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
 
         <dl className="ml-auto w-full max-w-xs grid grid-cols-2 gap-y-2 [&_dd]:text-right">
           {gstRate !== null && (
@@ -137,7 +155,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
           {order.razorpayPaymentId && <p>Paid online with Razorpay. Payment ID: {order.razorpayPaymentId}</p>}
           <p>This is a computer-generated invoice and does not need a signature.</p>
         </footer>
-      </article>
+      </Paper>
     </div>
   );
 }

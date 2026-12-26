@@ -1,8 +1,10 @@
 'use client';
 
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import NextLink from 'next/link';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import Gadapa from '@/components/ui/Gadapa';
@@ -23,9 +25,9 @@ export default function Footer({ whatsappUrl }: { whatsappUrl: string | null }) 
         <div className="wrap grid grid-cols-2 gap-x-6 gap-y-4 py-5 md:grid-cols-[1.7fr_1fr_1fr_1fr] md:py-7 lg:py-9">
           <div className="flex items-center gap-4 max-md:col-span-2 md:flex-col md:items-start lg:flex-row lg:items-center lg:gap-6">
             <Image src={logo} alt="Raaga Artspace" className="h-20 w-auto shrink-0 md:h-24 lg:h-36" />
-            <p className="max-w-[17rem] text-[0.9375rem] leading-relaxed">
+            <Typography variant="body2" sx={{ maxWidth: '17rem', fontSize: '0.9375rem', lineHeight: 1.625 }}>
               Hand-painted trays, Little Ganeshas, frames and paintings, made with old school Telugu charm.
-            </p>
+            </Typography>
           </div>
           {/* A phone has these in its menu. */}
           <Links
@@ -53,9 +55,9 @@ export default function Footer({ whatsappUrl }: { whatsappUrl: string | null }) 
             ]}
           />
         </div>
-        <p className="wrap border-t border-rice/20 py-3 text-sm md:py-4">
+        <Typography variant="body2" className="wrap border-t border-rice/20 py-3 md:py-4">
           © {new Date().getFullYear()} Raaga Artspace
-        </p>
+        </Typography>
       </div>
     </footer>
   );
@@ -70,14 +72,19 @@ interface LinksProps {
 function Links({ title, links, className }: LinksProps) {
   return (
     <div className={className}>
-      <h2 className="title-small text-turmeric">{title}</h2>
+      <Typography variant="h6" component="h2" color="secondary">
+        {title}
+      </Typography>
       <ul className="md:mt-1">
         {links.map(({ label, href }) => (
           <li key={href}>
             <Link
+              component={NextLink}
+              color="inherit"
+              underline="hover"
               href={href}
               {...(href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
-              className="inline-block py-2.5 underline-offset-4 hover:underline pointer-fine:py-1.5"
+              className="inline-block py-2.5 underline-offset-4 pointer-fine:py-1.5"
             >
               {label}
             </Link>

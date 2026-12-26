@@ -1,17 +1,24 @@
 'use client';
 
 import React, { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import StatusBadge from '@/components/orders/StatusBadge';
+import { useNotify } from '@/components/providers/NotifyProvider';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useAdminAction, useAdminOrders } from '@/hooks/useAdminOrders';
 import { formatDate } from '@/lib/dates';
 import { formatRupees, sumLines } from '@/lib/money';
 import { orderNumber, RETURN_STATUS } from '@/lib/order-status';
 import type { Order, ReturnRequest } from '@/types';
-
-const BUTTON_CLASS =
-  'border border-[#EAE3DB] bg-white hover:border-brand-dark disabled:opacity-60 text-brand-dark text-xs font-semibold px-4 py-2 rounded-full cursor-pointer';
-const MAIN_BUTTON_CLASS =
-  'bg-brand-accent hover:bg-brand-accent-hover disabled:opacity-60 text-white text-xs font-bold px-5 py-2 rounded-full cursor-pointer';
 
 export default function AdminReturnsPage() {
   const { data: orders = [], isLoading, error } = useAdminOrders();
@@ -20,39 +27,35 @@ export default function AdminReturnsPage() {
     .sort((a, b) => +new Date(b.request.createdAt) - +new Date(a.request.createdAt));
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-3xl text-brand-dark mb-2">Returns</h1>
-        <p className="text-sm text-brand-dark/60">
-          Approve a request, wait for the parcel, then complete it to send the refund.
-        </p>
-      </div>
+    <>
+      <AdminPageHeader
+        title="Returns"
+        text="Approve a request, wait for the parcel, then complete it to send the refund."
+      />
 
       {isLoading ? (
-        <div className="h-24 bg-[#EAE3DB]/30 rounded-2xl animate-pulse" />
+        <Skeleton variant="rounded" height={220} />
       ) : error ? (
-        <p className="text-center py-12 text-red-600 font-medium">Failed to load returns. Please refresh the page.</p>
+        <Alert severity="error">Failed to load returns. Please refresh the page.</Alert>
       ) : requests.length === 0 ? (
-        <p className="bg-brand-card rounded-2xl border border-[#EAE3DB] text-center py-12 text-brand-dark/60 font-serif">
-          No return requests.
-        </p>
+        <Card sx={{ p: 4, textAlign: 'center' }}>No return requests.</Card>
       ) : (
-        <ul className="space-y-4">
+        <Stack spacing={2}>
           {requests.map(({ order, request }) => (
-            <li key={request.id}>
-              <ReturnCard order={order} request={request} />
-            </li>
+            <ReturnCard key={request.id} order={order} request={request} />
           ))}
-        </ul>
+        </Stack>
       )}
-    </div>
+    </>
   );
 }
 
 function ReturnCard({ order, request }: { order: Order; request: ReturnRequest }) {
   const action = useAdminAction();
+  const notify = useNotify();
   const [note, setNote] = useState('');
   const [shouldRestock, setShouldRestock] = useState(true);
+  const [isCompleting, setIsCompleting] = useState(false);
 
   const lines = request.items.flatMap(({ orderItemId, quantity }) => {
     const item = order.items.find(({ id }) => id === orderItemId);
@@ -60,88 +63,106 @@ function ReturnCard({ order, request }: { order: Order; request: ReturnRequest }
   });
   const refund = formatRupees(sumLines(lines));
 
-  const send = (body: object) => action.mutate({ url: `/api/returns/${request.id}`, body });
-  const handleComplete = () => {
-    if (confirm(`Refund ${refund} to ${order.customerName}? This can't be undone.`)) {
-      send({ action: 'complete', restock: shouldRestock });
-    }
-  };
+  const send = (body: object, done: string) =>
+    action.mutate(
+      { url: `/api/returns/${request.id}`, body },
+      {
+        onSuccess: () => notify(done),
+        onError: (error) => notify(error.message, 'error'),
+        onSettled: () => setIsCompleting(false),
+      }
+    );
 
   return (
-    <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-xs p-6 space-y-4 text-sm text-brand-dark/80">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>
-          <span className="font-medium text-brand-dark">Order #{orderNumber(order.id)}</span>, {order.customerName}
-          <span className="block text-xs text-brand-dark/60">Requested on {formatDate(request.createdAt)}</span>
-        </span>
-        <StatusBadge status={request.status} />
-      </div>
+    <Card component="article" sx={{ p: 2 }}>
+      <Stack spacing={2}>
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <Typography variant="h6" component="h2">
+              Order #{orderNumber(order.id)}, {order.customerName}
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Requested on {formatDate(request.createdAt)}
+            </Typography>
+          </div>
+          <StatusBadge status={request.status} />
+        </Stack>
 
-      <ul>
-        {lines.map((line) => (
-          <li key={line.id}>
-            {line.title} × {line.quantity} {line.finish && `(${line.finish})`}
-          </li>
-        ))}
-      </ul>
-      <p>
-        Reason: {request.reason}
-        {request.details && <span className="block whitespace-pre-line">{request.details}</span>}
-      </p>
-      <p>Refund for these items: {refund}</p>
-      {request.adminNote && <p>Your reply: {request.adminNote}</p>}
+        <div>
+          {lines.map((line) => (
+            <Typography key={line.id}>
+              {line.title} × {line.quantity} {line.finish && `(${line.finish})`}
+            </Typography>
+          ))}
+        </div>
+        <div>
+          <Typography>
+            <strong>Reason:</strong> {request.reason}
+          </Typography>
+          {request.details && <Typography sx={{ whiteSpace: 'pre-line' }}>{request.details}</Typography>}
+        </div>
+        <Typography>
+          <strong>Refund for these items:</strong> {refund}
+        </Typography>
+        {request.adminNote && (
+          <Typography>
+            <strong>Your reply:</strong> {request.adminNote}
+          </Typography>
+        )}
 
-      {action.error && (
-        <p role="alert" className="bg-red-50 text-red-700 border border-red-100 rounded-lg p-3">
-          {action.error.message}
-        </p>
-      )}
+        {action.error && <Alert severity="error">{action.error.message}</Alert>}
 
-      {request.status === RETURN_STATUS.REQUESTED && (
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex-grow space-y-1">
-            <span className="block text-xs font-semibold">Message to the customer (needed if you reject)</span>
-            <input
+        {request.status === RETURN_STATUS.REQUESTED && (
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'flex-start' } }}>
+            <TextField
+              label="Message to the customer"
+              helperText="Needed if you reject."
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              maxLength={500}
-              className="w-full bg-brand-light border border-[#EAE3DB] rounded-lg px-3 py-2 focus:outline-hidden focus:border-brand-accent"
+              slotProps={{ htmlInput: { maxLength: 500 } }}
             />
-          </label>
-          <button
-            type="button"
-            disabled={action.isPending}
-            onClick={() => send({ action: 'approve', note })}
-            className={MAIN_BUTTON_CLASS}
-          >
-            Approve
-          </button>
-          <button
-            type="button"
-            disabled={action.isPending}
-            onClick={() => send({ action: 'reject', note })}
-            className={BUTTON_CLASS}
-          >
-            Reject
-          </button>
-        </div>
-      )}
+            <Stack direction="row" spacing={1} sx={{ pt: { md: 0.75 } }}>
+              <Button
+                variant="contained"
+                disabled={action.isPending}
+                onClick={() => send({ action: 'approve', note }, 'Return approved')}
+              >
+                Approve
+              </Button>
+              <Button
+                variant="outlined"
+                color="error"
+                disabled={action.isPending}
+                onClick={() => send({ action: 'reject', note }, 'Return rejected')}
+              >
+                Reject
+              </Button>
+            </Stack>
+          </Stack>
+        )}
 
-      {request.status === RETURN_STATUS.APPROVED && (
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={shouldRestock}
-              onChange={(e) => setShouldRestock(e.target.checked)}
+        {request.status === RETURN_STATUS.APPROVED && (
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
+            <FormControlLabel
+              control={<Checkbox checked={shouldRestock} onChange={(e) => setShouldRestock(e.target.checked)} />}
+              label="These can be sold again, so add them back to stock"
             />
-            These can be sold again, so add them back to stock
-          </label>
-          <button type="button" disabled={action.isPending} onClick={handleComplete} className={MAIN_BUTTON_CLASS}>
-            Items received, refund {refund}
-          </button>
-        </div>
-      )}
-    </div>
+            <Button variant="contained" disabled={action.isPending} onClick={() => setIsCompleting(true)}>
+              Items received, refund {refund}
+            </Button>
+          </Stack>
+        )}
+      </Stack>
+
+      <ConfirmDialog
+        isOpen={isCompleting}
+        title={`Refund ${refund} to ${order.customerName}?`}
+        text="This can't be undone."
+        action={`Refund ${refund}`}
+        isBusy={action.isPending}
+        onConfirm={() => send({ action: 'complete', restock: shouldRestock }, 'Return completed')}
+        onClose={() => setIsCompleting(false)}
+      />
+    </Card>
   );
 }

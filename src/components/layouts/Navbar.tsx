@@ -6,7 +6,21 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { flushSync } from 'react-dom';
 import { signOut, useSession } from 'next-auth/react';
-import { Heart, LogOut, Menu, Package, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import Close from '@mui/icons-material/Close';
+import FavoriteBorder from '@mui/icons-material/FavoriteBorder';
+import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import Logout from '@mui/icons-material/Logout';
+import Menu from '@mui/icons-material/Menu';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import Search from '@mui/icons-material/Search';
+import ShoppingBagOutlined from '@mui/icons-material/ShoppingBagOutlined';
+import AppBar from '@mui/material/AppBar';
+import Badge from '@mui/material/Badge';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import InputBase from '@mui/material/InputBase';
+import Tooltip from '@mui/material/Tooltip';
 import { useCart } from '@/store/useCart';
 import { useWishlist } from '@/store/useWishlist';
 import PhoneMenu from './PhoneMenu';
@@ -56,16 +70,16 @@ function Bar({ pathname }: { pathname: string }) {
   };
 
   return (
-    <header className={styles.header}>
+    <AppBar position="sticky" elevation={0} className={styles.header}>
       <div className="wrap relative flex h-(--bar) items-center gap-1 lg:gap-3 xl:gap-5">
-        <button
-          type="button"
+        <IconButton
+          color="inherit"
           onClick={() => setIsMenuOpen(true)}
           aria-label="Open menu"
-          className={`${styles.icon} -ml-2.5 flex lg:hidden`}
+          className="-ml-2.5 lg:hidden"
         >
-          <Menu className="h-6 w-6" />
-        </button>
+          <Menu />
+        </IconButton>
 
         <Link href="/" className="shrink-0 py-2">
           <Image
@@ -97,93 +111,91 @@ function Bar({ pathname }: { pathname: string }) {
           role="search"
           className={`${styles.search} ${isSearchOpen ? 'flex' : 'hidden md:flex'}`}
         >
-          <Search className="pointer-events-none absolute left-7 h-5 w-5 text-ink/60 md:left-3.5" />
-          <input
-            ref={searchField}
+          <InputBase
+            inputRef={searchField}
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search the shop"
             placeholder="Search trays, Ganesha, frames"
-            className="h-11 w-full rounded-full bg-rice pl-11 pr-4 text-base text-ink placeholder:text-ink/60"
+            startAdornment={
+              <InputAdornment position="start">
+                <Search />
+              </InputAdornment>
+            }
+            slotProps={{ input: { 'aria-label': 'Search the shop' } }}
+            sx={{ width: '100%', height: 44, px: 1.75, borderRadius: 999, bgcolor: 'primary.contrastText', color: 'text.primary' }}
           />
-          <button
-            type="button"
+          <IconButton
+            color="inherit"
             onClick={() => setIsSearchOpen(false)}
             aria-label="Close search"
-            className={`${styles.icon} flex md:hidden`}
+            className="md:hidden"
           >
-            <X className="h-6 w-6" />
-          </button>
+            <Close />
+          </IconButton>
         </form>
 
         <div className="ml-auto flex shrink-0 items-center md:ml-0">
-          <button
-            type="button"
-            onClick={openSearch}
-            aria-label="Search"
-            className={`${styles.icon} flex md:hidden`}
-          >
-            <Search className="h-6 w-6" />
-          </button>
-          <Link
-            href={ordersLink.href}
-            aria-label={ordersLink.label}
-            title={ordersLink.label}
-            className={`${styles.icon} hidden lg:flex`}
-          >
-            <Package className="h-6 w-6" />
-          </Link>
-          <Link href="/wishlist" aria-label="Wishlist" title="Wishlist" className={`${styles.icon} flex`}>
-            <Heart className="h-6 w-6" />
-            <Count of={wishlistItems.length} />
-          </Link>
-          <button
-            type="button"
-            onClick={() => toggleCart(true)}
-            aria-label="Shopping bag"
-            title="Shopping bag"
-            className={`${styles.icon} flex max-lg:-mr-2.5`}
-          >
-            <ShoppingBag className="h-6 w-6" />
-            <Count of={itemsInBag} />
-          </button>
+          <IconButton color="inherit" onClick={openSearch} aria-label="Search" className="md:hidden">
+            <Search />
+          </IconButton>
+          <Tooltip title={ordersLink.label}>
+            <IconButton color="inherit" component={Link} href={ordersLink.href} className="max-lg:hidden">
+              <LocalShippingOutlined />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Wishlist">
+            <IconButton color="inherit" component={Link} href="/wishlist">
+              <Count of={wishlistItems.length}>
+                <FavoriteBorder />
+              </Count>
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Shopping bag">
+            <IconButton color="inherit" onClick={() => toggleCart(true)} className="max-lg:-mr-2.5">
+              <Count of={itemsInBag}>
+                <ShoppingBagOutlined />
+              </Count>
+            </IconButton>
+          </Tooltip>
           {session ? (
-            <button
-              type="button"
-              onClick={() => signOut({ callbackUrl: '/' })}
-              aria-label="Log out"
-              title={`Log out ${session.user?.name ?? ''}`}
-              className={`${styles.icon} hidden lg:flex`}
-            >
-              <LogOut className="h-6 w-6" />
-            </button>
+            <Tooltip title={`Log out ${session.user?.name ?? ''}`}>
+              <IconButton
+                color="inherit"
+                onClick={() => signOut({ callbackUrl: '/' })}
+                aria-label="Log out"
+                className="max-lg:hidden"
+              >
+                <Logout />
+              </IconButton>
+            </Tooltip>
           ) : (
             <>
-              <Link href="/login" className="btn btn-sun ml-3 min-h-11 px-5 max-xl:hidden">
+              <Button variant="contained" color="secondary" component={Link} href="/login" className="ml-3 max-xl:hidden">
                 Log in
-              </Link>
+              </Button>
               {/* On a tablet on its side there is only space for an icon. */}
-              <Link href="/login" aria-label="Log in" title="Log in" className={`${styles.icon} hidden lg:flex xl:hidden`}>
-                <UserRound className="h-6 w-6" />
-              </Link>
+              <Tooltip title="Log in">
+                <IconButton color="inherit" component={Link} href="/login" className="max-lg:hidden xl:hidden">
+                  <PersonOutlined />
+                </IconButton>
+              </Tooltip>
             </>
           )}
         </div>
       </div>
 
       <PhoneMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} links={[...links, ordersLink]} />
-    </header>
+    </AppBar>
   );
 }
 
 /** How many things are in the bag or on the wishlist. */
-function Count({ of: number }: { of: number }) {
-  if (number === 0) return null;
+function Count({ of: number, children }: { of: number; children: React.ReactNode }) {
   return (
     // The key makes it pop again when the number changes.
-    <span key={number} className={`${styles.count} pop`}>
-      {number}
-    </span>
+    <Badge key={number} badgeContent={number} color="secondary" slotProps={{ badge: { className: 'pop' } }}>
+      {children}
+    </Badge>
   );
 }

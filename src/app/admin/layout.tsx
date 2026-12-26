@@ -1,29 +1,11 @@
-// src/app/admin/layout.tsx
-"use client";
-import Head from "next/head";
+import React from 'react';
+import AdminTheme from '@/components/providers/AdminTheme';
 
-import AdminSidebar from "@/components/admin/AdminSidebar";
-import AuthProvider from "@/components/providers/AuthProvider";
-import QueryProvider from "@/components/providers/QueryProvider";
-import "@/app/admin/globals.css"; // ensure any admin‑specific styles are loaded
-
+// The other providers, styles and icon come from the layout of the whole site.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Head>
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="shortcut icon" href="/favicon.ico" />
-      </Head>
-      <AuthProvider>
-        <QueryProvider>
-          <div className="flex min-h-screen bg-background text-foreground">
-            {/* AdminSidebar removed */}
-            <main className="flex-1 overflow-y-auto p-6 md:ml-64">
-              {children}
-            </main>
-          </div>
-        </QueryProvider>
-      </AuthProvider>
-    </>
+    <AdminTheme>
+      <div className="flex flex-1 flex-col">{children}</div>
+    </AdminTheme>
   );
 }

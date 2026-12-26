@@ -2,10 +2,28 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { User, Mail, Shield, Lock, Loader2, CheckCircle, AlertCircle, Calendar } from 'lucide-react';
+import CalendarMonth from '@mui/icons-material/CalendarMonth';
+import MailOutlined from '@mui/icons-material/MailOutlined';
+import Person from '@mui/icons-material/Person';
+import Shield from '@mui/icons-material/Shield';
+import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Grid from '@mui/material/Grid';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { useNotify } from '@/components/providers/NotifyProvider';
+import PasswordField from '@/components/ui/PasswordField';
 
 export default function ProfilePage() {
   const { data: session } = useSession();
+  const notify = useNotify();
 
   const [profile, setProfile] = useState<{
     id: string;
@@ -21,7 +39,6 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -44,7 +61,6 @@ export default function ProfilePage() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    setSuccessMsg('');
 
     if (newPassword.length < 6) {
       setErrorMsg('New password must be at least 6 characters');
@@ -67,7 +83,7 @@ export default function ProfilePage() {
       if (!res.ok) {
         setErrorMsg(data.error || 'Failed to update password');
       } else {
-        setSuccessMsg('Password changed successfully!');
+        notify('Password changed successfully!');
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -81,177 +97,124 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-brand-accent" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '50vh' }}>
+        <CircularProgress aria-label="Loading" />
+      </Box>
     );
   }
 
-  const initials = (profile?.name || session?.user?.name || 'A')
+  const name = profile?.name || session?.user?.name;
+  const initials = (name || 'A')
     .split(' ')
     .map((n) => n[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);
 
+  const facts = [
+    { label: 'Name', icon: <Person />, value: name || '—' },
+    { label: 'Email', icon: <MailOutlined />, value: profile?.email || session?.user?.email || '—' },
+    {
+      label: 'Role',
+      icon: <Shield />,
+      value: <Chip size="small" color="primary" label={profile?.role || session?.user?.role || '—'} />,
+    },
+    {
+      label: 'Member since',
+      icon: <CalendarMonth />,
+      value: profile?.createdAt
+        ? new Date(profile.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
+        : '—',
+    },
+  ];
+
+  const isTooShort = newPassword !== '' && newPassword.length < 6;
+  const isDifferent = confirmPassword !== '' && newPassword !== confirmPassword;
+
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <div>
-        <h1 className="font-serif text-2xl md:text-3xl text-brand-dark tracking-wide">Profile</h1>
-        <p className="text-sm text-brand-dark/50 mt-1">View your account details and change your password</p>
-      </div>
+    <>
+      <AdminPageHeader title="Profile" text="Your account details and password." />
 
-      {/* Profile Card */}
-      <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-[0_4px_20px_rgba(62,62,62,0.03)] overflow-hidden">
-        {/* Banner */}
-        <div className="h-24 bg-gradient-to-r from-brand-dark via-brand-dark/90 to-brand-accent/60 relative">
-          <div className="absolute -bottom-10 left-8">
-            <div className="w-20 h-20 rounded-2xl bg-brand-accent/10 border-4 border-white shadow-lg flex items-center justify-center text-2xl font-bold text-brand-accent">
+      <Stack spacing={2}>
+        <Card>
+          <Box sx={{ height: 96, background: 'linear-gradient(90deg, var(--floor), var(--kumkum), var(--turmeric))' }} />
+          <CardContent sx={{ px: 2, pb: 2 }}>
+            <Avatar
+              sx={{
+                width: 84,
+                height: 84,
+                mt: -7,
+                mb: 3,
+                border: '4px solid #fff',
+                bgcolor: 'secondary.main',
+                color: 'secondary.contrastText',
+                fontSize: '1.75rem',
+                fontWeight: 700,
+              }}
+            >
               {initials}
-            </div>
-          </div>
-        </div>
+            </Avatar>
+            <Grid container spacing={2}>
+              {facts.map(({ label, icon, value }) => (
+                <Grid key={label} size={{ xs: 12, sm: 6 }}>
+                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                    <Avatar variant="rounded" sx={{ bgcolor: 'var(--rice)', color: 'primary.main' }}>
+                      {icon}
+                    </Avatar>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        {label}
+                      </Typography>
+                      <Typography component="div" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                        {value}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </Grid>
+              ))}
+            </Grid>
+          </CardContent>
+        </Card>
 
-        {/* Info */}
-        <div className="pt-14 pb-8 px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-brand-light flex items-center justify-center border border-[#EAE3DB]">
-                <User className="w-4 h-4 text-brand-accent" />
-              </div>
-              <div>
-                <span className="block text-[10px] text-brand-dark/40 uppercase tracking-widest font-semibold">Name</span>
-                <span className="block text-sm font-semibold text-brand-dark">{profile?.name || session?.user?.name || '—'}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-brand-light flex items-center justify-center border border-[#EAE3DB]">
-                <Mail className="w-4 h-4 text-brand-accent" />
-              </div>
-              <div>
-                <span className="block text-[10px] text-brand-dark/40 uppercase tracking-widest font-semibold">Email</span>
-                <span className="block text-sm font-semibold text-brand-dark">{profile?.email || session?.user?.email || '—'}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-brand-light flex items-center justify-center border border-[#EAE3DB]">
-                <Shield className="w-4 h-4 text-brand-accent" />
-              </div>
-              <div>
-                <span className="block text-[10px] text-brand-dark/40 uppercase tracking-widest font-semibold">Role</span>
-                <span className="inline-block mt-0.5 text-[10px] font-bold uppercase tracking-widest text-brand-accent bg-brand-accent/10 px-2.5 py-1 rounded-full border border-brand-accent/20">
-                  {profile?.role || (session?.user as any)?.role || '—'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-brand-light flex items-center justify-center border border-[#EAE3DB]">
-                <Calendar className="w-4 h-4 text-brand-accent" />
-              </div>
-              <div>
-                <span className="block text-[10px] text-brand-dark/40 uppercase tracking-widest font-semibold">Member Since</span>
-                <span className="block text-sm font-semibold text-brand-dark">
-                  {profile?.createdAt
-                    ? new Date(profile.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
-                    : '—'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Change Password Card */}
-      <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-[0_4px_20px_rgba(62,62,62,0.03)] p-8">
-        <div className="flex items-center space-x-3 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-brand-light flex items-center justify-center border border-[#EAE3DB]">
-            <Lock className="w-4 h-4 text-brand-accent" />
-          </div>
-          <div>
-            <h2 className="font-serif text-lg text-brand-dark">Change Password</h2>
-            <p className="text-[11px] text-brand-dark/40">Update your account password</p>
-          </div>
-        </div>
-
-        {successMsg && (
-          <div className="flex items-center space-x-2 bg-green-50 text-green-700 text-xs p-3 rounded-xl border border-green-100 mb-4">
-            <CheckCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {errorMsg && (
-          <div className="flex items-center space-x-2 bg-red-50 text-red-700 text-xs p-3 rounded-xl border border-red-100 mb-4">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
-          <div className="space-y-1.5">
-            <label className="text-[10px] uppercase tracking-widest text-brand-dark/50 font-semibold block">
-              Current Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/30" />
-              <input
-                type="password"
+        <Card>
+          <CardContent sx={{ p: 2 }}>
+            <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
+              Change password
+            </Typography>
+            <Stack component="form" spacing={2} onSubmit={handleChangePassword} sx={{ maxWidth: 448 }}>
+              {errorMsg && <Alert severity="error">{errorMsg}</Alert>}
+              <PasswordField
+                label="Current password"
                 required
+                autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-brand-accent text-brand-dark"
-                placeholder="••••••••"
               />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] uppercase tracking-widest text-brand-dark/50 font-semibold block">
-              New Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/30" />
-              <input
-                type="password"
+              <PasswordField
+                label="New password"
                 required
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-brand-accent text-brand-dark"
-                placeholder="Min 6 characters"
+                error={isTooShort}
+                helperText="At least 6 characters"
               />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] uppercase tracking-widest text-brand-dark/50 font-semibold block">
-              Confirm New Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-dark/30" />
-              <input
-                type="password"
+              <PasswordField
+                label="New password again"
                 required
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-brand-accent text-brand-dark"
-                placeholder="Re-enter new password"
+                error={isDifferent}
+                helperText={isDifferent ? 'This is not the same password.' : undefined}
               />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase py-3 px-8 rounded-full transition-all duration-300 shadow-sm flex items-center space-x-2 cursor-pointer disabled:opacity-50"
-          >
-            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Update Password</span>}
-          </button>
-        </form>
-      </div>
-    </div>
+              <Button type="submit" variant="contained" loading={isSubmitting} sx={{ alignSelf: 'flex-start' }}>
+                Update password
+              </Button>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Stack>
+    </>
   );
 }

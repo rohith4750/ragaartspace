@@ -9,8 +9,18 @@ import AddToCartButton from './AddToCartButton';
 import PincodeChecker from './PincodeChecker';
 import ProductGallery from './ProductGallery';
 import ArtCard from '@/components/gallery/ArtCard';
-import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown } from 'lucide-react';
+import NextLink from '@/components/ui/NextLink';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import CheckIcon from '@mui/icons-material/Check';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Breadcrumbs from '@mui/material/Breadcrumbs';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import MuiLink from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -137,15 +147,20 @@ export default async function ArtworkPage({ params }: Props) {
       />
 
       <div className="wrap pb-8 pt-2 lg:pb-12 lg:pt-5">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2">
-          <Link href="/shop" className="-mx-1.5 px-1.5 py-2.5 underline-offset-4 hover:underline">
+        <Breadcrumbs aria-label="Breadcrumb">
+          <MuiLink component={NextLink} href="/shop" color="inherit" underline="hover" sx={{ display: 'block', py: 1.25 }}>
             Shop
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href={categoryUrl(artwork.category)} className="py-2.5 underline-offset-4 hover:underline">
+          </MuiLink>
+          <MuiLink
+            component={NextLink}
+            href={categoryUrl(artwork.category)}
+            color="inherit"
+            underline="hover"
+            sx={{ display: 'block', py: 1.25 }}
+          >
             {artwork.category}
-          </Link>
-        </nav>
+          </MuiLink>
+        </Breadcrumbs>
 
         {/* Next to the text, the photo is a square that fits on the screen, and it stays in view. */}
         <div className="mt-1 grid gap-x-8 gap-y-4 md:grid-cols-[min(50%,40rem,max(18rem,100svh-var(--bar)-9rem))_minmax(0,1fr)] lg:gap-x-12">
@@ -154,32 +169,30 @@ export default async function ArtworkPage({ params }: Props) {
           </div>
 
           <div className="min-w-0">
-            <h1 className="title">{artwork.title}</h1>
-            <p className="mt-1 text-ink/75">
+            <Typography variant="h1">{artwork.title}</Typography>
+            <Typography color="textSecondary" sx={{ mt: 0.5 }}>
               {[artwork.dimensions, artwork.material].filter(Boolean).join(', ')}
-            </p>
+            </Typography>
             <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
               <span className="text-[2rem] font-bold leading-tight">{formatRupees(artwork.price)}</span>
               <span className="text-ink/75">Includes all taxes. Free delivery in India.</span>
             </p>
             {artwork.stock > 0 && artwork.stock < 5 && (
-              <p className="mt-2 inline-block rounded-full bg-turmeric px-3 py-0.5 font-semibold">
-                Only {artwork.stock} left
-              </p>
+              <Chip color="secondary" label={`Only ${artwork.stock} left`} sx={{ mt: 1 }} />
             )}
 
             <AddToCartButton artwork={serializableArtwork} />
 
             <p className="mt-4">
               Want another size, colour or design?{' '}
-              <Link href={`/custom-orders?like=${artwork.id}`} className="link">
+              <MuiLink component={NextLink} href={`/custom-orders?like=${artwork.id}`} sx={{ fontWeight: 600 }}>
                 Ask for a custom order
-              </Link>
+              </MuiLink>
             </p>
 
             <PincodeChecker shopState={process.env.SHOP_STATE} />
 
-            <div className="mt-5 divide-y divide-edge border-y border-edge">
+            <div className="mt-5 border-y border-edge">
               {artwork.description && (
                 <Fold title="About this piece" isOpen>
                   <p className="whitespace-pre-line leading-relaxed">{artwork.description}</p>
@@ -190,7 +203,7 @@ export default async function ArtworkPage({ params }: Props) {
                   <ul className="space-y-1">
                     {boxContents.map((line) => (
                       <li key={line} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-leaf" />
+                        <CheckIcon fontSize="small" color="success" sx={{ mt: 0.25 }} />
                         {line}
                       </li>
                     ))}
@@ -227,13 +240,12 @@ export default async function ArtworkPage({ params }: Props) {
       {sortedSimilar.length > 0 && (
         <section aria-labelledby="also-like" className="bg-white py-7 lg:py-10">
           <div className="wrap mb-4 flex flex-wrap items-center justify-between gap-x-8 lg:mb-6">
-            <h2 id="also-like" className="title">
+            <Typography id="also-like" variant="h1" component="h2">
               You may also like
-            </h2>
-            <Link href="/shop" className="link group inline-flex min-h-11 items-center gap-2">
+            </Typography>
+            <Button component={NextLink} href="/shop" endIcon={<ArrowForwardIcon />}>
               See everything
-              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1.5" />
-            </Link>
+            </Button>
           </div>
           <ul className="row-scroll mx-auto max-w-[84rem] gap-3 scroll-px-4 px-4 md:grid md:grid-cols-4 md:gap-5 md:px-6 lg:gap-6 lg:px-8">
             {sortedSimilar.map((similar) => (
@@ -252,12 +264,17 @@ export default async function ArtworkPage({ params }: Props) {
 /** A part of the page that opens and closes. */
 function Fold({ title, isOpen, children }: { title: string; isOpen?: boolean; children: React.ReactNode }) {
   return (
-    <details open={isOpen} className="fold group">
-      <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-bold [&::-webkit-details-marker]:hidden">
+    <Accordion
+      defaultExpanded={isOpen}
+      sx={{ bgcolor: 'transparent', '&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' } }}
+    >
+      <AccordionSummary
+        expandIcon={<ExpandMoreIcon />}
+        sx={{ px: 0, minHeight: 52, fontSize: '1.0625rem', fontWeight: 700 }}
+      >
         {title}
-        <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="pb-4">{children}</div>
-    </details>
+      </AccordionSummary>
+      <AccordionDetails sx={{ px: 0, pt: 0 }}>{children}</AccordionDetails>
+    </Accordion>
   );
 }

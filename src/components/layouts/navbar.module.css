@@ -36,36 +36,6 @@
   scale: 1 1;
 }
 
-.icon {
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 999rem;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.icon:hover {
-  background: rgb(255 246 230 / 0.14);
-}
-
-.count {
-  position: absolute;
-  top: 0.15rem;
-  right: 0.1rem;
-  min-width: 1.2rem;
-  padding-inline: 0.25rem;
-  border-radius: 999rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2rem;
-  text-align: center;
-  color: var(--ink);
-  background: var(--turmeric);
-}
-
 .search {
   position: absolute;
   inset: 0;

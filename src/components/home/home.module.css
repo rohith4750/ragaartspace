@@ -188,65 +188,6 @@
   background: var(--ink);
 }
 
-.swatch {
-  position: relative;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0.4rem;
-  cursor: pointer;
-}
-
-.swatch input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.swatch input + span {
-  display: block;
-  height: 100%;
-  border: 2px solid rgb(255 255 255 / 0.55);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.swatch input:checked + span {
-  outline: 3px solid var(--turmeric);
-  outline-offset: 2px;
-}
-
-.swatch input:focus-visible + span,
-.wallPhoto:focus-within {
-  outline: 3px solid white;
-  outline-offset: 2px;
-}
-
-.anyColor {
-  background: conic-gradient(#e33, #fb3, #7c3, #3bb, #46d, #c4c, #e33);
-}
-
-.wallPhoto {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
-.wallPhoto input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
 .patches {
   display: grid;
 }

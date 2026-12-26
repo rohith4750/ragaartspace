@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import { formatRupees, toRupees } from '@/lib/money';
 import type { PaymentDetails } from '@/lib/orders';
 import { payForOrder } from '@/lib/pay';
@@ -33,15 +35,10 @@ export default function PayNow({ orderId, token, payment }: Props) {
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={isPaying}
-        className="btn btn-red"
-      >
+      <Button variant="contained" onClick={handleClick} disabled={isPaying}>
         {isPaying ? 'Waiting for payment...' : `Pay ${formatRupees(toRupees(payment.amountPaise))}`}
-      </button>
-      {message && <p role="alert" className="font-medium text-kumkum">{message}</p>}
+      </Button>
+      {message && <Alert severity="warning">{message}</Alert>}
     </div>
   );
 }

@@ -2,7 +2,21 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Music, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
+import Close from '@mui/icons-material/Close';
+import MusicNote from '@mui/icons-material/MusicNote';
+import Pause from '@mui/icons-material/Pause';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import VolumeOff from '@mui/icons-material/VolumeOff';
+import VolumeUp from '@mui/icons-material/VolumeUp';
+import Card from '@mui/material/Card';
+import Fab from '@mui/material/Fab';
+import Grow from '@mui/material/Grow';
+import IconButton from '@mui/material/IconButton';
+import Slider from '@mui/material/Slider';
+import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
 import { useMusic } from '@/store/useMusic';
 
 const SOUNDSCAPES = [
@@ -51,80 +65,76 @@ export default function ZenSoundscape() {
 
   return (
     <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-3 max-lg:hidden">
-      {isOpen && (
-        <div className="card w-64 p-4 shadow-2xl">
-          <div className="flex items-center justify-between">
-            <h2 className="title-small">Music</h2>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label="Close music"
-              className="-mr-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-rice"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+      <Grow in={isOpen} unmountOnExit style={{ transformOrigin: 'bottom right' }}>
+        <Card elevation={12} variant="elevation" sx={{ width: '17rem', p: 2 }}>
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography variant="h6" component="h2">
+              Music
+            </Typography>
+            <IconButton size="small" edge="end" onClick={() => setIsOpen(false)} aria-label="Close music">
+              <Close />
+            </IconButton>
+          </Stack>
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            color="primary"
+            size="small"
+            value={sound}
+            // Choosing the sound that is already on gives null, and starts it again.
+            onChange={(_, id: string | null) => {
+              if (id) setSound(id);
+              setIsPlaying(true);
+            }}
+            aria-label="Sound"
+            sx={{ mt: 1 }}
+          >
             {SOUNDSCAPES.map(({ id, name }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setSound(id);
-                  setIsPlaying(true);
-                }}
-                aria-pressed={sound === id}
-                className={`cursor-pointer rounded-2xl border-[1.5px] px-2 py-2.5 text-[0.9375rem] font-medium leading-tight ${sound === id ? 'border-kumkum bg-rice' : 'border-edge hover:border-kumkum'}`}
-              >
+              <ToggleButton key={id} value={id}>
                 {name}
-              </button>
+              </ToggleButton>
             ))}
-          </div>
+          </ToggleButtonGroup>
 
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
+          <Stack direction="row" spacing={1} sx={{ mt: 1.5, pr: 1, alignItems: 'center' }}>
+            <Fab
+              size="small"
+              color="primary"
               onClick={() => setIsPlaying(!isPlaying)}
               aria-label={isPlaying ? 'Pause music' : 'Play music'}
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-kumkum text-rice hover:bg-floor"
+              sx={{ flexShrink: 0, boxShadow: 'none' }}
             >
-              {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 translate-x-0.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsMuted(!isMuted)}
-              aria-label={isSilent ? 'Sound on' : 'Sound off'}
-              className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center"
-            >
-              {isSilent ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </button>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.05"
+              {isPlaying ? <Pause /> : <PlayArrow />}
+            </Fab>
+            <IconButton onClick={() => setIsMuted(!isMuted)} aria-label={isSilent ? 'Sound on' : 'Sound off'}>
+              {isSilent ? <VolumeOff /> : <VolumeUp />}
+            </IconButton>
+            <Slider
+              size="small"
+              min={0}
+              max={1}
+              step={0.05}
               value={isMuted ? 0 : volume}
-              onChange={(e) => {
-                setVolume(parseFloat(e.target.value));
+              onChange={(_, value) => {
+                setVolume(value as number);
                 setIsMuted(false);
               }}
               aria-label="Volume"
-              className="w-full cursor-pointer accent-kumkum"
             />
-          </div>
-        </div>
-      )}
+          </Stack>
+        </Card>
+      </Grow>
 
-      <button
-        type="button"
+      <Fab
+        color={isPlaying ? 'success' : 'secondary'}
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-label="Music"
-        className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-full shadow-lg transition-colors [--focus:var(--ink)] ${isPlaying ? 'bg-leaf text-rice' : 'bg-turmeric text-ink hover:bg-rice'}`}
+        sx={{ width: 48, height: 48 }}
       >
-        <Music className="h-5 w-5" />
-      </button>
+        <MusicNote />
+      </Fab>
     </div>
   );
 }

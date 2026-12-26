@@ -1,3 +1,7 @@
+import Instagram from '@mui/icons-material/Instagram';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import NextLink from '@/components/ui/NextLink';
 import Image from 'next/image';
 import Link from 'next/link';
 import { INSTAGRAM_URL } from '@/lib/contact';
@@ -25,7 +29,9 @@ export default function Doorstep() {
           <p lang="te" className={styles.telugu}>
             మన ఇంటికి మన కళ
           </p>
-          <h1 className={styles.headline}>Hand-painted Telugu art for your home</h1>
+          <Typography variant="h1" className={styles.headline}>
+            Hand-painted Telugu art for your home
+          </Typography>
         </div>
 
         <TodaysMuggu today={drawMuggu(indianDay())}>
@@ -45,26 +51,28 @@ export default function Doorstep() {
         </TodaysMuggu>
 
         <div className={styles.invite}>
-          <p className="max-w-[31rem] text-[1.0625rem] leading-relaxed lg:text-lg">
+          <Typography className="max-w-[31rem] text-[1.0625rem] leading-relaxed lg:text-lg">
             Trays, Little Ganeshas, frames and paintings, all made by hand. Pick one that is ready, or
             ask us to paint your idea.
-          </p>
+          </Typography>
           <div className="flex flex-wrap gap-3 max-lg:order-first">
-            <Link href="/shop" className="btn btn-sun">
+            <Button variant="contained" color="secondary" size="large" component={NextLink} href="/shop">
               Shop all art
-            </Link>
-            <Link href="/custom-orders" className="btn btn-line">
+            </Button>
+            <Button variant="outlined" color="inherit" size="large" component={NextLink} href="/custom-orders">
               Custom order
-            </Link>
+            </Button>
           </div>
-          <a
+          <Button
+            color="inherit"
+            startIcon={<Instagram />}
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="self-start py-2 underline decoration-rice/50 underline-offset-4 hover:decoration-rice"
+            sx={{ alignSelf: 'flex-start', px: 1, fontWeight: 500, whiteSpace: 'normal' }}
           >
             3,900+ people follow our work on Instagram
-          </a>
+          </Button>
         </div>
       </div>
     </section>

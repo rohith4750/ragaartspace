@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardActionArea from '@mui/material/CardActionArea';
+import MuiLink from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import StatusBadge from '@/components/orders/StatusBadge';
 import Empty from '@/components/ui/Empty';
+import NextLink from '@/components/ui/NextLink';
 import PageHeader from '@/components/ui/PageHeader';
 import Photo from '@/components/ui/Photo';
 import { authOptions } from '@/lib/auth';
@@ -30,40 +35,43 @@ export default async function MyOrdersPage() {
       <div className="wrap flex-1 py-5 lg:py-8">
         {orders.length === 0 ? (
           <Empty title="No orders yet" text="You have not ordered anything with this account." muggu={3}>
-            <Link href="/shop" className="btn btn-red">
+            <Button component={NextLink} href="/shop" variant="contained">
               Go to the shop
-            </Link>
+            </Button>
           </Empty>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
             {orders.map((order) => (
               <li key={order.id} className="min-w-0">
-                <Link
-                  href={`/orders/${order.id}`}
-                  className="card flex h-full items-center gap-4 p-3 transition-colors hover:border-kumkum"
-                >
-                  {order.items.length > 0 && (
-                    <Photo
-                      src={order.items[0].imageUrl}
-                      alt=""
-                      sizes="6rem"
-                      className="h-24 w-20 shrink-0 rounded-2xl bg-rice object-cover"
-                    />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                      <span className="font-bold">#{orderNumber(order.id)}</span>
-                      <StatusBadge status={order.orderStatus} />
+                <Card sx={{ height: '100%' }}>
+                  <CardActionArea
+                    component={NextLink}
+                    href={`/orders/${order.id}`}
+                    className="flex h-full items-center justify-start gap-4 p-3"
+                  >
+                    {order.items.length > 0 && (
+                      <Photo
+                        src={order.items[0].imageUrl}
+                        alt=""
+                        sizes="6rem"
+                        className="h-24 w-20 shrink-0 rounded-2xl bg-rice object-cover"
+                      />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <span className="font-bold">#{orderNumber(order.id)}</span>
+                        <StatusBadge status={order.orderStatus} />
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 leading-snug">
+                        {order.items.map((item) => `${item.title} × ${item.quantity}`).join(', ')}
+                      </span>
+                      <span className="mt-1 flex justify-between gap-3">
+                        <Typography component="span" color="textSecondary">{formatDate(order.createdAt)}</Typography>
+                        <span className="font-bold">{formatRupees(order.amount)}</span>
+                      </span>
                     </span>
-                    <span className="mt-0.5 line-clamp-2 leading-snug">
-                      {order.items.map((item) => `${item.title} × ${item.quantity}`).join(', ')}
-                    </span>
-                    <span className="mt-1 flex justify-between gap-3">
-                      <span className="text-ink/75">{formatDate(order.createdAt)}</span>
-                      <span className="font-bold">{formatRupees(order.amount)}</span>
-                    </span>
-                  </span>
-                </Link>
+                  </CardActionArea>
+                </Card>
               </li>
             ))}
           </ul>
@@ -71,9 +79,9 @@ export default async function MyOrdersPage() {
 
         <p className="mt-5">
           Ordered without logging in?{' '}
-          <Link href="/orders/track" className="link">
+          <MuiLink component={NextLink} href="/orders/track" sx={{ fontWeight: 600 }}>
             Find it with your order number
-          </Link>
+          </MuiLink>
         </p>
       </div>
     </>

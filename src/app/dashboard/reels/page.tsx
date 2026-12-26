@@ -1,23 +1,45 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Film, Loader2, Plus, Sparkles, Trash2, Eye } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Add from '@mui/icons-material/Add';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardActions from '@mui/material/CardActions';
+import CardContent from '@mui/material/CardContent';
+import CardMedia from '@mui/material/CardMedia';
+import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Grid from '@mui/material/Grid';
+import MenuItem from '@mui/material/MenuItem';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { useNotify } from '@/components/providers/NotifyProvider';
+import { sendJson } from '@/lib/send-json';
 import { VIDEO_TOPICS } from '@/lib/shop';
 import { Reel } from '@/types';
 
+const NEW_VIDEO = { title: '', youtubeId: '', category: VIDEO_TOPICS[0] as string, description: '' };
+type Errors = Partial<Record<keyof typeof NEW_VIDEO, string>>;
+
+const CARD = { xs: 12, sm: 6, lg: 4, xl: 3 };
+
 export default function AdminReelsPage() {
   const queryClient = useQueryClient();
-  const [showAddForm, setShowAddForm] = useState(false);
-  
-  // New Reel inputs
-  const [title, setTitle] = useState('');
-  const [youtubeId, setYoutubeId] = useState('');
-  const [category, setCategory] = useState<string>(VIDEO_TOPICS[0]);
-  const [description, setDescription] = useState('');
+  const notify = useNotify();
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [video, setVideo] = useState(NEW_VIDEO);
+  const [errors, setErrors] = useState<Errors>({});
 
-  // Fetch posted reels
-  const { data: reels = [], isLoading } = useQuery<Reel[]>({
+  const { data: reels = [], isLoading, error } = useQuery<Reel[]>({
     queryKey: ['admin-reels'],
     queryFn: async () => {
       const res = await fetch('/api/reels');
@@ -26,197 +48,148 @@ export default function AdminReelsPage() {
     },
   });
 
-  // Mutation to post new reel
-  const postMutation = useMutation({
-    mutationFn: async (newReel: { title: string; youtubeId: string; category: string; description: string }) => {
-      const res = await fetch('/api/reels', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newReel),
-      });
-      if (!res.ok) throw new Error('Failed to post new reel');
-      return res.json();
-    },
+  const postVideo = useMutation({
+    mutationFn: () => sendJson('/api/reels', video),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-reels'] });
-      // Reset form
-      setTitle('');
-      setYoutubeId('');
-      setDescription('');
-      setShowAddForm(false);
-    },
-    onError: (err: any) => {
-      alert(err.message || 'Error occurred posting reel');
+      setIsFormOpen(false);
+      setVideo(NEW_VIDEO);
+      notify('Video published');
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !youtubeId.trim() || !description.trim()) {
-      alert('Please fill out all fields');
-      return;
-    }
-    postMutation.mutate({
-      title,
-      youtubeId,
-      category,
-      description,
-    });
+  const openForm = () => {
+    setErrors({});
+    postVideo.reset();
+    setIsFormOpen(true);
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const found: Errors = {};
+    if (!video.title.trim()) found.title = 'Please enter a title.';
+    if (!video.youtubeId.trim()) found.youtubeId = 'Please paste the link of the video.';
+    if (!video.description.trim()) found.description = 'Please write what the video shows.';
+    setErrors(found);
+    if (Object.keys(found).length === 0) postVideo.mutate();
+  };
+
+  /** What every field of the form has in common. */
+  const field = (name: keyof typeof NEW_VIDEO, hint?: string) => ({
+    required: true,
+    value: video[name],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setVideo({ ...video, [name]: e.target.value }),
+    error: !!errors[name],
+    helperText: errors[name] ?? hint,
+  });
+
   return (
-    <div className="space-y-6">
-      {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Videos</h1>
-          <p className="text-sm text-brand-dark/60">
-            Show your YouTube Shorts on the Videos page.
-          </p>
-        </div>
+    <>
+      <AdminPageHeader title="Videos" text="Show your YouTube Shorts on the Videos page.">
+        <Button variant="contained" startIcon={<Add />} onClick={openForm}>
+          Add video
+        </Button>
+      </AdminPageHeader>
 
-        <button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase py-3 px-5 rounded-2xl transition-all duration-300 shadow-xs flex items-center space-x-2 cursor-pointer self-start"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{showAddForm ? 'View All' : 'Post Reel'}</span>
-        </button>
-      </div>
-
-      {showAddForm ? (
-        /* Post Reel Form */
-        <div className="max-w-2xl bg-brand-card border border-[#EAE3DB] rounded-3xl p-6 md:p-8 shadow-xs">
-          <h2 className="font-serif text-xl text-brand-dark border-b border-[#F8F4EF] pb-3 mb-6 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-brand-accent animate-pulse" />
-            Publish YouTube Short / Reel
-          </h2>
-
-          <form onSubmit={handleSubmit} className="space-y-5 text-xs text-brand-dark">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <label className="font-semibold uppercase tracking-wider text-[10px] text-brand-dark/60">Reel Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Trust God's Plan ✨"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="font-semibold uppercase tracking-wider text-[10px] text-brand-dark/60">Category / Vibe</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 focus:outline-hidden focus:border-brand-accent text-brand-dark"
-                >
-                  {VIDEO_TOPICS.map((topic) => (
-                    <option key={topic}>{topic}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="font-semibold uppercase tracking-wider text-[10px] text-brand-dark/60">YouTube Short URL or ID</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. https://youtube.com/shorts/aI3olODT-tk or just aI3olODT-tk"
-                value={youtubeId}
-                onChange={(e) => setYoutubeId(e.target.value)}
-                className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 focus:outline-hidden focus:border-brand-accent text-brand-dark font-mono"
-              />
-              <span className="text-[10px] text-brand-dark/45 block mt-1">
-                Supports full YouTube URLs. We will automatically extract the 11-character video ID.
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <label className="font-semibold uppercase tracking-wider text-[10px] text-brand-dark/60">Description</label>
-              <textarea
-                rows={4}
-                required
-                placeholder="What does the video show?"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl px-4 py-3 focus:outline-hidden focus:border-brand-accent text-brand-dark leading-relaxed"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={postMutation.isPending}
-              className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-bold tracking-widest uppercase py-3.5 rounded-full transition-all duration-300 shadow-xs flex items-center justify-center space-x-2 cursor-pointer"
-            >
-              {postMutation.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <span>Publish to Storefront Blog</span>
-              )}
-            </button>
-          </form>
-        </div>
+      {error ? (
+        <Alert severity="error">Failed to load videos. Please refresh the page.</Alert>
+      ) : isLoading ? (
+        <Grid container spacing={2}>
+          {[0, 1, 2, 3].map((i) => (
+            <Grid key={i} size={CARD}>
+              <Skeleton variant="rounded" height={280} />
+            </Grid>
+          ))}
+        </Grid>
+      ) : reels.length === 0 ? (
+        <Alert severity="info">No videos yet. Use “Add video” to show your first one.</Alert>
       ) : (
-        /* Reels Listing Table */
-        <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-xs p-6 overflow-hidden">
-          {isLoading ? (
-            <div className="space-y-4 py-8 animate-pulse">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-12 bg-[#EAE3DB]/30 rounded-xl" />
-              ))}
-            </div>
-          ) : reels.length === 0 ? (
-            <div className="text-center py-12 text-brand-dark/50 font-serif">
-              No custom reels published yet. Click "Post Reel" to publish your first process clip!
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="text-[10px] uppercase tracking-widest text-brand-dark/40 border-b border-[#F8F4EF] pb-3">
-                    <th className="pb-3 font-semibold">Title</th>
-                    <th className="pb-3 font-semibold">Vibe / Category</th>
-                    <th className="pb-3 font-semibold">YouTube ID</th>
-                    <th className="pb-3 font-semibold">Publish Date</th>
-                    <th className="pb-3 font-semibold text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F8F4EF] text-brand-dark/80">
-                  {reels.map((reel) => (
-                    <tr key={reel.id} className="hover:bg-brand-light/35 transition-colors">
-                      <td className="py-4 font-semibold text-brand-dark">{reel.title}</td>
-                      <td className="py-4">
-                        <span className="bg-brand-accent/15 text-brand-dark font-medium tracking-wide uppercase px-2.5 py-0.5 rounded-full text-[9px]">
-                          {reel.category}
-                        </span>
-                      </td>
-                      <td className="py-4 font-mono">{reel.youtubeId}</td>
-                      <td className="py-4 text-brand-dark/50">
-                        {new Date(reel.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="py-4 text-right">
-                        <a
-                          href={`https://youtube.com/shorts/${reel.youtubeId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center text-brand-accent hover:text-brand-accent-hover p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer mr-2"
-                          title="Preview video"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <Grid container spacing={2}>
+          {reels.map((reel) => (
+            <Grid key={reel.id} size={CARD}>
+              <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <CardMedia
+                  component="img"
+                  image={`https://i.ytimg.com/vi/${reel.youtubeId}/hqdefault.jpg`}
+                  alt=""
+                  loading="lazy"
+                  sx={{ height: 170 }}
+                />
+                <CardContent sx={{ flex: 1 }}>
+                  <Typography variant="h6" component="h2">
+                    {reel.title}
+                  </Typography>
+                  <Stack direction="row" spacing={1} sx={{ my: 1, alignItems: 'center' }}>
+                    <Chip size="small" label={reel.category} />
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      {new Date(reel.createdAt).toLocaleDateString('en-IN')}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
+                    YouTube ID: {reel.youtubeId}
+                  </Typography>
+                </CardContent>
+                <CardActions>
+                  <Button
+                    size="small"
+                    href={`https://youtube.com/shorts/${reel.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    startIcon={<PlayArrow />}
+                  >
+                    Watch
+                  </Button>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
       )}
-    </div>
+
+      <Dialog
+        open={isFormOpen}
+        onClose={() => !postVideo.isPending && setIsFormOpen(false)}
+        fullWidth
+        maxWidth="sm"
+        aria-labelledby="video-title"
+        slotProps={{ paper: { component: 'form', onSubmit: handleSubmit, noValidate: true } as object }}
+      >
+        <DialogTitle id="video-title">Add a YouTube Short</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {postVideo.error && <Alert severity="error">{postVideo.error.message}</Alert>}
+            <TextField label="Title" placeholder="e.g. Trust God's Plan ✨" {...field('title')} />
+            <TextField select label="Topic" {...field('category')}>
+              {VIDEO_TOPICS.map((topic) => (
+                <MenuItem key={topic} value={topic}>
+                  {topic}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              label="YouTube link or ID"
+              placeholder="e.g. https://youtube.com/shorts/aI3olODT-tk"
+              {...field('youtubeId', 'Paste the whole link, or only the 11 characters of the video ID.')}
+            />
+            <TextField
+              label="Description"
+              multiline
+              minRows={4}
+              placeholder="What does the video show?"
+              {...field('description')}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button color="inherit" onClick={() => setIsFormOpen(false)} disabled={postVideo.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" loading={postVideo.isPending}>
+            Publish
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }

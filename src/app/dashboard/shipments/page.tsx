@@ -1,11 +1,33 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { Loader2, Check, Edit, ExternalLink, Calendar, Search } from 'lucide-react';
+import NextLink from 'next/link';
+import Edit from '@mui/icons-material/Edit';
+import OpenInNew from '@mui/icons-material/OpenInNew';
+import Alert from '@mui/material/Alert';
+import Autocomplete from '@mui/material/Autocomplete';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip, { type ChipProps } from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import Link from '@mui/material/Link';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { useNotify } from '@/components/providers/NotifyProvider';
 import { useAdminAction, useAdminOrders } from '@/hooks/useAdminOrders';
-import { courierTrackingUrl } from '@/lib/couriers';
-import { DISPATCHED_STATUSES, ORDER_STATUS } from '@/lib/order-status';
+import { COURIERS, courierTrackingUrl } from '@/lib/couriers';
+import { DISPATCHED_STATUSES, ORDER_STATUS, orderNumber } from '@/lib/order-status';
 import { Order, Shipment } from '@/types';
 
 // Extended type to include parent order
@@ -13,281 +35,271 @@ interface ExtendedShipment extends Shipment {
   order: Order;
 }
 
+const STATUSES = ['Shipped', 'In Transit', 'Out For Delivery', 'Delivered', 'Failed'];
+
+const COLOURS: Record<string, ChipProps['color']> = {
+  Delivered: 'success',
+  Failed: 'error',
+  'Out For Delivery': 'secondary',
+  'In Transit': 'info',
+};
+
+const asDate = (value?: string | Date | null) => (value ? new Date(value) : null);
+const showDate = (value: Date | null) => value?.toLocaleDateString('en-IN') ?? '';
+
 export default function AdminShipmentsPage() {
   const { data: orders = [], isLoading, error } = useAdminOrders();
   const updateShipment = useAdminAction();
+  const notify = useNotify();
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('md'));
   const [filterStatus, setFilterStatus] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
-  
-  // Status edit controls
-  const [editingShipmentId, setEditingShipmentId] = useState<string | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState('');
-  const [editingCarrier, setEditingCarrier] = useState('');
-  const [editingTrackingId, setEditingTrackingId] = useState('');
+
+  const [editing, setEditing] = useState<ExtendedShipment | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [status, setStatus] = useState('');
+  const [courier, setCourier] = useState('');
+  const [trackingId, setTrackingId] = useState('');
 
   // Only orders that have really left the studio
   const allShipments: ExtendedShipment[] = orders
     .filter((order) => DISPATCHED_STATUSES.includes(order.orderStatus))
     .flatMap((order) => order.shipments.map((shipment) => ({ ...shipment, order })));
+  const shipments = allShipments.filter(
+    (shipment) => filterStatus === 'All' || shipment.currentStatus === filterStatus
+  );
 
-  // Apply filters and search queries
-  const filteredShipments = allShipments.filter((shipment) => {
-    // Status Filter
-    const matchesStatus = filterStatus === 'All' || shipment.currentStatus === filterStatus;
-    
-    // Search Query (Customer Name, Order ID, Tracking ID, Courier Partner)
-    const query = searchQuery.toLowerCase();
-    const matchesSearch = 
-      shipment.order.customerName.toLowerCase().includes(query) ||
-      shipment.order.id.toLowerCase().includes(query) ||
-      shipment.trackingId.toLowerCase().includes(query) ||
-      shipment.courierPartner.toLowerCase().includes(query);
-
-    return matchesStatus && matchesSearch;
-  });
-
-  const handleEditClick = (shipment: ExtendedShipment) => {
-    setEditingShipmentId(shipment.id);
-    setSelectedStatus(shipment.currentStatus);
-    setEditingCarrier(shipment.courierPartner);
-    setEditingTrackingId(shipment.trackingId);
+  const handleEdit = (shipment: ExtendedShipment) => {
+    setEditing(shipment);
+    setStatus(shipment.currentStatus);
+    setCourier(shipment.courierPartner);
+    setTrackingId(shipment.trackingId);
+    updateShipment.reset();
+    setIsEditOpen(true);
   };
 
-  const handleSaveClick = (orderId: string) => {
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
     updateShipment.mutate(
       {
-        url: `/api/orders/${orderId}`,
-        body: {
-          shipmentStatus: selectedStatus,
-          courierPartner: editingCarrier,
-          trackingId: editingTrackingId,
-        },
+        url: `/api/orders/${editing.order.id}`,
+        body: { shipmentStatus: status, courierPartner: courier, trackingId },
       },
       {
-        onSuccess: () => setEditingShipmentId(null),
-        onError: (err) => alert(err.message),
+        onSuccess: () => {
+          setIsEditOpen(false);
+          notify('Shipment saved');
+        },
       }
     );
   };
 
-  const statusOptions = ['All', 'Shipped', 'In Transit', 'Out For Delivery', 'Delivered', 'Failed'];
+  const trackingLink = (row: ExtendedShipment) => (
+    <Link
+      href={courierTrackingUrl(row.courierPartner, row.trackingId)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Open the page of the courier"
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, overflowWrap: 'anywhere' }}
+    >
+      {row.trackingId}
+      <OpenInNew sx={{ fontSize: 16 }} />
+    </Link>
+  );
+
+  const statusChip = (row: ExtendedShipment) => (
+    <Chip size="small" label={row.currentStatus.replace('_', ' ')} color={COLOURS[row.currentStatus] ?? 'warning'} />
+  );
+
+  const columns: GridColDef<ExtendedShipment>[] = [
+    {
+      field: 'id',
+      headerName: 'Shipment',
+      width: 110,
+      renderCell: ({ row }) => `#${orderNumber(row.id)}`,
+    },
+    {
+      field: 'order',
+      headerName: 'Order',
+      width: 110,
+      // The whole number, so that a search for any part of it works.
+      valueGetter: (_, row) => row.order.id,
+      renderCell: ({ row }) => (
+        <Link component={NextLink} href="/dashboard/orders">
+          #{orderNumber(row.order.id)}
+        </Link>
+      ),
+    },
+    {
+      field: 'customer',
+      headerName: 'Customer',
+      flex: 1,
+      minWidth: 160,
+      valueGetter: (_, row) => row.order.customerName,
+      renderCell: ({ row }) => (
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{row.order.customerName}</Typography>
+          <Typography variant="body2" noWrap sx={{ color: 'text.secondary' }} title={row.order.address}>
+            {row.order.address}
+          </Typography>
+          {isPhone && (
+            <Stack spacing={0.5} sx={{ alignItems: 'flex-start', mt: 0.5 }}>
+              <Typography variant="body2" component="div">
+                {row.courierPartner}, {trackingLink(row)}
+              </Typography>
+              {statusChip(row)}
+            </Stack>
+          )}
+        </Box>
+      ),
+    },
+    { field: 'courierPartner', headerName: 'Courier', width: 120 },
+    {
+      field: 'trackingId',
+      headerName: 'Tracking number',
+      width: 170,
+      renderCell: ({ row }) => trackingLink(row),
+    },
+    {
+      field: 'currentStatus',
+      headerName: 'Status',
+      width: 150,
+      renderCell: ({ row }) => statusChip(row),
+    },
+    {
+      field: 'shippedAt',
+      headerName: 'Shipped',
+      type: 'date',
+      width: 110,
+      valueGetter: (value: Shipment['shippedAt']) => asDate(value),
+      valueFormatter: showDate,
+    },
+    {
+      field: 'deliveredAt',
+      headerName: 'Delivered',
+      type: 'date',
+      width: 110,
+      valueGetter: (value: Shipment['deliveredAt']) => asDate(value),
+      valueFormatter: showDate,
+    },
+    {
+      field: 'actions',
+      headerName: 'Edit',
+      width: 70,
+      align: 'right',
+      headerAlign: 'right',
+      sortable: false,
+      filterable: false,
+      disableExport: true,
+      renderCell: ({ row }) =>
+        row.order.orderStatus !== ORDER_STATUS.RETURNED && (
+          <Tooltip title="Edit">
+            <IconButton onClick={() => handleEdit(row)} aria-label={`Edit the shipment of ${row.order.customerName}`}>
+              <Edit />
+            </IconButton>
+          </Tooltip>
+        ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header and Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        <div>
-          <h1 className="font-serif text-3xl text-brand-dark mb-2">Shipments</h1>
-          <p className="text-sm text-brand-dark/60">
-            Every parcel you sent, with its courier and tracking number.
-          </p>
-        </div>
+    <>
+      <AdminPageHeader title="Shipments" text="Every parcel you sent, with its courier and tracking number." />
 
-        {/* Search Bar */}
-        <div className="relative max-w-md w-full">
-          <input
-            type="text"
-            placeholder="Search customer, order, tracking ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-brand-light border border-[#EAE3DB] rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-hidden focus:border-brand-accent text-brand-dark placeholder:text-brand-dark/40"
+      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', mb: 2 }}>
+        {['All', ...STATUSES].map((name) => (
+          <Chip
+            key={name}
+            label={name}
+            onClick={() => setFilterStatus(name)}
+            aria-pressed={filterStatus === name}
+            color={filterStatus === name ? 'primary' : 'default'}
+            variant={filterStatus === name ? 'filled' : 'outlined'}
           />
-          <Search className="w-4 h-4 text-brand-dark/30 absolute left-3 top-3" />
-        </div>
-      </div>
-
-      {/* Filter Status Chips */}
-      <div className="flex flex-wrap gap-2">
-        {statusOptions.map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilterStatus(status)}
-            className={`px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
-              filterStatus === status
-                ? 'bg-brand-accent text-white shadow-xs'
-                : 'bg-brand-card border border-[#EAE3DB] text-brand-dark/70 hover:border-brand-accent hover:text-brand-dark'
-            }`}
-          >
-            {status}
-          </button>
         ))}
-      </div>
+      </Stack>
 
-      {/* Shipments Listing */}
-      <div className="bg-brand-card rounded-2xl border border-[#EAE3DB] shadow-xs p-6 overflow-hidden">
-        {isLoading ? (
-          <div className="space-y-4 py-8 animate-pulse">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-12 bg-[#EAE3DB]/30 rounded-xl" />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="text-center py-12 text-red-600 font-medium">
-            Failed to load shipments. Please refresh the page.
-          </div>
-        ) : filteredShipments.length === 0 ? (
-          <div className="text-center py-12 text-brand-dark/50 font-serif">
-            No shipments active in this filter.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="text-[10px] uppercase tracking-widest text-brand-dark/40 border-b border-[#F8F4EF] pb-3">
-                  <th className="pb-3 font-semibold">Shipment Key</th>
-                  <th className="pb-3 font-semibold">Order ID</th>
-                  <th className="pb-3 font-semibold">Customer</th>
-                  <th className="pb-3 font-semibold">Carrier / Partner</th>
-                  <th className="pb-3 font-semibold">Tracking Number</th>
-                  <th className="pb-3 font-semibold">Transit Status</th>
-                  <th className="pb-3 font-semibold">Logs / Timeline</th>
-                  <th className="pb-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F8F4EF] text-brand-dark/80">
-                {filteredShipments.map((shipment) => {
-                  const isEditing = editingShipmentId === shipment.id;
-                  
-                  return (
-                    <tr key={shipment.id} className="hover:bg-brand-light/35 transition-colors">
-                      {/* Shipment Key */}
-                      <td className="py-4 font-mono font-semibold">
-                        #{shipment.id.substring(0, 8).toUpperCase()}
-                      </td>
+      {error ? (
+        <Alert severity="error">Failed to load shipments. Please refresh the page.</Alert>
+      ) : (
+        <DataGrid
+          // Starts again with the columns that fit when the screen changes.
+          key={String(isPhone)}
+          rows={shipments}
+          columns={columns}
+          loading={isLoading}
+          showToolbar
+          disableRowSelectionOnClick
+          getRowHeight={() => 'auto'}
+          pageSizeOptions={[10, 25, 50, 100]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+            columns: {
+              columnVisibilityModel: isPhone
+                ? {
+                    id: false,
+                    order: false,
+                    courierPartner: false,
+                    trackingId: false,
+                    currentStatus: false,
+                    shippedAt: false,
+                    deliveredAt: false,
+                  }
+                : { id: false },
+            },
+            // The search also looks in columns that are hidden.
+            filter: { filterModel: { items: [], quickFilterExcludeHiddenColumns: false } },
+          }}
+          slotProps={{ toolbar: { csvOptions: { fileName: 'shipments', allColumns: true } } }}
+          localeText={{ noRowsLabel: 'No shipments here.' }}
+          sx={{ '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', py: 0.75 }, minHeight: 240 }}
+        />
+      )}
 
-                      {/* Parent Order Link */}
-                      <td className="py-4 font-mono">
-                        <Link 
-                          href="/dashboard/orders" 
-                          className="text-brand-accent hover:underline"
-                        >
-                          #{shipment.order.id.substring(0, 8).toUpperCase()}
-                        </Link>
-                      </td>
-
-                      {/* Patron Info */}
-                      <td className="py-4">
-                        <span className="block text-brand-dark font-medium">{shipment.order.customerName}</span>
-                        <span className="block text-[10px] text-brand-dark/50 truncate max-w-[150px]">{shipment.order.address}</span>
-                      </td>
-
-                      {/* Carrier */}
-                      <td className="py-4 font-serif">
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            value={editingCarrier}
-                            onChange={(e) => setEditingCarrier(e.target.value)}
-                            className="bg-brand-light border border-[#EAE3DB] rounded-lg px-2 py-1 text-xs text-brand-dark font-sans w-24"
-                          />
-                        ) : (
-                          shipment.courierPartner
-                        )}
-                      </td>
-
-                      {/* Tracking ID */}
-                      <td className="py-4 font-mono">
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            value={editingTrackingId}
-                            onChange={(e) => setEditingTrackingId(e.target.value)}
-                            className="bg-brand-light border border-[#EAE3DB] rounded-lg px-2 py-1 text-xs text-brand-dark w-32"
-                          />
-                        ) : (
-                          <div className="flex items-center gap-1">
-                            <span>{shipment.trackingId}</span>
-                            <a
-                              href={courierTrackingUrl(shipment.courierPartner, shipment.trackingId)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-brand-dark/40 hover:text-brand-accent transition-colors"
-                              title="Live carrier page lookup"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-4">
-                        {isEditing ? (
-                          <select
-                            value={selectedStatus}
-                            onChange={(e) => setSelectedStatus(e.target.value)}
-                            className="bg-brand-light border border-[#EAE3DB] rounded-lg px-2 py-1 text-xs text-brand-dark"
-                          >
-                            <option value="Shipped">Shipped</option>
-                            <option value="In Transit">In Transit</option>
-                            <option value="Out For Delivery">Out For Delivery</option>
-                            <option value="Delivered">Delivered</option>
-                            <option value="Failed">Failed</option>
-                          </select>
-                        ) : (
-                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${
-                            shipment.currentStatus === 'Delivered'
-                              ? 'bg-green-100 text-green-800'
-                              : shipment.currentStatus === 'Failed'
-                              ? 'bg-red-100 text-red-800'
-                              : shipment.currentStatus === 'Out For Delivery'
-                              ? 'bg-purple-100 text-purple-800'
-                              : shipment.currentStatus === 'In Transit'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            {shipment.currentStatus.replace('_', ' ')}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Timeline dates */}
-                      <td className="py-4 text-[10px] text-brand-dark/60 font-sans space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-brand-dark/30" />
-                          <span>Shipped: {shipment.shippedAt ? new Date(shipment.shippedAt).toLocaleDateString() : 'N/A'}</span>
-                        </div>
-                        {shipment.deliveredAt && (
-                          <div className="flex items-center gap-1.5 text-emerald-700">
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Delivered: {new Date(shipment.deliveredAt).toLocaleDateString()}</span>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-4 text-right">
-                        {isEditing ? (
-                          <button
-                            onClick={() => handleSaveClick(shipment.order.id)}
-                            disabled={updateShipment.isPending}
-                            className="text-emerald-600 hover:text-emerald-700 p-1.5 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                            title="Save shipment changes"
-                          >
-                            {updateShipment.isPending ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Check className="w-4 h-4" />
-                            )}
-                          </button>
-                        ) : shipment.order.orderStatus !== ORDER_STATUS.RETURNED && (
-                          <button
-                            onClick={() => handleEditClick(shipment)}
-                            className="text-brand-dark/60 hover:text-brand-accent p-1.5 hover:bg-brand-light rounded-lg transition-colors cursor-pointer"
-                            title="Edit shipment status"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
+      <Dialog
+        open={isEditOpen}
+        onClose={() => !updateShipment.isPending && setIsEditOpen(false)}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="shipment-title"
+        slotProps={{ paper: { component: 'form', onSubmit: handleSave } as object }}
+      >
+        <DialogTitle id="shipment-title">Parcel for {editing?.order.customerName}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {updateShipment.error && <Alert severity="error">{updateShipment.error.message}</Alert>}
+            <Autocomplete
+              freeSolo
+              options={COURIERS}
+              inputValue={courier}
+              onInputChange={(_, value) => setCourier(value)}
+              renderInput={(params) => <TextField {...params} label="Courier" required />}
+            />
+            <TextField
+              label="Tracking number"
+              required
+              value={trackingId}
+              onChange={(e) => setTrackingId(e.target.value)}
+            />
+            <TextField select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              {/* An older shipment may have a status that is no longer in the list. */}
+              {[...new Set([...STATUSES, status])].map((name) => (
+                <MenuItem key={name} value={name}>
+                  {name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button color="inherit" onClick={() => setIsEditOpen(false)} disabled={updateShipment.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" loading={updateShipment.isPending}>
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }

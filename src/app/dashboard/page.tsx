@@ -1,32 +1,59 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  DollarSign, 
-  FileText, 
-  Palette, 
-  Clock, 
-  Users, 
-  ArrowUpRight, 
-  ShoppingBag, 
-  ShieldAlert, 
-  Truck, 
-  TrendingUp, 
-  Compass,
-  ArrowRight
-} from 'lucide-react';
-import Link from 'next/link';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import CurrencyRupee from '@mui/icons-material/CurrencyRupee';
+import Group from '@mui/icons-material/Group';
+import LocalShipping from '@mui/icons-material/LocalShipping';
+import Palette from '@mui/icons-material/Palette';
+import ReceiptLong from '@mui/icons-material/ReceiptLong';
+import ShoppingBag from '@mui/icons-material/ShoppingBag';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
+import { BarChart } from '@mui/x-charts/BarChart';
+import { PieChart } from '@mui/x-charts/PieChart';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import StatusBadge from '@/components/orders/StatusBadge';
+import NextLink from '@/components/ui/NextLink';
 import { useAdminOrders } from '@/hooks/useAdminOrders';
-import { DISPATCHED_STATUSES, netRevenue, orderNumber, UNPAID_STATUSES } from '@/lib/order-status';
-import { AnalyticsData, Order, Artwork } from '@/types';
+import { indianDay } from '@/lib/dates';
+import { formatRupees } from '@/lib/money';
+import { DISPATCHED_STATUSES, netRevenue, ORDER_STATUS, orderNumber, UNPAID_STATUSES } from '@/lib/order-status';
+import type { AnalyticsData, Artwork, Order } from '@/types';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const STATUS_COLOURS: Record<string, string> = {
+  [ORDER_STATUS.PENDING]: '#f4b81c',
+  [ORDER_STATUS.PROCESSING]: '#4a90b8',
+  [ORDER_STATUS.SHIPPED]: '#7a5ea8',
+  [ORDER_STATUS.DELIVERED]: '#1e5a3c',
+  [ORDER_STATUS.RETURNED]: '#8a7a72',
+  [ORDER_STATUS.CANCELLED]: '#a8231b',
+};
 
 const itemTitles = (order: Order) =>
   order.items.map((item) => `${item.title} × ${item.quantity}`).join(', ');
 
 export default function DashboardOverviewPage() {
-  // Fetch analytics metrics
   const { data: stats, isLoading: statsLoading } = useQuery<AnalyticsData>({
     queryKey: ['admin-analytics'],
     queryFn: async () => {
@@ -35,13 +62,8 @@ export default function DashboardOverviewPage() {
       return res.json();
     },
   });
-
-  // Orders, without checkouts nobody has paid for
-  const { data: allOrders = [], isLoading: ordersLoading, dataUpdatedAt } = useAdminOrders();
-  const orders = allOrders.filter((o) => !UNPAID_STATUSES.includes(o.orderStatus));
-
-  // Fetch artworks
-  const { data: artworks = [], isLoading: artworksLoading } = useQuery<Artwork[]>({
+  const { data: allOrders = [], isLoading: ordersLoading, error: ordersError, dataUpdatedAt } = useAdminOrders();
+  const { data: artworks = [] } = useQuery<Artwork[]>({
     queryKey: ['admin-artworks-all'],
     queryFn: async () => {
       const res = await fetch('/api/artworks');
@@ -50,380 +72,376 @@ export default function DashboardOverviewPage() {
     },
   });
 
-  // Client-Side Intelligence Calculations (after refunds)
+  // Without checkouts nobody has paid for.
+  const orders = allOrders.filter((o) => !UNPAID_STATUSES.includes(o.orderStatus));
+  // After refunds.
   const paidOrders = orders.filter((o) => netRevenue(o) > 0);
+  const sales = (list: Order[]) => list.reduce((sum, o) => sum + netRevenue(o), 0);
 
-  // 1. Today's Revenue
-  const oneDayAgo = new Date();
-  oneDayAgo.setDate(oneDayAgo.getDate() - 1);
-  const todaysRevenue = paidOrders
-    .filter((o) => new Date(o.createdAt) >= oneDayAgo)
-    .reduce((sum, o) => sum + netRevenue(o), 0);
+  const lastDay = sales(paidOrders.filter((o) => +new Date(o.createdAt) >= dataUpdatedAt - DAY));
+  const averageOrder = paidOrders.length > 0 ? sales(paidOrders) / paidOrders.length : 0;
 
-  // 2. Average Order Value (AOV)
-  const averageOrderValue = paidOrders.length > 0 ? paidOrders.reduce((sum, o) => sum + netRevenue(o), 0) / paidOrders.length : 0;
+  const ordersByEmail = countBy(orders.map((o) => o.email.toLowerCase()));
+  const customers = Object.values(ordersByEmail);
+  const cameBack =
+    customers.length > 0 ? (customers.filter((count) => count > 1).length / customers.length) * 100 : 0;
 
-  // 3. Repeat Customer Rate
-  const emailCounts = orders.reduce((acc: { [key: string]: number }, o) => {
-    const email = o.email.toLowerCase();
-    acc[email] = (acc[email] || 0) + 1;
-    return acc;
-  }, {});
-  const totalUniqueCustomers = Object.keys(emailCounts).length;
-  const repeatCustomersCount = Object.values(emailCounts).filter((count) => count > 1).length;
-  const repeatCustomerRate = totalUniqueCustomers > 0 ? (repeatCustomersCount / totalUniqueCustomers) * 100 : 0;
+  const categorySales: Record<string, number> = {};
+  for (const item of paidOrders.flatMap((o) => o.items)) {
+    categorySales[item.category] = (categorySales[item.category] ?? 0) + item.unitPrice * item.quantity;
+  }
+  const bestCategory = Object.entries(categorySales).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'None yet';
 
-  // 4. Best category
-  const categorySales = paidOrders
-    .flatMap((o) => o.items)
-    .reduce((acc: { [key: string]: number }, item) => {
-      acc[item.category] = (acc[item.category] || 0) + item.unitPrice * item.quantity;
-      return acc;
-    }, {});
-  let bestCategory = 'N/A';
-  let maxCategorySales = 0;
-  Object.entries(categorySales).forEach(([cat, sales]) => {
-    if (sales > maxCategorySales) {
-      maxCategorySales = sales;
-      bestCategory = cat;
-    }
-  });
+  const carriers = Object.entries(
+    countBy(
+      orders
+        .filter((o) => DISPATCHED_STATUSES.includes(o.orderStatus))
+        .flatMap((o) => o.shipments[0]?.courierPartner || [])
+    )
+  );
 
-  // 5. Intelligent Smart Alerts
-  const alerts: { type: 'danger' | 'warning' | 'info'; title: string; desc: string }[] = [];
-  
-  // Low Stock Warnings
-  artworks.forEach((art) => {
-    if (art.stock <= 2 && art.stock > 0) {
-      alerts.push({
-        type: 'warning',
-        title: `Low stock: ${art.title}`,
-        desc: `Only ${art.stock} left.`
-      });
-    } else if (art.stock === 0) {
-      alerts.push({
-        type: 'danger',
-        title: `Sold out: ${art.title}`,
-        desc: `Customers cannot buy it now.`
-      });
-    }
-  });
-
-  // High-value Order Warnings
-  orders.forEach((o) => {
-    if (o.amount >= 15000) {
-      alerts.push({
-        type: 'info',
+  const alerts: { severity: 'error' | 'warning' | 'info'; title: string; text: string }[] = [
+    ...artworks
+      .filter(({ stock }) => stock <= 2)
+      .map(({ title, stock }) =>
+        stock > 0
+          ? { severity: 'warning' as const, title: `Low stock: ${title}`, text: `Only ${stock} left.` }
+          : { severity: 'error' as const, title: `Sold out: ${title}`, text: 'Customers cannot buy it now.' }
+      ),
+    ...orders
+      .filter(({ amount }) => amount >= 15000)
+      .map((o) => ({
+        severity: 'info' as const,
         title: 'Big order',
-        desc: `${o.customerName} bought ${itemTitles(o)} for ₹${o.amount.toLocaleString('en-IN')}.`
-      });
-    }
-  });
-
-  // Delayed Shipments (Shipped status but older than 5 days, or processing older than 4 days)
-  const fiveDaysAgo = new Date();
-  fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
-  orders.forEach((o) => {
-    if ((o.orderStatus === 'Pending' || o.orderStatus === 'Processing') && new Date(o.createdAt) < fiveDaysAgo) {
-      alerts.push({
-        type: 'danger',
+        text: `${o.customerName} bought ${itemTitles(o)} for ${formatRupees(o.amount)}.`,
+      })),
+    ...orders
+      .filter(
+        (o) =>
+          (o.orderStatus === ORDER_STATUS.PENDING || o.orderStatus === ORDER_STATUS.PROCESSING) &&
+          +new Date(o.createdAt) < dataUpdatedAt - 5 * DAY
+      )
+      .map((o) => ({
+        severity: 'error' as const,
         title: 'Late order',
-        desc: `Order #${orderNumber(o.id)} has been waiting for more than 5 days.`
-      });
-    }
-  });
+        text: `Order #${orderNumber(o.id)} has been waiting for more than 5 days.`,
+      })),
+  ];
 
-  // 6. Logistics Carrier Stats
-  const carrierCounts = orders.reduce((acc: { [key: string]: number }, o) => {
-    const carrier = o.shipments[0]?.courierPartner;
-    if (carrier && DISPATCHED_STATUSES.includes(o.orderStatus)) {
-      acc[carrier] = (acc[carrier] || 0) + 1;
-    }
-    return acc;
-  }, {});
-
-  const recentOrders = orders.slice(0, 5);
+  const cards = [
+    {
+      title: 'Sales',
+      value: formatRupees(stats?.totalRevenue ?? 0),
+      text: `Last 24 hours: ${formatRupees(lastDay)}`,
+      icon: CurrencyRupee,
+      color: 'primary.main',
+    },
+    {
+      title: 'Orders',
+      value: stats?.totalOrders ?? 0,
+      text: `${stats?.pendingOrders ?? 0} to prepare`,
+      icon: ReceiptLong,
+      color: 'info.main',
+    },
+    {
+      title: 'Products',
+      value: stats?.totalArtworks ?? 0,
+      text: `${artworks.filter(({ stock }) => stock === 0).length} sold out`,
+      icon: Palette,
+      color: 'secondary.dark',
+    },
+    {
+      title: 'On the way',
+      value: orders.filter((o) => o.orderStatus === ORDER_STATUS.SHIPPED).length,
+      text: 'With the courier',
+      icon: LocalShipping,
+      color: '#7a5ea8',
+    },
+    {
+      title: 'Customers',
+      value: stats?.totalCustomers ?? 0,
+      text: `${cameBack.toFixed(1)}% came back`,
+      icon: Group,
+      color: 'success.main',
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl md:text-4xl text-brand-dark tracking-wide">
-            Your shop today
-          </h1>
-          <p className="text-sm text-brand-dark/60 max-w-xl leading-relaxed mt-1">
-            Sales, orders and stock in one place.
-          </p>
-        </div>
-        <div className="text-xs text-brand-dark/50 bg-brand-card px-4 py-2 border border-[#EAE3DB] rounded-2xl self-start font-mono">
-          Updated: {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : '…'}
-        </div>
-      </div>
+    <>
+      <AdminPageHeader title="Your shop today" text="Sales, orders and stock in one place.">
+        <Chip
+          variant="outlined"
+          label={`Updated: ${dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : '…'}`}
+        />
+      </AdminPageHeader>
 
-      {/* Numbers */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-5">
-        {[
-          {
-            title: 'Sales',
-            value: stats ? `₹${stats.totalRevenue.toLocaleString('en-IN')}` : '₹0',
-            subtitle: `Today: ₹${todaysRevenue.toLocaleString('en-IN')}`,
-            icon: DollarSign,
-            color: 'text-emerald-600 bg-emerald-50 border-emerald-100',
-          },
-          {
-            title: 'Orders',
-            value: stats ? stats.totalOrders : 0,
-            subtitle: `${stats ? stats.pendingOrders : 0} to prepare`,
-            icon: FileText,
-            color: 'text-blue-600 bg-blue-50 border-blue-100',
-          },
-          {
-            title: 'Products',
-            value: stats ? stats.totalArtworks : 0,
-            subtitle: `${artworks.filter(a => a.stock === 0).length} sold out`,
-            icon: Palette,
-            color: 'text-brand-accent bg-brand-accent/10 border-brand-accent/20',
-          },
-          {
-            title: 'On the way',
-            value: orders.filter(o => o.orderStatus === 'Shipped').length,
-            subtitle: 'With the courier',
-            icon: Truck,
-            color: 'text-purple-600 bg-purple-50 border-purple-100',
-          },
-          {
-            title: 'Customers',
-            value: stats ? stats.totalCustomers : 0,
-            subtitle: `${repeatCustomerRate.toFixed(1)}% came back`,
-            icon: Users,
-            color: 'text-rose-600 bg-rose-50 border-rose-100',
-          },
-        ].map((card, i) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={i}
-              className="bg-brand-card p-4 lg:p-5 rounded-3xl border border-[#EAE3DB] flex flex-col justify-between shadow-2xs hover:shadow-xs transition-all duration-300 last:max-lg:col-span-2"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[10px] uppercase tracking-widest text-brand-dark/50 font-bold">
-                  {card.title}
-                </span>
-                <span className={`p-2 rounded-xl border ${card.color}`}>
-                  <Icon className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="space-y-1">
-                <div className="font-serif text-2xl font-semibold text-brand-dark">
-                  {statsLoading ? '...' : card.value}
-                </div>
-                <div className="text-[10px] text-brand-dark/50 font-sans tracking-wide">
-                  {card.subtitle}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {ordersError && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          Sales and orders could not be loaded. Only admins can see them.
+        </Alert>
+      )}
 
-      {/* Orders and things to check */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Left Column: Recent Activity & Logs */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* Recent Orders */}
-          <div className="bg-brand-card p-6 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-6">
-            <div className="flex items-center justify-between border-b border-[#F8F4EF] pb-4">
-              <h2 className="font-serif text-lg text-brand-dark">Latest orders</h2>
-              <Link
-                href="/dashboard/orders"
-                className="text-xs text-brand-accent font-semibold flex items-center space-x-1 hover:underline"
-              >
-                <span>All orders</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+      <Grid container spacing={2} sx={{ mb: 2 }}>
+        {cards.map(({ title, value, text, icon: Icon, color }) => (
+          <Grid key={title} size={{ xs: 6, lg: 'grow' }}>
+            <Card sx={{ p: 2, height: '100%' }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography sx={{ color: 'text.secondary', fontWeight: 600 }}>{title}</Typography>
+                <Avatar variant="rounded" sx={{ bgcolor: color, color: '#fff', width: 36, height: 36 }}>
+                  <Icon fontSize="small" />
+                </Avatar>
+              </Stack>
+              <Typography variant="h4" component="p" sx={{ mt: 1 }}>
+                {statsLoading ? <Skeleton width="60%" /> : value}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {text}
+              </Typography>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
 
-            {ordersLoading ? (
-              <div className="space-y-4 animate-pulse">
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className="h-12 bg-[#EAE3DB]/30 rounded-xl" />
-                ))}
-              </div>
-            ) : recentOrders.length === 0 ? (
-              <div className="text-center py-12 text-brand-dark/50 font-serif">
-                No orders placed yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="text-[10px] uppercase tracking-widest text-brand-dark/40 border-b border-[#F8F4EF] pb-3">
-                      <th className="pb-3 font-semibold">Order</th>
-                      <th className="pb-3 font-semibold">Customer</th>
-                      <th className="pb-3 font-semibold">Items</th>
-                      <th className="pb-3 font-semibold">Status</th>
-                      <th className="pb-3 font-semibold text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F8F4EF] text-brand-dark/80">
-                    {recentOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-brand-light/35 transition-colors">
-                        <td className="py-4 font-semibold">#{orderNumber(order.id)}</td>
-                        <td className="py-4">
-                          <span className="block text-brand-dark font-medium">{order.customerName}</span>
-                          <span className="block text-[9px] text-brand-dark/50">{order.phone}</span>
-                        </td>
-                        <td className="py-4">
-                          <span className="block font-serif text-brand-dark">{itemTitles(order)}</span>
-                          {DISPATCHED_STATUSES.includes(order.orderStatus) && order.shipments[0] && (
-                            <span className="inline-flex items-center gap-1 text-[9px] text-brand-accent mt-0.5 font-sans font-medium">
-                              <Truck className="w-2.5 h-2.5" />
-                              {order.shipments[0].courierPartner} #{order.shipments[0].trackingId.substring(0, 8)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-4">
-                          <StatusBadge status={order.orderStatus} />
-                        </td>
-                        <td className="py-4 text-right font-serif font-medium">
-                          ₹{order.amount.toLocaleString('en-IN')}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <SalesChart orders={paidOrders} now={dataUpdatedAt} isLoading={ordersLoading} />
+        </Grid>
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <StatusChart orders={orders} isLoading={ordersLoading} />
+        </Grid>
 
-          {/* Business & Logistics Insights */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Revenue & Marketing Insights */}
-            <div className="bg-brand-card p-5 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-4">
-              <h3 className="font-serif font-semibold text-sm text-brand-dark flex items-center gap-1.5 border-b border-[#F8F4EF] pb-3">
-                <TrendingUp className="w-4 h-4 text-brand-accent" />
-                Sales
-              </h3>
-              <div className="space-y-3.5 text-xs text-brand-dark/85 font-sans">
-                <div className="flex justify-between items-center">
-                  <span className="text-brand-dark/65">Average order</span>
-                  <span className="font-semibold text-brand-dark">₹{averageOrderValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-brand-dark/65">Best category</span>
-                  <span className="font-semibold text-brand-accent uppercase tracking-wider text-[10px] bg-brand-accent/15 px-2 py-0.5 rounded-full">{bestCategory}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-brand-dark/65">Customers who came back</span>
-                  <span className="font-semibold text-brand-dark">{repeatCustomerRate.toFixed(1)}%</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Carrier Analytics */}
-            <div className="bg-brand-card p-5 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-4">
-              <h3 className="font-serif font-semibold text-sm text-brand-dark flex items-center gap-1.5 border-b border-[#F8F4EF] pb-3">
-                <Compass className="w-4 h-4 text-brand-accent animate-spin-slow" />
-                Couriers
-              </h3>
-              <div className="space-y-3">
-                {Object.keys(carrierCounts).length === 0 ? (
-                  <p className="text-[11px] text-brand-dark/50 italic py-2 text-center">No parcels sent yet.</p>
-                ) : (
-                  Object.entries(carrierCounts).map(([carrier, count]) => (
-                    <div key={carrier} className="flex justify-between items-center text-xs text-brand-dark/85">
-                      <span className="font-medium">{carrier}</span>
-                      <span className="text-brand-dark/55 bg-brand-light border border-[#EAE3DB]/40 px-2.5 py-0.5 rounded-lg text-[10px]">{count} shipments</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right column: things to check and links */}
-        <div className="space-y-8">
-          
-          {/* Smart Operational Alerts */}
-          <div className="bg-brand-card p-6 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-5">
-            <div className="border-b border-[#F8F4EF] pb-3 flex items-center justify-between">
-              <h2 className="font-serif text-base text-brand-dark flex items-center gap-1.5">
-                <ShieldAlert className="w-4.5 h-4.5 text-[#FF8C00]" />
-                Please check
-              </h2>
-              <span className="bg-[#FF8C00]/10 text-[#FF8C00] font-bold text-[9px] px-2 py-0.5 rounded-full">
-                {alerts.length} Active
-              </span>
-            </div>
-
-            <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Panel
+            title="Latest orders"
+            side={
+              <Button size="small" component={NextLink} href="/dashboard/orders" endIcon={<ArrowForward />}>
+                All orders
+              </Button>
+            }
+          >
+            <LatestOrders orders={orders.slice(0, 5)} isLoading={ordersLoading} />
+          </Panel>
+        </Grid>
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Panel title="Please check" side={<Chip size="small" color="warning" label={alerts.length} />}>
+            <Stack spacing={1} sx={{ maxHeight: 340, overflowY: 'auto' }}>
               {alerts.length === 0 ? (
-                <div className="text-center py-8 text-brand-dark/45 text-[11px] font-sans">
-                  Nothing to check. All is well.
-                </div>
+                <Typography sx={{ color: 'text.secondary' }}>Nothing to check. All is well.</Typography>
               ) : (
-                alerts.map((alert, idx) => (
-                  <div
-                    key={idx}
-                    className={`p-3.5 rounded-2xl border text-xs leading-relaxed flex flex-col space-y-1 ${
-                      alert.type === 'danger'
-                        ? 'bg-red-50/70 border-red-100 text-red-800'
-                        : alert.type === 'warning'
-                        ? 'bg-amber-50/70 border-amber-100 text-amber-800'
-                        : 'bg-blue-50/70 border-blue-100 text-blue-800'
-                    }`}
-                  >
-                    <span className="font-semibold text-brand-dark flex items-center gap-1.5">
-                      <span className={`w-1.5 h-1.5 rounded-full ${
-                        alert.type === 'danger' ? 'bg-red-500' : alert.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
-                      }`} />
-                      {alert.title}
-                    </span>
-                    <span className="text-[10px] text-brand-dark/65 font-sans">
-                      {alert.desc}
-                    </span>
-                  </div>
+                alerts.map(({ severity, title, text }, i) => (
+                  <Alert key={i} severity={severity}>
+                    <AlertTitle>{title}</AlertTitle>
+                    {text}
+                  </Alert>
                 ))
               )}
-            </div>
-          </div>
+            </Stack>
+          </Panel>
+        </Grid>
 
-          {/* Quick Actions Panel */}
-          <div className="bg-brand-card p-6 rounded-3xl border border-[#EAE3DB] shadow-2xs space-y-6 flex flex-col justify-between">
-            <div>
-              <h2 className="font-serif text-base text-brand-dark border-b border-[#F8F4EF] pb-3 mb-3">
-                Quick links
-              </h2>
-              <p className="text-[11px] text-brand-dark/65 leading-relaxed">
-                Change your products and stock, or send orders.
-              </p>
-            </div>
+        <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+          <Panel title="Sales">
+            <Fact name="Average order" value={formatRupees(Math.round(averageOrder))} />
+            <Fact name="Best category" value={bestCategory} />
+            <Fact name="Customers who came back" value={`${cameBack.toFixed(1)}%`} />
+          </Panel>
+        </Grid>
+        <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+          <Panel title="Couriers">
+            {carriers.length === 0 ? (
+              <Typography sx={{ color: 'text.secondary' }}>No parcels sent yet.</Typography>
+            ) : (
+              carriers.map(([carrier, count]) => <Fact key={carrier} name={carrier} value={`${count} shipments`} />)
+            )}
+          </Panel>
+        </Grid>
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Panel title="Quick links">
+            <Typography sx={{ color: 'text.secondary', mb: 2 }}>
+              Change your products and stock, or send orders.
+            </Typography>
+            <Stack spacing={1}>
+              <Button component={NextLink} href="/dashboard/artworks" variant="contained" startIcon={<Palette />}>
+                Products
+              </Button>
+              <Button component={NextLink} href="/dashboard/orders" variant="outlined" startIcon={<ShoppingBag />}>
+                Orders
+              </Button>
+            </Stack>
+          </Panel>
+        </Grid>
+      </Grid>
+    </>
+  );
+}
 
-            <div className="space-y-3.5 pt-2">
-              <Link
-                href="/dashboard/artworks"
-                className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-bold tracking-widest uppercase py-3.5 rounded-2xl transition-all duration-300 shadow-xs flex items-center justify-center space-x-1.5 cursor-pointer"
-              >
-                <Palette className="w-4 h-4" />
-                <span>Products</span>
-                <ArrowRight className="w-3.5 h-3.5 translate-x-0.5" />
-              </Link>
+function countBy(names: string[]) {
+  const counts: Record<string, number> = {};
+  for (const name of names) counts[name] = (counts[name] ?? 0) + 1;
+  return counts;
+}
 
-              <Link
-                href="/dashboard/orders"
-                className="w-full border border-[#EAE3DB] bg-[#FAF8F5] text-brand-dark hover:bg-[#EAE3DB] text-[10px] font-bold tracking-widest uppercase py-3.5 rounded-2xl transition-all duration-300 flex items-center justify-center space-x-1.5 cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Orders</span>
-                <ArrowRight className="w-3.5 h-3.5 translate-x-0.5" />
-              </Link>
-            </div>
-          </div>
+function Panel({ title, side, children }: { title: string; side?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card component="section" sx={{ p: 2, height: '100%' }}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Typography variant="h6" component="h2">
+          {title}
+        </Typography>
+        {side}
+      </Stack>
+      {children}
+    </Card>
+  );
+}
 
-        </div>
-      </div>
-    </div>
+function Fact({ name, value }: { name: string; value: string }) {
+  return (
+    <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', py: 0.75 }}>
+      <Typography sx={{ color: 'text.secondary' }}>{name}</Typography>
+      <Typography sx={{ fontWeight: 700, textAlign: 'right' }}>{value}</Typography>
+    </Stack>
+  );
+}
+
+/** What came in on each day in India, after refunds. */
+function SalesChart({ orders, now, isLoading }: { orders: Order[]; now: number; isLoading: boolean }) {
+  const [length, setLength] = useState(30);
+
+  const byDay: Record<number, number> = {};
+  for (const order of orders) {
+    const day = indianDay(new Date(order.createdAt));
+    byDay[day] = (byDay[day] ?? 0) + netRevenue(order);
+  }
+  const days = Array.from({ length }, (_, i) => new Date(now - (length - 1 - i) * DAY));
+  const amounts = days.map((day) => byDay[indianDay(day)] ?? 0);
+
+  return (
+    <Panel
+      title={`${formatRupees(amounts.reduce((sum, amount) => sum + amount, 0))} in ${length} days`}
+      side={
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={length}
+          onChange={(_, value) => value && setLength(value)}
+          aria-label="How many days"
+        >
+          {[7, 30, 90].map((value) => (
+            <ToggleButton key={value} value={value} aria-label={`${value} days`}>
+              {value}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      }
+    >
+      {isLoading ? (
+        <Skeleton variant="rounded" height={260} />
+      ) : !now ? (
+        <Typography sx={{ color: 'text.secondary' }}>There are no sales to show.</Typography>
+      ) : (
+        <BarChart
+          height={260}
+          hideLegend
+          borderRadius={5}
+          margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
+          grid={{ horizontal: true }}
+          xAxis={[
+            {
+              scaleType: 'band',
+              data: days.map((day) =>
+                day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+              ),
+            },
+          ]}
+          yAxis={[{ width: 64, min: 0, valueFormatter: (value: number) => formatRupees(value) }]}
+          series={[
+            { data: amounts, label: 'Sales', color: '#a8231b', valueFormatter: (value) => formatRupees(value ?? 0) },
+          ]}
+        />
+      )}
+    </Panel>
+  );
+}
+
+function StatusChart({ orders, isLoading }: { orders: Order[]; isLoading: boolean }) {
+  const counts = Object.entries(countBy(orders.map(({ orderStatus }) => orderStatus)));
+
+  return (
+    <Panel title="Orders by status">
+      {isLoading ? (
+        <Skeleton variant="circular" width={200} height={200} sx={{ mx: 'auto' }} />
+      ) : counts.length === 0 ? (
+        <Typography sx={{ color: 'text.secondary' }}>No orders placed yet.</Typography>
+      ) : (
+        <PieChart
+          height={200}
+          series={[
+            {
+              data: counts.map(([status, count]) => ({
+                id: status,
+                value: count,
+                label: `${status} (${count})`,
+                color: STATUS_COLOURS[status] ?? '#8a7a72',
+              })),
+              innerRadius: 55,
+              paddingAngle: 2,
+              cornerRadius: 4,
+            },
+          ]}
+          slotProps={{ legend: { direction: 'horizontal', position: { vertical: 'bottom', horizontal: 'center' } } }}
+        />
+      )}
+    </Panel>
+  );
+}
+
+function LatestOrders({ orders, isLoading }: { orders: Order[]; isLoading: boolean }) {
+  if (isLoading) return <Skeleton variant="rounded" height={240} />;
+  if (orders.length === 0) return <Typography sx={{ color: 'text.secondary' }}>No orders placed yet.</Typography>;
+
+  return (
+    <TableContainer>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Order</TableCell>
+            <TableCell>Customer</TableCell>
+            <TableCell>Items</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell align="right">Amount</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {orders.map((order) => (
+            <TableRow key={order.id} hover>
+              <TableCell>
+                <Button size="small" component={NextLink} href={`/dashboard/orders?order=${order.id}`}>
+                  #{orderNumber(order.id)}
+                </Button>
+              </TableCell>
+              <TableCell>
+                {order.customerName}
+                <Box sx={{ color: 'text.secondary' }}>{order.phone}</Box>
+              </TableCell>
+              <TableCell>
+                {itemTitles(order)}
+                {DISPATCHED_STATUSES.includes(order.orderStatus) && order.shipments[0] && (
+                  <Box sx={{ color: 'text.secondary' }}>
+                    {order.shipments[0].courierPartner} #{order.shipments[0].trackingId}
+                  </Box>
+                )}
+              </TableCell>
+              <TableCell>
+                <StatusBadge status={order.orderStatus} />
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>
+                {formatRupees(order.amount)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 }
