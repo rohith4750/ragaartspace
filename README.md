@@ -111,10 +111,11 @@ src/
 │   ├── refunds.ts, returns.ts, invoice.ts, stock.ts, custom-orders.ts
 │   ├── razorpay.ts             # Razorpay API (server), pay.ts opens its window (browser)
 │   ├── order-status.ts         # Every status and what is allowed in it
+│   ├── site.ts, site-routes.ts # The shop and the admin as two websites
 │   └── shop.ts                 # Shop rules: categories, payment time, return period, delivery days
 ├── store/                      # Bag and wishlist, kept in the browser
 ├── types/
-└── proxy.ts                    # Keeps signed-out visitors out of /admin and /dashboard
+└── proxy.ts                    # Keeps visitors out of the admin, and the shop and admin websites apart
 ```
 
 ---
@@ -176,6 +177,33 @@ Then run `npx prisma migrate deploy`. Existing orders are kept.
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+To run the shop and the admin as two websites, use `npm run dev:shop` ([localhost:3000](http://localhost:3000)) and `npm run dev:admin` ([localhost:3001](http://localhost:3001)). Browsers share logins between ports of `localhost`, so only there are you logged in to both at once.
+
+---
+
+## 🏬 Two websites
+
+The shop and the admin can each have their own address, for example `yourshop.com` and `admin.yourshop.com`. Both are made from this repository and use the same database. Which pages and actions belong to which website is in `src/lib/site-routes.ts`; the rest gives "not found".
+
+Without these settings, one website does both.
+
+| Setting | Shop project | Admin project |
+|---|---|---|
+| `SITE` | `shop` | `admin` |
+| `SHOP_URL` | address of the shop | the same |
+| `ADMIN_URL` | address of the admin | the same |
+| `NEXTAUTH_URL` | address of the shop | address of the admin |
+| `NEXTAUTH_SECRET` | keep the current one | **a new one** |
+| `DATABASE_URL` and all other settings | keep | copy (Google login is not needed) |
+
+1. In Vercel, add a second project from this repository, with the settings of the admin project. Add its address under Domains.
+2. Deploy it, and check that you can log in there.
+3. Only then add `SITE`, `SHOP_URL` and `ADMIN_URL` to the shop project and deploy it again. From then on `/admin` and `/dashboard` are gone from the shop.
+
+Keep the Razorpay webhook and the Google login on the address of the shop. Both projects update the database before they go online; that is safe, also at the same time.
+
+To go back to one website, remove `SITE` from the shop project and deploy it again.
 
 ---
 

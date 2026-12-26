@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
+// The shop and the admin can be two websites. See "Two websites" in README.md.
+const { SITE = "", SHOP_URL = "", ADMIN_URL = "" } = process.env;
+
+if (!["", "shop", "admin"].includes(SITE)) {
+  throw new Error(`SITE is "${SITE}", but it has to be "shop", "admin" or empty.`);
+}
+if (SITE && ![SHOP_URL, ADMIN_URL].every((url) => /^https?:\/\/[^/]+\/?$/.test(url))) {
+  throw new Error("With SITE set, SHOP_URL and ADMIN_URL have to be the full addresses of both websites.");
+}
+
 const nextConfig: NextConfig = {
+  // Lets both websites run at the same time on one computer (see scripts/dev-site.mjs).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  env: { SITE, SHOP_URL },
   experimental: {
     // Lets the photo of a product fly from the shop to its own page.
     viewTransition: true,

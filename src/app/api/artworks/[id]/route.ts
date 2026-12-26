@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getSessionOf } from '@/lib/auth';
+import { MANAGERS } from '@/lib/roles';
 import { readTextList } from '@/lib/form-input';
 import { MAX_CHOICES, MAX_PRODUCT_PHOTOS } from '@/lib/shop';
 
@@ -31,8 +31,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== 'ADMIN') {
+    if (!(await getSessionOf(MANAGERS))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -71,8 +70,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== 'ADMIN') {
+    if (!(await getSessionOf(MANAGERS))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getSessionOf } from '@/lib/auth';
+import { MANAGERS } from '@/lib/roles';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { v2 as cloudinary } from 'cloudinary';
@@ -21,8 +21,7 @@ if (isCloudinaryConfigured) {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== 'ADMIN') {
+    if (!(await getSessionOf(MANAGERS))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

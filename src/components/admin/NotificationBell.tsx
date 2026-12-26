@@ -12,11 +12,12 @@ import Tooltip from '@mui/material/Tooltip';
 import NextLink from '@/components/ui/NextLink';
 import { useAdminOrders, useCustomOrders } from '@/hooks/useAdminOrders';
 import { CUSTOM_ORDER_STATUS, ORDER_STATUS, RETURN_STATUS } from '@/lib/order-status';
+import { canOpen } from '@/lib/roles';
 
-/** What is waiting for the studio. Only for admins, because nobody else may read the orders. */
-export default function NotificationBell() {
+/** What is waiting for the studio. Managers only see what they can work on. */
+export default function NotificationBell({ role }: { role: string }) {
   const { data: orders = [] } = useAdminOrders();
-  const { data: customOrders = [] } = useCustomOrders();
+  const { data: customOrders = [] } = useCustomOrders(canOpen('/dashboard/custom-orders', role));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = () => setAnchor(null);
 
@@ -35,7 +36,7 @@ export default function NotificationBell() {
         .length,
       href: '/dashboard/returns',
     },
-  ].filter(({ count }) => count > 0);
+  ].filter(({ count, href }) => count > 0 && canOpen(href.split('?')[0], role));
   const total = notes.reduce((sum, { count }) => sum + count, 0);
 
   return (

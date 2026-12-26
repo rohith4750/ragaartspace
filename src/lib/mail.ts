@@ -3,14 +3,13 @@ import type { CustomOrder, Order, OrderItem, Shipment } from '@prisma/client';
 import { formatDate } from '@/lib/dates';
 import { formatRupees } from '@/lib/money';
 import { orderNumber } from '@/lib/order-status';
+import { adminUrl, shopUrl } from '@/lib/site';
 
 type OrderWithItems = Order & { items: OrderItem[] };
 
-const siteUrl = () => process.env.NEXTAUTH_URL || 'http://localhost:3000';
-
 /** The customer's own link to an order. It works without an account, so only email it to them. */
 export function customerOrderUrl(order: { id: string; accessToken: string }) {
-  return `${siteUrl()}/orders/${order.id}?token=${order.accessToken}`;
+  return shopUrl(`/orders/${order.id}?token=${order.accessToken}`);
 }
 
 /** Customers type their own name and address, so never put them in an email as raw HTML. */
@@ -130,7 +129,7 @@ async function notifyShop(subject: string, content: string, page: string, attach
   await send({
     to: shopInbox,
     subject,
-    html: layout(content + button('Open dashboard', `${siteUrl()}/dashboard/${page}`), ''),
+    html: layout(content + button('Open dashboard', adminUrl(`/dashboard/${page}`)), ''),
     attachments,
   });
 }
@@ -289,7 +288,7 @@ export async function sendCustomOrderEmails(customOrder: CustomOrder, photos: { 
 }
 
 export async function sendPasswordResetEmail(email: string, token: string) {
-  const url = `${siteUrl()}/admin/reset-password?token=${encodeURIComponent(token)}`;
+  const url = adminUrl(`/admin/reset-password?token=${encodeURIComponent(token)}`);
   await send({
     to: email,
     subject: 'Raaga Artspace - Password Reset',

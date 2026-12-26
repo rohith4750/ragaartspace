@@ -1,16 +1,38 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { errorResponse } from '@/lib/api-error';
-import { authOptions, getAdminSession } from '@/lib/auth';
+import { authOptions, getSessionOf } from '@/lib/auth';
 import { paymentDetails, placeOrder, releaseExpiredOrders } from '@/lib/orders';
+import { DISPATCHED_STATUSES } from '@/lib/order-status';
 import { prisma } from '@/lib/prisma';
+import { hasRole, MANAGERS, TEAM } from '@/lib/roles';
 
 export async function GET() {
   try {
-    if (!(await getAdminSession())) {
+    const session = await getSessionOf(TEAM);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     after(() => releaseExpiredOrders());
+
+    // Staff only get what they need to follow a parcel: no email addresses, prices or payments.
+    if (!hasRole(session.user.role, MANAGERS)) {
+      return NextResponse.json(
+        await prisma.order.findMany({
+          where: { orderStatus: { in: DISPATCHED_STATUSES } },
+          select: {
+            id: true,
+            customerName: true,
+            phone: true,
+            address: true,
+            orderStatus: true,
+            createdAt: true,
+            shipments: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        })
+      );
+    }
 
     const orders = await prisma.order.findMany({
       omit: { accessToken: true },

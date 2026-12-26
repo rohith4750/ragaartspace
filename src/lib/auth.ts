@@ -2,6 +2,8 @@ import { getServerSession, type NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import { prisma } from '@/lib/prisma';
+import { ADMINS, hasRole, TEAM } from '@/lib/roles';
+import { IS_ADMIN_ONLY, IS_SHOP_ONLY } from '@/lib/site';
 import bcrypt from 'bcrypt';
 
 export const authOptions: NextAuthOptions = {
@@ -9,10 +11,15 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
   },
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || 'mock_google_id',
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || 'mock_google_secret',
-    }),
+    // Google makes an account for anyone, so the admin website does not have it.
+    ...(IS_ADMIN_ONLY
+      ? []
+      : [
+          GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID || 'mock_google_id',
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET || 'mock_google_secret',
+          }),
+        ]),
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
@@ -33,13 +40,21 @@ export const authOptions: NextAuthOptions = {
         }
 
         if (!user.password) {
-          throw new Error('Please log in using your Google account');
+          throw new Error(
+            IS_ADMIN_ONLY
+              ? 'This account has no password yet. Choose "Forgot password?" to make one.'
+              : 'Please log in using your Google account'
+          );
         }
 
         const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
 
         if (!isPasswordValid) {
           throw new Error('Incorrect password');
+        }
+
+        if (IS_ADMIN_ONLY && !hasRole(user.role, TEAM)) {
+          throw new Error('This account cannot open the admin');
         }
 
         return {
@@ -96,13 +111,20 @@ export const authOptions: NextAuthOptions = {
     },
   },
   pages: {
-    signIn: '/login',
+    signIn: IS_ADMIN_ONLY ? '/admin/login' : '/login',
   },
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-/** The signed-in admin's session, or null for everyone else. */
-export async function getAdminSession() {
+/**
+ * The session of someone with one of these roles, or null for everyone else.
+ * A website that is only the shop has no work for the team, so there it is always null.
+ */
+export async function getSessionOf(roles: readonly string[]) {
+  if (IS_SHOP_ONLY) return null;
   const session = await getServerSession(authOptions);
-  return session?.user?.role === 'ADMIN' ? session : null;
+  return hasRole(session?.user?.role, roles) ? session : null;
 }
+
+/** The signed-in admin's session, or null for everyone else. */
+export const getAdminSession = () => getSessionOf(ADMINS);

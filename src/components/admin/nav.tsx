@@ -7,40 +7,38 @@ import LocalShipping from '@mui/icons-material/LocalShipping';
 import Movie from '@mui/icons-material/Movie';
 import Palette from '@mui/icons-material/Palette';
 import ShoppingBag from '@mui/icons-material/ShoppingBag';
+import { canOpen } from '@/lib/roles';
 
-const EVERYONE = ['ADMIN', 'MANAGER', 'STAFF'];
-const MANAGERS = ['ADMIN', 'MANAGER'];
-const ADMINS = ['ADMIN'];
 
-/** Every page of the dashboard, and who sees it in the menu. */
-export const NAV_GROUPS = [
+/** The menu of the dashboard. Who sees what is in lib/roles.ts. */
+const NAV_GROUPS = [
   {
     title: 'Shop',
     links: [
-      { href: '/dashboard', label: 'Overview', icon: Dashboard, roles: EVERYONE },
-      { href: '/dashboard/artworks', label: 'Products', icon: Palette, roles: MANAGERS },
-      { href: '/dashboard/reels', label: 'Videos', icon: Movie, roles: EVERYONE },
+      { href: '/dashboard', label: 'Overview', icon: Dashboard },
+      { href: '/dashboard/artworks', label: 'Products', icon: Palette },
+      { href: '/dashboard/reels', label: 'Videos', icon: Movie },
     ],
   },
   {
     title: 'Orders',
     links: [
-      { href: '/dashboard/orders', label: 'Orders', icon: ShoppingBag, roles: MANAGERS },
-      { href: '/dashboard/custom-orders', label: 'Custom orders', icon: Brush, roles: ADMINS },
-      { href: '/dashboard/shipments', label: 'Shipments', icon: LocalShipping, roles: EVERYONE },
-      { href: '/dashboard/returns', label: 'Returns', icon: AssignmentReturn, roles: ADMINS },
+      { href: '/dashboard/orders', label: 'Orders', icon: ShoppingBag },
+      { href: '/dashboard/custom-orders', label: 'Custom orders', icon: Brush },
+      { href: '/dashboard/shipments', label: 'Shipments', icon: LocalShipping },
+      { href: '/dashboard/returns', label: 'Returns', icon: AssignmentReturn },
     ],
   },
   {
     title: 'Account',
     links: [
-      { href: '/dashboard/users', label: 'Users & roles', icon: Group, roles: ADMINS },
-      { href: '/dashboard/profile', label: 'Profile', icon: AccountCircle, roles: EVERYONE },
+      { href: '/dashboard/users', label: 'Users & roles', icon: Group },
+      { href: '/dashboard/profile', label: 'Profile', icon: AccountCircle },
     ],
   },
 ];
 
 export const navGroupsFor = (role: string) =>
-  NAV_GROUPS.map((group) => ({ ...group, links: group.links.filter(({ roles }) => roles.includes(role)) })).filter(
+  NAV_GROUPS.map((group) => ({ ...group, links: group.links.filter(({ href }) => canOpen(href, role)) })).filter(
     ({ links }) => links.length > 0
   );

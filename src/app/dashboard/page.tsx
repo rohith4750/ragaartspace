@@ -177,7 +177,7 @@ export default function DashboardOverviewPage() {
 
       {ordersError && (
         <Alert severity="warning" sx={{ mb: 3 }}>
-          Sales and orders could not be loaded. Only admins can see them.
+          Sales and orders could not be loaded. Please refresh the page.
         </Alert>
       )}
 

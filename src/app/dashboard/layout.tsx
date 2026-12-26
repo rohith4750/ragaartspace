@@ -9,6 +9,8 @@ import DashboardShell from '@/components/admin/DashboardShell';
 import AdminTheme from '@/components/providers/AdminTheme';
 import NextLink from '@/components/ui/NextLink';
 import { authOptions } from '@/lib/auth';
+import { hasRole, TEAM } from '@/lib/roles';
+import { IS_ADMIN_ONLY } from '@/lib/site';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -30,7 +32,7 @@ async function Protected({ children }: { children: React.ReactNode }) {
   const userRole = session.user?.role ?? '';
 
   // Protect against non-internal accounts attempting direct navigation
-  if (!['ADMIN', 'MANAGER', 'STAFF'].includes(userRole)) {
+  if (!hasRole(userRole, TEAM)) {
     return (
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3 }}>
         <Card sx={{ maxWidth: 440, p: 4, textAlign: 'center' }}>
@@ -41,8 +43,8 @@ async function Protected({ children }: { children: React.ReactNode }) {
           <Typography sx={{ color: 'text.secondary', my: 2, overflowWrap: 'anywhere' }}>
             Your account ({session.user?.email}) does not have permission to open the dashboard.
           </Typography>
-          <Button component={NextLink} href="/" variant="contained">
-            Back to the shop
+          <Button component={NextLink} href={IS_ADMIN_ONLY ? '/admin/login' : '/'} variant="contained">
+            {IS_ADMIN_ONLY ? 'Use another account' : 'Back to the shop'}
           </Button>
         </Card>
       </Box>

@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-error';
-import { getAdminSession } from '@/lib/auth';
+import { getSessionOf } from '@/lib/auth';
 import { netRevenue, ORDER_STATUS, UNPAID_STATUSES } from '@/lib/order-status';
 import { prisma } from '@/lib/prisma';
+import { MANAGERS } from '@/lib/roles';
 
 export async function GET() {
   try {
-    if (!(await getAdminSession())) {
+    if (!(await getSessionOf(MANAGERS))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

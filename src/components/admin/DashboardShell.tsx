@@ -32,6 +32,8 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import NewCount from '@/app/dashboard/custom-orders/NewCount';
 import NextLink from '@/components/ui/NextLink';
+import { hasRole, MANAGERS } from '@/lib/roles';
+import { IS_ADMIN_ONLY, shopLink } from '@/lib/site';
 import { navGroupsFor } from './nav';
 import NotificationBell from './NotificationBell';
 import SearchDialog from './SearchDialog';
@@ -52,7 +54,6 @@ export default function DashboardShell({ user, children }: Props) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [userAnchor, setUserAnchor] = useState<HTMLElement | null>(null);
 
-  const isAdmin = user.role === 'ADMIN';
   const groups = navGroupsFor(user.role);
   const isCurrent = (href: string) => (href === '/dashboard' ? pathname === href : pathname.startsWith(href));
   const bottomLinks = groups.flatMap(({ links }) => links).filter(({ href }) => BOTTOM_LINKS.includes(href));
@@ -119,7 +120,7 @@ export default function DashboardShell({ user, children }: Props) {
         ))}
       </Box>
       <Box sx={{ p: 2, flexShrink: 0 }}>
-        <Button component={NextLink} href="/" variant="outlined" color="inherit" fullWidth startIcon={<Storefront />}>
+        <Button component={NextLink} href={shopLink('/')} variant="outlined" color="inherit" fullWidth startIcon={<Storefront />}>
           Back to the shop
         </Button>
       </Box>
@@ -164,7 +165,7 @@ export default function DashboardShell({ user, children }: Props) {
             </Box>
           </Button>
           <Box sx={{ flexGrow: 1 }} />
-          {isAdmin && <NotificationBell />}
+          {hasRole(user.role, MANAGERS) && <NotificationBell role={user.role} />}
           <Tooltip title="Your account">
             <IconButton
               onClick={(e) => setUserAnchor(e.currentTarget)}
@@ -194,13 +195,13 @@ export default function DashboardShell({ user, children }: Props) {
           </ListItemIcon>
           Profile
         </MenuItem>
-        <MenuItem component={NextLink} href="/" onClick={closeUserMenu}>
+        <MenuItem component={NextLink} href={shopLink('/')} onClick={closeUserMenu}>
           <ListItemIcon>
             <Storefront fontSize="small" />
           </ListItemIcon>
           Go to the shop
         </MenuItem>
-        <MenuItem onClick={() => signOut({ callbackUrl: '/' })}>
+        <MenuItem onClick={() => signOut({ callbackUrl: IS_ADMIN_ONLY ? '/admin/login' : '/' })}>
           <ListItemIcon>
             <Logout fontSize="small" />
           </ListItemIcon>

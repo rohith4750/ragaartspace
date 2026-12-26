@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import NextLink from 'next/link';
+import { useSession } from 'next-auth/react';
 import Edit from '@mui/icons-material/Edit';
 import OpenInNew from '@mui/icons-material/OpenInNew';
 import Alert from '@mui/material/Alert';
@@ -28,6 +29,7 @@ import { useNotify } from '@/components/providers/NotifyProvider';
 import { useAdminAction, useAdminOrders } from '@/hooks/useAdminOrders';
 import { COURIERS, courierTrackingUrl } from '@/lib/couriers';
 import { DISPATCHED_STATUSES, ORDER_STATUS, orderNumber } from '@/lib/order-status';
+import { canOpen } from '@/lib/roles';
 import { Order, Shipment } from '@/types';
 
 // Extended type to include parent order
@@ -51,6 +53,7 @@ export default function AdminShipmentsPage() {
   const { data: orders = [], isLoading, error } = useAdminOrders();
   const updateShipment = useAdminAction();
   const notify = useNotify();
+  const canSeeOrders = canOpen('/dashboard/orders', useSession().data?.user?.role);
   const isPhone = useMediaQuery(useTheme().breakpoints.down('md'));
   const [filterStatus, setFilterStatus] = useState('All');
 
@@ -124,11 +127,14 @@ export default function AdminShipmentsPage() {
       width: 110,
       // The whole number, so that a search for any part of it works.
       valueGetter: (_, row) => row.order.id,
-      renderCell: ({ row }) => (
-        <Link component={NextLink} href="/dashboard/orders">
-          #{orderNumber(row.order.id)}
-        </Link>
-      ),
+      renderCell: ({ row }) =>
+        canSeeOrders ? (
+          <Link component={NextLink} href={`/dashboard/orders?order=${row.order.id}`}>
+            #{orderNumber(row.order.id)}
+          </Link>
+        ) : (
+          `#${orderNumber(row.order.id)}`
+        ),
     },
     {
       field: 'customer',

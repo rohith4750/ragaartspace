@@ -16,6 +16,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Muggu from '@/components/ui/Muggu';
 import PasswordField from '@/components/ui/PasswordField';
+import { homeOf } from '@/lib/roles';
 import { safeCallbackPath } from '@/lib/safe-redirect';
 
 function CombinedLoginPageContent() {
@@ -41,10 +42,8 @@ function CombinedLoginPageContent() {
       const callbackUrl = safeCallbackPath(searchParams.get('callbackUrl'));
       if (callbackUrl) {
         window.location.href = callbackUrl;
-      } else if (session?.user?.role === 'ADMIN') {
-        window.location.href = '/dashboard';
       } else {
-        window.location.href = '/';
+        window.location.href = homeOf(session?.user?.role);
       }
     }
   }, [status, session, searchParams]);
@@ -81,10 +80,8 @@ function CombinedLoginPageContent() {
         const callbackUrl = safeCallbackPath(searchParams.get('callbackUrl'));
         if (callbackUrl) {
           window.location.href = callbackUrl;
-        } else if (['ADMIN', 'MANAGER', 'STAFF'].includes(sessionData?.user?.role)) {
-          window.location.href = '/dashboard';
         } else {
-          window.location.href = '/';
+          window.location.href = homeOf(sessionData?.user?.role);
         }
       }
     } catch {

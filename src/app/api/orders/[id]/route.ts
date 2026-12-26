@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-error';
-import { getAdminSession } from '@/lib/auth';
+import { getSessionOf } from '@/lib/auth';
 import { getOrderAccess } from '@/lib/order-access';
+import { DISPATCHED_STATUSES } from '@/lib/order-status';
 import { recordPayment, refreshUnpaidOrder, updateFulfilment } from '@/lib/orders';
 import { prisma } from '@/lib/prisma';
+import { ADMINS, hasRole, MANAGERS, TEAM } from '@/lib/roles';
 
 export async function GET(
   request: NextRequest,
@@ -32,22 +34,33 @@ export async function GET(
   }
 }
 
-/** Admin only: mark as paid by hand, or update the packing and shipping status. */
+/**
+ * Admins can mark an order as paid by hand. Managers can move it along, and staff can only update
+ * a parcel that has already been sent.
+ */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!(await getAdminSession())) {
+    const session = await getSessionOf(TEAM);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
-    if (!(await prisma.order.findUnique({ where: { id } }))) {
+    const order = await prisma.order.findUnique({ where: { id } });
+    if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
     const { markPaid, orderStatus, shipmentStatus, courierPartner, trackingId } = await request.json();
+    const { role } = session.user;
+    const isParcelOnly = !orderStatus && DISPATCHED_STATUSES.includes(order.orderStatus);
+    if ((markPaid && !hasRole(role, ADMINS)) || (!hasRole(role, MANAGERS) && !isParcelOnly)) {
+      return NextResponse.json({ error: 'Your account is not allowed to do this.' }, { status: 403 });
+    }
+
     if (markPaid === true) await recordPayment(id, null);
     if (orderStatus || shipmentStatus) {
       await updateFulfilment(id, { orderStatus, shipmentStatus, courierPartner, trackingId });

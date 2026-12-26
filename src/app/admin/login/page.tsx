@@ -15,10 +15,9 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import PasswordField from '@/components/ui/PasswordField';
+import { hasRole, homeOf, TEAM } from '@/lib/roles';
+import { IS_ADMIN_ONLY } from '@/lib/site';
 import AuthCard from '../AuthCard';
-
-const homeOf = (role?: string) =>
-  role && ['ADMIN', 'MANAGER', 'STAFF'].includes(role) ? '/dashboard' : '/';
 
 function AdminLoginPageContent() {
   const { data: session, status } = useSession();
@@ -28,12 +27,15 @@ function AdminLoginPageContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // The admin website has nothing for someone who left the team, so they can use another account.
+  const isSignedIn = status === 'authenticated' && (!IS_ADMIN_ONLY || hasRole(session.user?.role, TEAM));
+
   useEffect(() => {
-    if (status === 'authenticated') window.location.href = homeOf(session?.user?.role);
-  }, [status, session]);
+    if (isSignedIn) window.location.href = homeOf(session?.user?.role);
+  }, [isSignedIn, session]);
 
   // Show spinner while loading OR while already authenticated (redirect pending)
-  if (status === 'loading' || status === 'authenticated') return <Waiting />;
+  if (status === 'loading' || isSignedIn) return <Waiting />;
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

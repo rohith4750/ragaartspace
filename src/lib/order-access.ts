@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { IS_SHOP_ONLY } from '@/lib/site';
 
 function isSameToken(given: string, expected: string) {
   const a = Buffer.from(given);
@@ -17,7 +18,7 @@ export async function getOrderAccess(
   token?: unknown
 ) {
   const session = await getServerSession(authOptions);
-  const isAdmin = session?.user?.role === 'ADMIN';
+  const isAdmin = !IS_SHOP_ONLY && session?.user?.role === 'ADMIN';
   const ownsOrder = order.userId !== null && order.userId === session?.user?.id;
   const hasLink = typeof token === 'string' && isSameToken(token, order.accessToken);
   const isCustomer = ownsOrder || hasLink;

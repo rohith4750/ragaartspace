@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Avatar from '@mui/material/Avatar';
@@ -14,6 +15,7 @@ import StatusBadge from '@/components/orders/StatusBadge';
 import { useNotify } from '@/components/providers/NotifyProvider';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import NextLink from '@/components/ui/NextLink';
+import { IS_ADMIN_ONLY } from '@/lib/site';
 import { useAdminAction } from '@/hooks/useAdminOrders';
 import { COURIERS } from '@/lib/couriers';
 import { formatRupees } from '@/lib/money';
@@ -39,9 +41,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** Everything an admin can see and do for one order. */
+/** Everything about one order. Only admins can do what moves money. */
 export default function OrderPanel({ order }: { order: Order }) {
   const action = useAdminAction();
+  const isAdmin = useSession().data?.user?.role === 'ADMIN';
   const notify = useNotify();
   const url = `/api/orders/${order.id}`;
 
@@ -59,7 +62,7 @@ export default function OrderPanel({ order }: { order: Order }) {
     FULFILMENT_STATUSES.includes(order.orderStatus) &&
     wasPaid &&
     order.paymentStatus !== PAYMENT_STATUS.REFUNDED;
-  const canMarkPaid = !wasPaid && order.orderStatus !== ORDER_STATUS.CANCELLED;
+  const canMarkPaid = isAdmin && !wasPaid && order.orderStatus !== ORDER_STATUS.CANCELLED;
   const needsCourier = DISPATCHED_STATUSES.includes(orderStatus);
 
   const send = (change: Parameters<typeof action.mutate>[0], done: string) =>
@@ -127,7 +130,7 @@ export default function OrderPanel({ order }: { order: Order }) {
                   <Typography sx={{ fontWeight: 700 }}>{formatRupees(refund.amount)}</Typography>
                   <StatusBadge status={refund.status} />
                   <Typography variant="body2">{refund.failureReason ?? refund.reason}</Typography>
-                  {isFailed && (
+                  {isAdmin && isFailed && (
                     <Button
                       size="small"
                       variant="outlined"
@@ -137,7 +140,7 @@ export default function OrderPanel({ order }: { order: Order }) {
                       Try again
                     </Button>
                   )}
-                  {(isFailed || refund.status === REFUND_STATUS.MANUAL) && (
+                  {isAdmin && (isFailed || refund.status === REFUND_STATUS.MANUAL) && (
                     <Button
                       size="small"
                       variant="outlined"
@@ -190,9 +193,11 @@ export default function OrderPanel({ order }: { order: Order }) {
       )}
 
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-        <Button component={NextLink} href={`/orders/${order.id}`} variant="outlined">
-          View order page
-        </Button>
+        {isAdmin && !IS_ADMIN_ONLY && (
+          <Button component={NextLink} href={`/orders/${order.id}`} variant="outlined">
+            View order page
+          </Button>
+        )}
         {order.invoice && (
           <Button component={NextLink} href={`/orders/${order.id}/invoice`} variant="outlined">
             Invoice {order.invoice.number}
@@ -203,7 +208,7 @@ export default function OrderPanel({ order }: { order: Order }) {
             Mark as paid
           </Button>
         )}
-        {CANCELLABLE_STATUSES.includes(order.orderStatus) && (
+        {isAdmin && CANCELLABLE_STATUSES.includes(order.orderStatus) && (
           <Button variant="outlined" color="error" disabled={action.isPending} onClick={() => setAsking('cancel')}>
             {wasPaid ? 'Cancel and refund' : 'Cancel order'}
           </Button>

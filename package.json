@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:shop": "node scripts/dev-site.mjs shop",
+    "dev:admin": "node scripts/dev-site.mjs admin",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

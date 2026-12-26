@@ -260,8 +260,8 @@ export default function UsersPage() {
               {...field('password', 'At least 6 characters')}
             />
             <TextField select label="Role" {...field('role')}>
-              <MenuItem value="STAFF">Staff (overview, shipments, videos)</MenuItem>
-              <MenuItem value="MANAGER">Manager (also products and orders)</MenuItem>
+              <MenuItem value="STAFF">Staff (only shipments)</MenuItem>
+              <MenuItem value="MANAGER">Manager (products, orders and shipments)</MenuItem>
               <MenuItem value="ADMIN">Admin (everything)</MenuItem>
             </TextField>
           </Stack>

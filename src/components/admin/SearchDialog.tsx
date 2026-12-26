@@ -10,6 +10,7 @@ import ListItemText from '@mui/material/ListItemText';
 import TextField from '@mui/material/TextField';
 import { useAdminOrders } from '@/hooks/useAdminOrders';
 import { orderNumber } from '@/lib/order-status';
+import { hasRole, MANAGERS } from '@/lib/roles';
 import type { Artwork, Order } from '@/types';
 import { navGroupsFor } from './nav';
 
@@ -39,8 +40,8 @@ export default function SearchDialog({ isOpen, onClose, role }: Props) {
       sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
     >
       <DialogContent>
-        {/* Only admins may see the orders of customers. */}
-        {role === 'ADMIN' ? <OrderSearch role={role} onClose={onClose} /> : <Search role={role} onClose={onClose} orders={[]} />}
+        {/* Staff may not see the orders of customers. */}
+        {hasRole(role, MANAGERS) ? <OrderSearch role={role} onClose={onClose} /> : <Search role={role} onClose={onClose} orders={[]} />}
       </DialogContent>
     </Dialog>
   );
@@ -58,7 +59,7 @@ const filterOptions = createFilterOptions<Result>({
 
 function Search({ role, onClose, orders }: { role: string; onClose: () => void; orders: Order[] }) {
   const router = useRouter();
-  const seesProducts = ['ADMIN', 'MANAGER'].includes(role);
+  const seesProducts = hasRole(role, MANAGERS);
   const { data: artworks = [] } = useQuery<Artwork[]>({
     queryKey: ['admin-artworks-all'],
     queryFn: async () => {

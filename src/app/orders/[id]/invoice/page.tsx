@@ -15,6 +15,8 @@ import { splitGst } from '@/lib/invoice';
 import { formatRupees, toPaise, toRupees } from '@/lib/money';
 import { orderNumber } from '@/lib/order-status';
 import { loadOrder } from '../load-order';
+import { MANAGERS } from '@/lib/roles';
+import { IS_ADMIN_ONLY } from '@/lib/site';
 import PrintButton from './PrintButton';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +36,7 @@ const paise = (amount: number) => formatRupees(toRupees(amount));
 
 export default async function InvoicePage({ params, searchParams }: Props) {
   const [{ id }, { token }] = await Promise.all([params, searchParams]);
-  const order = await loadOrder(id, token);
+  const order = await loadOrder(id, token, MANAGERS);
   const { invoice } = order;
   if (!invoice) notFound();
 
@@ -53,7 +55,11 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <MuiLink
           component={NextLink}
-          href={`/orders/${order.id}${typeof token === 'string' ? `?token=${token}` : ''}`}
+          href={
+            IS_ADMIN_ONLY
+              ? `/dashboard/orders?order=${order.id}`
+              : `/orders/${order.id}${typeof token === 'string' ? `?token=${token}` : ''}`
+          }
           sx={{ py: 1, fontWeight: 600 }}
         >
           Back to order

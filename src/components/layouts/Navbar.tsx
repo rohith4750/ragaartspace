@@ -21,6 +21,8 @@ import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import InputBase from '@mui/material/InputBase';
 import Tooltip from '@mui/material/Tooltip';
+import { hasRole, homeOf, TEAM } from '@/lib/roles';
+import { IS_SHOP_ONLY } from '@/lib/site';
 import { useCart } from '@/store/useCart';
 import { useWishlist } from '@/store/useWishlist';
 import PhoneMenu from './PhoneMenu';
@@ -52,7 +54,7 @@ function Bar({ pathname }: { pathname: string }) {
     { href: '/custom-orders', label: 'Custom orders' },
     { href: '/blog', label: 'Videos' },
     { href: '/about', label: 'Our story' },
-    ...(session?.user?.role === 'ADMIN' ? [{ href: '/dashboard', label: 'Control' }] : []),
+    ...(!IS_SHOP_ONLY && hasRole(session?.user?.role, TEAM) ? [{ href: homeOf(session?.user?.role), label: 'Control' }] : []),
   ];
 
   const openSearch = () => {
