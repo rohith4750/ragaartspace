@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
@@ -14,6 +14,7 @@ import Typography from '@mui/material/Typography';
 import { useNotify } from '@/components/providers/NotifyProvider';
 import QuantityPicker from '@/components/ui/QuantityPicker';
 import { formatRupees } from '@/lib/money';
+import { trackEvent } from '@/lib/track';
 import { quantityLeft, useCart } from '@/store/useCart';
 import { useWishlist } from '@/store/useWishlist';
 import { Artwork } from '@/types';
@@ -24,6 +25,10 @@ export default function AddToCartButton({ artwork }: { artwork: Artwork }) {
   const notify = useNotify();
   const [chosenQuantity, setChosenQuantity] = useState(1);
   const [finish, setFinish] = useState(artwork.choices[0] ?? null);
+
+  useEffect(() => {
+    trackEvent('view', artwork.id);
+  }, [artwork.id]);
 
   const isSoldOut = artwork.stock <= 0;
   const isInBag = cartItems.some(
@@ -58,7 +63,10 @@ export default function AddToCartButton({ artwork }: { artwork: Artwork }) {
     <Button
       variant="contained"
       size="large"
-      onClick={() => addToCart(artwork, quantity, finish)}
+      onClick={() => {
+        trackEvent('add_to_cart', artwork.id);
+        addToCart(artwork, quantity, finish);
+      }}
       startIcon={<ShoppingBagIcon />}
       className="flex-1"
     >

@@ -39,6 +39,8 @@ export interface Order {
   email: string;
   phone: string;
   address: string;
+  state?: string | null;
+  source?: string | null;
   amount: number;
   paymentStatus: string;
   orderStatus: string;

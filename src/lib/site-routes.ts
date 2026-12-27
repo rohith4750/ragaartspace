@@ -9,6 +9,8 @@ const ON_BOTH: Route[] = [
   [/^\/api\/reels$/, ['GET']],
   // Customers and admins can both cancel an order.
   [/^\/api\/orders\/[^/]+\/cancel$/],
+  // Storefront product view and add-to-cart funnel events.
+  [/^\/api\/analytics\/track$/, ['POST']],
 ];
 
 const ONLY_ADMIN: Route[] = [

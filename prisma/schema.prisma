@@ -53,6 +53,8 @@ model Order {
   address           String
   state             String?
   pincode           String?
+  /// Traffic source such as "instagram", "youtube", "whatsapp", "google", or "direct".
+  source            String?
 
   amount            Float
   paymentStatus     String
@@ -285,4 +287,16 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([entityType, entityId])
+}
+
+/// Lightweight storefront funnel events ("view" or "add_to_cart") for growth analytics.
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  type      String
+  artworkId String?
+  source    String?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([artworkId, type])
 }

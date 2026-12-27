@@ -72,6 +72,10 @@ function readCheckout(body: Record<string, unknown>) {
 
   const street = requiredText(body.street, 'address', 400);
   const city = requiredText(body.city, 'city', 100);
+  const source =
+    typeof body.source === 'string'
+      ? body.source.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || null
+      : null;
   return {
     customerName: requiredText(body.customerName, 'name', 100),
     email,
@@ -79,6 +83,7 @@ function readCheckout(body: Record<string, unknown>) {
     address: `${street}, ${city}, ${state} - ${pincode}`,
     state,
     pincode,
+    source,
     lines,
     expectedTotal: Number(body.expectedTotal),
   };

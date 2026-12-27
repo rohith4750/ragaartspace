@@ -25,6 +25,7 @@ import Photo from '@/components/ui/Photo';
 import { formatRupees } from '@/lib/money';
 import { payForOrder } from '@/lib/pay';
 import { INDIAN_STATES, lookupPincode } from '@/lib/pincode';
+import { getTrafficSource } from '@/lib/track';
 import { bagTotal, useCart } from '@/store/useCart';
 import type { Artwork } from '@/types';
 import { CheckoutError, forgetStartedOrder, startOrder } from './start-order';
@@ -80,6 +81,7 @@ export default function CheckoutForm({ canPay }: { canPay: boolean }) {
     try {
       const { orderId, token, payment } = await startOrder({
         ...details,
+        source: getTrafficSource(),
         items: cartItems.map(({ artwork, finish, quantity }) => ({
           artworkId: artwork.id,
           finish,

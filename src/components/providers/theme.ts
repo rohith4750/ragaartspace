@@ -1,7 +1,16 @@
 'use client';
 
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { createTheme, type ThemeOptions } from '@mui/material/styles';
 import type {} from '@mui/x-data-grid/themeAugmentation';
+
+const adminFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+});
+
+export const ADMIN_FONT_FAMILY = `${adminFont.style.fontFamily}, system-ui, sans-serif`;
 
 const FLOOR = '#7e1d17';
 const KUMKUM = '#a8231b';
@@ -88,17 +97,25 @@ const square = { styleOverrides: { root: { borderRadius: ADMIN_RADIUS } } };
 // Smaller than in the shop, but still 16px on phones, where an iPhone would zoom in otherwise.
 const fieldText = { fontSize: '1rem', '@media (min-width: 704px)': { fontSize: '0.875rem' } };
 
-/** The same colours for the admin pages, with small corners and less space, so more fits on a screen. */
+const adminHeading = { fontFamily: ADMIN_FONT_FAMILY, fontWeight: 700, lineHeight: 1.2 };
+
+/** The same colours for the admin pages, with Plus Jakarta Sans, small corners and crisp spacing. */
 export const adminTheme = createTheme({
   ...shop,
   spacing: 8,
   shape: { borderRadius: ADMIN_RADIUS },
   typography: {
     ...shop.typography,
-    h4: { ...heading, fontSize: '1.4rem' },
-    h5: { ...heading, fontSize: '1.2rem' },
-    h6: { ...heading, fontSize: '1.05rem' },
-    body1: { fontSize: '0.9375rem' },
+    fontFamily: ADMIN_FONT_FAMILY,
+    h1: { ...adminHeading, fontSize: 'clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem)' },
+    h2: { ...adminHeading, fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 2rem)' },
+    h3: { ...adminHeading, fontSize: 'clamp(1.2rem, 1.1rem + 0.45vw, 1.45rem)' },
+    h4: { ...adminHeading, fontSize: '1.4rem' },
+    h5: { ...adminHeading, fontSize: '1.2rem' },
+    h6: { ...adminHeading, fontSize: '1.05rem' },
+    body1: { fontFamily: ADMIN_FONT_FAMILY, fontSize: '0.9375rem' },
+    body2: { fontFamily: ADMIN_FONT_FAMILY },
+    button: { fontFamily: ADMIN_FONT_FAMILY, textTransform: 'none', fontWeight: 600 },
   },
   components: {
     ...shop.components,
@@ -118,7 +135,7 @@ export const adminTheme = createTheme({
     MuiCard: { ...square, defaultProps: { variant: 'outlined' } },
     MuiDialog: { styleOverrides: { paper: { borderRadius: ADMIN_RADIUS } } },
     MuiDialogTitle: {
-      styleOverrides: { root: { fontFamily: TITLE_FONT, fontWeight: 600, fontSize: '1.2rem', padding: '16px 20px' } },
+      styleOverrides: { root: { fontFamily: ADMIN_FONT_FAMILY, fontWeight: 700, fontSize: '1.2rem', padding: '16px 20px' } },
     },
     MuiDialogContent: { styleOverrides: { root: { padding: '16px 20px' } } },
     MuiAvatar: square,

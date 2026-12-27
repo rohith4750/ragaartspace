@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import MuiLink from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
-import Table from '@mui/material/Table';
+import Table from '@mui/material/Table
+';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
@@ -107,63 +108,63 @@ export default async function InvoicePage({ params, searchParams }: Props) {
             </section>
           </div>
 
-        <TableContainer>
-          <Table size="small" sx={{ '& td, & th': { pl: 0, py: 1.25, verticalAlign: 'top' }, '& tr > :last-child': { pr: 0 } }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Item</TableCell>
-                {gstRate !== null && <TableCell>HSN</TableCell>}
-                <TableCell align="right">Qty</TableCell>
-                <TableCell align="right">Price</TableCell>
-                {gstRate !== null && <TableCell align="right">Taxable value</TableCell>}
-                {gstRate !== null && <TableCell align="right">GST ({gstRate}%)</TableCell>}
-                <TableCell align="right">Total</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {lines.map(({ item, total, taxable, tax }) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    {item.title}
-                    <span className="block text-sm text-ink/75">
-                      {[item.dimensions, item.finish].filter(Boolean).join(', ')}
-                    </span>
-                  </TableCell>
-                  {gstRate !== null && <TableCell>{invoice.hsnCode}</TableCell>}
-                  <TableCell align="right">{item.quantity}</TableCell>
-                  <TableCell align="right">{formatRupees(item.unitPrice)}</TableCell>
-                  {gstRate !== null && <TableCell align="right">{paise(taxable)}</TableCell>}
-                  {gstRate !== null && <TableCell align="right">{paise(tax)}</TableCell>}
-                  <TableCell align="right">{paise(total)}</TableCell>
+          <TableContainer>
+            <Table size="small" sx={{ '& td, & th': { pl: 0, py: 1.25, verticalAlign: 'top' }, '& tr > :last-child': { pr: 0 } }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Item</TableCell>
+                  {gstRate !== null && <TableCell>HSN</TableCell>}
+                  <TableCell align="right">Qty</TableCell>
+                  <TableCell align="right">Price</TableCell>
+                  {gstRate !== null && <TableCell align="right">Taxable value</TableCell>}
+                  {gstRate !== null && <TableCell align="right">GST ({gstRate}%)</TableCell>}
+                  <TableCell align="right">Total</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {lines.map(({ item, total, taxable, tax }) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      {item.title}
+                      <span className="block text-sm text-ink/75">
+                        {[item.dimensions, item.finish].filter(Boolean).join(', ')}
+                      </span>
+                    </TableCell>
+                    {gstRate !== null && <TableCell>{invoice.hsnCode}</TableCell>}
+                    <TableCell align="right">{item.quantity}</TableCell>
+                    <TableCell align="right">{formatRupees(item.unitPrice)}</TableCell>
+                    {gstRate !== null && <TableCell align="right">{paise(taxable)}</TableCell>}
+                    {gstRate !== null && <TableCell align="right">{paise(tax)}</TableCell>}
+                    <TableCell align="right">{paise(total)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
 
-        <dl className="ml-auto w-full max-w-xs grid grid-cols-2 gap-y-2 [&_dd]:text-right">
-          {gstRate !== null && (
-            <>
-              <dt>Taxable value</dt>
-              <dd>{paise(sum('taxable'))}</dd>
-              {isSameState ? (
-                <>
-                  <dt>CGST ({gstRate / 2}%)</dt>
-                  <dd>{paise(sum('halfTax'))}</dd>
-                  <dt>SGST/UTGST ({gstRate / 2}%)</dt>
-                  <dd>{paise(sum('halfTax'))}</dd>
-                </>
-              ) : (
-                <>
-                  <dt>IGST ({gstRate}%)</dt>
-                  <dd>{paise(sum('tax'))}</dd>
-                </>
-              )}
-            </>
-          )}
-          <dt className="font-semibold text-base border-t border-edge pt-2">Total</dt>
-          <dd className="font-semibold text-base border-t border-edge pt-2">{paise(sum('total'))}</dd>
-        </dl>
+          <dl className="ml-auto w-full max-w-xs grid grid-cols-2 gap-y-2 [&_dd]:text-right">
+            {gstRate !== null && (
+              <>
+                <dt>Taxable value</dt>
+                <dd>{paise(sum('taxable'))}</dd>
+                {isSameState ? (
+                  <>
+                    <dt>CGST ({gstRate / 2}%)</dt>
+                    <dd>{paise(sum('halfTax'))}</dd>
+                    <dt>SGST/UTGST ({gstRate / 2}%)</dt>
+                    <dd>{paise(sum('halfTax'))}</dd>
+                  </>
+                ) : (
+                  <>
+                    <dt>IGST ({gstRate}%)</dt>
+                    <dd>{paise(sum('tax'))}</dd>
+                  </>
+                )}
+              </>
+            )}
+            <dt className="font-semibold text-base border-t border-edge pt-2">Total</dt>
+            <dd className="font-semibold text-base border-t border-edge pt-2">{paise(sum('total'))}</dd>
+          </dl>
 
           <footer className="text-sm text-ink/75 border-t border-edge pt-4 space-y-1">
             {gstRate !== null && <p>Tax is not payable on reverse charge.</p>}
