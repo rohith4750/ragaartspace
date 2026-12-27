@@ -175,10 +175,12 @@ export const adminTheme = createTheme({
           paddingInline: 14,
           display: 'flex',
           alignItems: 'center',
+          '&.MuiDataGrid-cellCheckbox': { paddingInline: 0, justifyContent: 'center' },
           '&:focus, &:focus-within': { outline: 'none' },
         },
         columnHeader: {
           paddingInline: 14,
+          '&.MuiDataGrid-columnHeaderCheckbox': { paddingInline: 0, justifyContent: 'center' },
           '&:focus, &:focus-within': { outline: 'none' },
         },
         columnHeaderTitle: {
