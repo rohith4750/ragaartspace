@@ -4,6 +4,7 @@ import Brush from '@mui/icons-material/Brush';
 import Dashboard from '@mui/icons-material/Dashboard';
 import Group from '@mui/icons-material/Group';
 import History from '@mui/icons-material/History';
+import Hub from '@mui/icons-material/Hub';
 import LocalOffer from '@mui/icons-material/LocalOffer';
 import LocalShipping from '@mui/icons-material/LocalShipping';
 import Movie from '@mui/icons-material/Movie';
@@ -31,6 +32,7 @@ const NAV_GROUPS = [
       { href: '/dashboard/orders', label: 'Orders', icon: ShoppingBag },
       { href: '/dashboard/custom-orders', label: 'Custom orders', icon: Brush },
       { href: '/dashboard/shipments', label: 'Shipments', icon: LocalShipping },
+      { href: '/dashboard/couriers', label: 'Couriers', icon: Hub },
       { href: '/dashboard/returns', label: 'Returns', icon: AssignmentReturn },
       { href: '/dashboard/payments', label: 'Payments', icon: Payments },
     ],

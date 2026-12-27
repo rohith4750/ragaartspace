@@ -16,8 +16,7 @@ import { useNotify } from '@/components/providers/NotifyProvider';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import NextLink from '@/components/ui/NextLink';
 import { IS_ADMIN_ONLY } from '@/lib/site';
-import { useAdminAction } from '@/hooks/useAdminOrders';
-import { COURIERS } from '@/lib/couriers';
+import { useAdminAction, useCourierNames } from '@/hooks/useAdminOrders';
 import { formatDate } from '@/lib/dates';
 import { formatRupees, toPaise, toRupees } from '@/lib/money';
 import {
@@ -46,6 +45,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /** Everything about one order. Only admins can do what moves money. */
 export default function OrderPanel({ order }: { order: Order }) {
   const action = useAdminAction();
+  const courierNames = useCourierNames();
   const isAdmin = useSession().data?.user?.role === 'ADMIN';
   const notify = useNotify();
   const url = `/api/orders/${order.id}`;
@@ -302,7 +302,7 @@ export default function OrderPanel({ order }: { order: Order }) {
                 {/* Any other courier can be typed in. */}
                 <Autocomplete
                   freeSolo
-                  options={COURIERS}
+                  options={courierNames}
                   inputValue={courierPartner}
                   onInputChange={(_, value) => setCourierPartner(value)}
                   renderInput={(params) => <TextField {...params} required label="Courier" />}

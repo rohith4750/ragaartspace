@@ -1,6 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { COURIERS } from '@/lib/couriers';
 import { sendJson } from '@/lib/send-json';
 import type { CustomOrder, Order } from '@/types';
+
+/** Active onboarded courier names merged with the built-in fallback list. */
+export function useCourierNames() {
+  const { data } = useQuery<{ name: string; isActive: boolean; isDefault: boolean }[]>({
+    queryKey: ['admin-couriers'],
+    queryFn: async () => {
+      const response = await fetch('/api/couriers');
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+  const active = (data ?? []).filter((c) => c.isActive).map((c) => c.name);
+  return active.length > 0 ? [...new Set([...active, ...COURIERS])] : COURIERS;
+}
 
 /**
  * Every order with its items, shipments, refunds and returns. Shared by the admin pages.
@@ -47,6 +62,8 @@ export function useAdminAction() {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['custom-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-growth'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
     },
   });
 }

@@ -300,3 +300,25 @@ model AnalyticsEvent {
   @@index([type, createdAt])
   @@index([artworkId, type])
 }
+
+/// Onboarded courier / shipping partners managed from /dashboard/couriers.
+model CourierPartner {
+  id                  String   @id @default(uuid())
+  name                String   @unique
+  code                String   @default("custom")
+  trackingUrlTemplate String?
+  pickupAddress       String?
+  contactName         String?
+  contactPhone        String?
+  contactEmail        String?
+  accountId           String?
+  apiEnvKey           String?
+  codSupported        Boolean  @default(false)
+  isDefault           Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([isActive])
+}

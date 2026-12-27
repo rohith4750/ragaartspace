@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcrypt';
+import { sendWelcomeEmail } from '@/lib/mail';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import bcrypt from 'bcrypt';
 
 const WINDOW_MS = 15 * 60 * 1000;
 
@@ -22,7 +23,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required signup fields' }, { status: 400 });
     }
 
-    // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
@@ -32,39 +32,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Password must be at least 8 characters long' }, { status: 400 });
     }
 
-    // Check if email already registered
-    const existingUser = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
-    });
-
+    const normalizedEmail = email.toLowerCase();
+    const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existingUser) {
       return NextResponse.json({ error: 'Email address is already registered' }, { status: 400 });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create user with default USER role
     const user = await prisma.user.create({
       data: {
         name,
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         password: hashedPassword,
         role: 'USER',
       },
     });
 
-    return NextResponse.json({
-      message: 'Signup successful',
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    }, { status: 201 });
+    after(() => sendWelcomeEmail(user.name || 'friend', user.email));
 
-  } catch (error: any) {
+    return NextResponse.json(
+      {
+        message: 'Signup successful',
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
     console.error('Error during signup:', error);
     return NextResponse.json({ error: 'Failed to complete registration' }, { status: 500 });
   }

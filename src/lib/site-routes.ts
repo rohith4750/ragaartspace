@@ -15,7 +15,7 @@ const ON_BOTH: Route[] = [
 
 const ONLY_ADMIN: Route[] = [
   [/^\/(dashboard|admin)(\/|$)/],
-  [/^\/api\/(analytics|audit-logs|coupons|payments|profile|refunds|returns|settings|upload|users)(\/|$)/],
+  [/^\/api\/(analytics|audit-logs|coupons|couriers|payments|profile|refunds|returns|settings|upload|users)(\/|$)/],
   [/^\/api\/auth\/(forgot|reset)-password$/],
   [/^\/api\/(artworks|reels)(\/|$)/],
   // Customers send custom orders, and the admin does the rest.

@@ -26,8 +26,8 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { useNotify } from '@/components/providers/NotifyProvider';
-import { useAdminAction, useAdminOrders } from '@/hooks/useAdminOrders';
-import { COURIERS, courierTrackingUrl } from '@/lib/couriers';
+import { useAdminAction, useAdminOrders, useCourierNames } from '@/hooks/useAdminOrders';
+import { courierTrackingUrl } from '@/lib/couriers';
 import { DISPATCHED_STATUSES, ORDER_STATUS, orderNumber } from '@/lib/order-status';
 import { canOpen } from '@/lib/roles';
 import { Order, Shipment } from '@/types';
@@ -51,6 +51,7 @@ const showDate = (value: Date | null) => value?.toLocaleDateString('en-IN') ?? '
 
 export default function AdminShipmentsPage() {
   const { data: orders = [], isLoading, error } = useAdminOrders();
+  const courierNames = useCourierNames();
   const updateShipment = useAdminAction();
   const notify = useNotify();
   const canSeeOrders = canOpen('/dashboard/orders', useSession().data?.user?.role);
@@ -276,7 +277,7 @@ export default function AdminShipmentsPage() {
             {updateShipment.error && <Alert severity="error">{updateShipment.error.message}</Alert>}
             <Autocomplete
               freeSolo
-              options={COURIERS}
+              options={courierNames}
               inputValue={courier}
               onInputChange={(_, value) => setCourier(value)}
               renderInput={(params) => <TextField {...params} label="Courier" required />}

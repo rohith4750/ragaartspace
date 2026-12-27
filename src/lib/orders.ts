@@ -3,7 +3,14 @@ import { prisma } from '@/lib/prisma';
 import { UserError } from '@/lib/api-error';
 import { readEmail, readPhone, requiredText } from '@/lib/form-input';
 import { issueInvoice } from '@/lib/invoice';
-import { sendCancellationEmail, sendOrderEmail, sendShippingEmail } from '@/lib/mail';
+import {
+  sendCancellationEmail,
+  sendDeliveredEmail,
+  sendOrderEmail,
+  sendOutForDeliveryEmail,
+  sendProcessingEmail,
+  sendShippingEmail,
+} from '@/lib/mail';
 import { sumLines, toPaise, toRupees } from '@/lib/money';
 import {
   CANCELLABLE_STATUSES,
@@ -538,8 +545,18 @@ export async function updateFulfilment(orderId: string, update: FulfilmentUpdate
     });
   });
 
-  if (nextStatus === ORDER_STATUS.SHIPPED && !wasDispatched) {
+  if (nextStatus === ORDER_STATUS.PROCESSING && order.orderStatus !== ORDER_STATUS.PROCESSING) {
+    after(() => sendProcessingEmail(updated));
+  } else if (nextStatus === ORDER_STATUS.SHIPPED && !wasDispatched) {
     after(() => sendShippingEmail(updated, updated.shipments[0]));
+  } else if (
+    nextStatus === ORDER_STATUS.SHIPPED &&
+    updated.shipments[0]?.currentStatus === 'Out For Delivery' &&
+    shipment?.currentStatus !== 'Out For Delivery'
+  ) {
+    after(() => sendOutForDeliveryEmail(updated, updated.shipments[0]));
+  } else if (isDelivered && order.orderStatus !== ORDER_STATUS.DELIVERED) {
+    after(() => sendDeliveredEmail(updated));
   }
 }
 

@@ -1,11 +1,37 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import type { CustomOrder, Order, OrderItem, Shipment } from '@prisma/client';
+import { courierTrackingUrl } from '@/lib/couriers';
 import { formatDate } from '@/lib/dates';
 import { formatRupees } from '@/lib/money';
 import { orderNumber } from '@/lib/order-status';
 import { adminUrl, shopUrl } from '@/lib/site';
 
 type OrderWithItems = Order & { items: OrderItem[] };
+
+let cachedTransporter: { key: string; client: Transporter } | null = null;
+
+function getTransporter(user: string, pass: string) {
+  const key = `${user}:${pass.length}`;
+  if (cachedTransporter?.key === key) return cachedTransporter.client;
+  const client = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  cachedTransporter = { key, client };
+  return client;
+}
+
+/** Strips HTML tags to provide a clean plain-text fallback for email clients. */
+function toPlainText(html: string) {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 
 /** The customer's own link to an order. It works without an account, so only email it to them. */
 export function customerOrderUrl(order: { id: string; accessToken: string }) {
@@ -46,11 +72,13 @@ async function send(message: {
   }
 
   try {
-    const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+    const transporter = getTransporter(user, pass);
     await transporter.sendMail({
       from: `"Raaga Artspace" <${user}>`,
+      replyTo: user,
       to: message.to,
       subject: message.subject,
+      text: toPlainText(message.html),
       html: message.html,
       attachments: message.attachments,
     });
@@ -139,10 +167,13 @@ async function notifyShop(subject: string, content: string, page: string, attach
 export async function sendOrderEmail(order: OrderWithItems) {
   const number = orderNumber(order.id);
   const url = customerOrderUrl(order);
+  const paymentRows: [string, string][] = order.razorpayPaymentId
+    ? [['Payment ID', escapeHtml(order.razorpayPaymentId)]]
+    : [];
   const details =
     card(
       `Order details (#${number})`,
-      table([...itemRows(order.items), ['Total paid', formatRupees(order.amount)]])
+      table([...itemRows(order.items), ...paymentRows, ['Total paid', formatRupees(order.amount)]])
     ) +
     card(
       'Delivery',
@@ -168,8 +199,25 @@ export async function sendOrderEmail(order: OrderWithItems) {
   );
 }
 
+export async function sendProcessingEmail(order: OrderWithItems) {
+  const number = orderNumber(order.id);
+  const url = customerOrderUrl(order);
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Preparing Your Order #${number}`,
+    html: layout(
+      greeting(order) +
+        paragraph('Our studio has started preparing and packing your artwork with care. We will email you again with your tracking number as soon as it ships.') +
+        card(`Items being prepared (#${number})`, table(itemRows(order.items))) +
+        button('View your order', url)
+    ),
+    link: url,
+  });
+}
+
 export async function sendShippingEmail(order: OrderWithItems, shipment: Shipment) {
   const url = customerOrderUrl(order);
+  const trackUrl = courierTrackingUrl(shipment.courierPartner, shipment.trackingId);
   await send({
     to: order.email,
     subject: `Your Raaga Artspace Order has Shipped! #${orderNumber(order.id)}`,
@@ -181,11 +229,88 @@ export async function sendShippingEmail(order: OrderWithItems, shipment: Shipmen
           table([
             ...order.items.map((item): [string, string] => [escapeHtml(item.title), `× ${item.quantity}`]),
             ['Courier', escapeHtml(shipment.courierPartner)],
-            ['Tracking ID', escapeHtml(shipment.trackingId)],
+            ['Tracking ID', `<a href="${escapeHtml(trackUrl)}" style="color: #a8231b;">${escapeHtml(shipment.trackingId)}</a>`],
           ])
         ) +
         card('Delivery address', `<div style="font-size: 15px; line-height: 1.6;">${escapeHtml(order.address)}</div>`) +
-        button('Track order and view invoice', url)
+        button('Track package', trackUrl) +
+        paragraph(`<span style="font-size: 13px;">Or <a href="${escapeHtml(url)}" style="color: #a8231b;">view your order & invoice</a> on our website.</span>`)
+    ),
+    link: url,
+  });
+}
+
+export async function sendOutForDeliveryEmail(order: OrderWithItems, shipment: Shipment) {
+  const number = orderNumber(order.id);
+  const url = customerOrderUrl(order);
+  const trackUrl = courierTrackingUrl(shipment.courierPartner, shipment.trackingId);
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Out for Delivery #${number}`,
+    html: layout(
+      greeting(order) +
+        paragraph(`Your Raaga Artspace parcel is out for delivery today with <strong>${escapeHtml(shipment.courierPartner)}</strong>. Please keep your phone reachable.`) +
+        card(
+          'Delivery details',
+          table([
+            ['Tracking ID', escapeHtml(shipment.trackingId)],
+            ['Address', escapeHtml(order.address)],
+            ['Phone', escapeHtml(order.phone)],
+          ])
+        ) +
+        button('Track delivery', trackUrl)
+    ),
+    link: url,
+  });
+}
+
+export async function sendDeliveredEmail(order: OrderWithItems) {
+  const number = orderNumber(order.id);
+  const url = customerOrderUrl(order);
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Order Delivered #${number}`,
+    html: layout(
+      greeting(order) +
+        paragraph('Your artwork has been delivered! We hope it brings calm and warmth to your home.') +
+        card(`Delivered order (#${number})`, table(itemRows(order.items))) +
+        paragraph('If anything arrived damaged or is not quite right, you can request a return within 7 days from your order page.') +
+        button('View order & invoice', url)
+    ),
+    link: url,
+  });
+}
+
+export async function sendRefundProcessedEmail(order: Order, amount: number, refundId?: string | null) {
+  const number = orderNumber(order.id);
+  const url = customerOrderUrl(order);
+  const rows: [string, string][] = [
+    ['Order', `#${number}`],
+    ['Refund amount', formatRupees(amount)],
+    ...(refundId ? [['Refund ID', escapeHtml(refundId)] as [string, string]] : []),
+  ];
+  await send({
+    to: order.email,
+    subject: `Raaga Artspace - Refund Processed #${number}`,
+    html: layout(
+      greeting(order) +
+        paragraph(`Your refund of <strong>${formatRupees(amount)}</strong> has been processed. Depending on your bank or UPI app, it usually appears within 5 to 7 working days.`) +
+        card('Refund details', table(rows)) +
+        button('View your order', url)
+    ),
+    link: url,
+  });
+}
+
+export async function sendWelcomeEmail(name: string, email: string) {
+  const url = shopUrl('/shop');
+  await send({
+    to: email,
+    subject: 'Welcome to Raaga Artspace',
+    html: layout(
+      paragraph(`Dear <strong>${escapeHtml(name)}</strong>,`) +
+        paragraph('Welcome to Raaga Artspace! Your account is ready. You can now track orders, save favourites to your wishlist, and view invoices anytime.') +
+        button('Explore the shop', url)
     ),
     link: url,
   });

@@ -1,4 +1,6 @@
+import { after } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { sendRefundProcessedEmail } from '@/lib/mail';
 import { toPaise, toRupees } from '@/lib/money';
 import { isPaid, PAYMENT_STATUS, REFUND_STATUS } from '@/lib/order-status';
 import { createRazorpayRefund, type RazorpayRefund } from '@/lib/razorpay';
@@ -76,7 +78,7 @@ export async function sendRefund(refundId: string) {
 
 async function saveRazorpayRefund(refundId: string, sent: RazorpayRefund) {
   const status = RAZORPAY_TO_OURS[sent.status] ?? REFUND_STATUS.PENDING;
-  await prisma.refund.updateMany({
+  const { count } = await prisma.refund.updateMany({
     where: notYetProcessed(refundId),
     data: {
       razorpayRefundId: sent.id,
@@ -85,6 +87,12 @@ async function saveRazorpayRefund(refundId: string, sent: RazorpayRefund) {
       failureReason: status === REFUND_STATUS.FAILED ? 'Razorpay could not complete the refund.' : null,
     },
   });
+  if (count > 0 && status === REFUND_STATUS.PROCESSED) {
+    const refund = await prisma.refund.findUnique({ where: { id: refundId }, include: { order: true } });
+    if (refund) {
+      after(() => sendRefundProcessedEmail(refund.order, refund.amount, refund.razorpayRefundId));
+    }
+  }
 }
 
 /** Records a refund update sent by Razorpay's webhook. */
@@ -127,7 +135,8 @@ export async function markRefundDone(refundId: string) {
   });
   if (count === 0) return false;
 
-  const refund = await prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
+  const refund = await prisma.refund.findUniqueOrThrow({ where: { id: refundId }, include: { order: true } });
   await updatePaymentStatus(refund.orderId);
+  after(() => sendRefundProcessedEmail(refund.order, refund.amount, refund.razorpayRefundId));
   return true;
 }
