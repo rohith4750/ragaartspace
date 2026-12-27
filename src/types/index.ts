@@ -42,6 +42,9 @@ export interface Order {
   amount: number;
   paymentStatus: string;
   orderStatus: string;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  paidAt: string | Date | null;
   cancelReason: string | null;
   createdAt: string | Date;
   items: OrderItem[];
@@ -67,6 +70,7 @@ export interface Refund {
   amount: number;
   reason: string;
   status: string;
+  razorpayRefundId: string | null;
   failureReason: string | null;
 }
 

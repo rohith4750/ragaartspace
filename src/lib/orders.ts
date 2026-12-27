@@ -119,7 +119,7 @@ export type PaymentDetails = NonNullable<ReturnType<typeof paymentDetails>>;
 /** Creates an unpaid order, puts its paintings on hold and starts a Razorpay payment. */
 export async function placeOrder(body: Record<string, unknown>, userId: string | null) {
   if (!isRazorpayConfigured()) {
-    console.error('Checkout is off: set RAZORPAY_KEY_ID and RAZORPAY_SECRET to accept payments.');
+    console.error('Checkout is off: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to accept payments.');
     throw new UserError('Online payment is not available right now. Please try again later.', 503);
   }
 

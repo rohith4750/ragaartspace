@@ -18,12 +18,14 @@ import NextLink from '@/components/ui/NextLink';
 import { IS_ADMIN_ONLY } from '@/lib/site';
 import { useAdminAction } from '@/hooks/useAdminOrders';
 import { COURIERS } from '@/lib/couriers';
-import { formatRupees } from '@/lib/money';
+import { formatDate } from '@/lib/dates';
+import { formatRupees, toPaise, toRupees } from '@/lib/money';
 import {
   CANCELLABLE_STATUSES,
   DISPATCHED_STATUSES,
   FULFILMENT_STATUSES,
   isPaid,
+  netRevenue,
   ORDER_STATUS,
   PAYMENT_STATUS,
   REFUND_STATUS,
@@ -110,6 +112,55 @@ export default function OrderPanel({ order }: { order: Order }) {
         <Typography sx={{ overflowWrap: 'anywhere' }}>{order.address}</Typography>
         <Typography>{order.phone}</Typography>
         <Typography sx={{ overflowWrap: 'anywhere' }}>{order.email}</Typography>
+      </Section>
+
+      <Section title="Payment details">
+        <Stack spacing={0.75}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography sx={{ color: 'text.secondary' }}>Status</Typography>
+            <StatusBadge status={order.paymentStatus} />
+          </Stack>
+          <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+            <Typography sx={{ color: 'text.secondary' }}>Order amount</Typography>
+            <Typography sx={{ fontWeight: 700 }}>{formatRupees(order.amount)}</Typography>
+          </Stack>
+          {order.refunds.length > 0 && (
+            <>
+              <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                <Typography sx={{ color: 'text.secondary' }}>Refunded</Typography>
+                <Typography>
+                  {formatRupees(toRupees(order.refunds.reduce((sum, r) => sum + toPaise(r.amount), 0)))}
+                </Typography>
+              </Stack>
+              <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                <Typography sx={{ color: 'text.secondary' }}>Net received</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{formatRupees(netRevenue(order))}</Typography>
+              </Stack>
+            </>
+          )}
+          {order.paidAt && (
+            <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+              <Typography sx={{ color: 'text.secondary' }}>Paid on</Typography>
+              <Typography sx={{ textAlign: 'right' }}>{formatDate(order.paidAt)}</Typography>
+            </Stack>
+          )}
+          {order.razorpayPaymentId && (
+            <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+              <Typography sx={{ color: 'text.secondary' }}>Razorpay Payment ID</Typography>
+              <Typography sx={{ fontFamily: 'monospace', fontSize: '0.85rem', overflowWrap: 'anywhere' }}>
+                {order.razorpayPaymentId}
+              </Typography>
+            </Stack>
+          )}
+          {order.razorpayOrderId && (
+            <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+              <Typography sx={{ color: 'text.secondary' }}>Razorpay Order ID</Typography>
+              <Typography sx={{ fontFamily: 'monospace', fontSize: '0.85rem', overflowWrap: 'anywhere' }}>
+                {order.razorpayOrderId}
+              </Typography>
+            </Stack>
+          )}
+        </Stack>
       </Section>
 
       {order.cancelReason && <Alert severity="info">Reason it was closed: {order.cancelReason}</Alert>}

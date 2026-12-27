@@ -14,6 +14,7 @@ export const PAGE_ROLES = {
   '/dashboard/artworks': MANAGERS,
   '/dashboard/reels': ADMINS,
   '/dashboard/orders': MANAGERS,
+  '/dashboard/payments': ADMINS,
   '/dashboard/custom-orders': ADMINS,
   '/dashboard/shipments': TEAM,
   '/dashboard/returns': ADMINS,

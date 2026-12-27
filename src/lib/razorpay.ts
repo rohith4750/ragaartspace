@@ -31,7 +31,7 @@ export class RazorpayError extends Error {
 }
 
 export function isRazorpayConfigured() {
-  return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_SECRET);
+  return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
 
 async function request<T>(
@@ -41,10 +41,10 @@ async function request<T>(
   headers?: Record<string, string>
 ): Promise<T> {
   if (!isRazorpayConfigured()) {
-    throw new RazorpayError('RAZORPAY_KEY_ID and RAZORPAY_SECRET are not set.');
+    throw new RazorpayError('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are not set.');
   }
   const credentials = Buffer.from(
-    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_SECRET}`
+    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`
   ).toString('base64');
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -136,7 +136,7 @@ export function isPaymentSignatureValid(
   paymentId: string,
   signature: string
 ) {
-  const secret = process.env.RAZORPAY_SECRET;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!secret) return false;
   return hmacMatches(`${savedRazorpayOrderId}|${paymentId}`, secret, signature);
 }

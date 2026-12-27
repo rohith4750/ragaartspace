@@ -6,6 +6,7 @@ import Group from '@mui/icons-material/Group';
 import LocalShipping from '@mui/icons-material/LocalShipping';
 import Movie from '@mui/icons-material/Movie';
 import Palette from '@mui/icons-material/Palette';
+import Payments from '@mui/icons-material/Payments';
 import ShoppingBag from '@mui/icons-material/ShoppingBag';
 import { canOpen } from '@/lib/roles';
 
@@ -27,6 +28,7 @@ const NAV_GROUPS = [
       { href: '/dashboard/custom-orders', label: 'Custom orders', icon: Brush },
       { href: '/dashboard/shipments', label: 'Shipments', icon: LocalShipping },
       { href: '/dashboard/returns', label: 'Returns', icon: AssignmentReturn },
+      { href: '/dashboard/payments', label: 'Payments', icon: Payments },
     ],
   },
   {
