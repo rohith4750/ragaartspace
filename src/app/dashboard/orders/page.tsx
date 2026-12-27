@@ -97,8 +97,14 @@ const COLUMNS: GridColDef<Order>[] = [
   {
     field: 'paymentStatus',
     headerName: 'Payment',
-    width: 125,
+    width: 145,
     renderCell: ({ row }) => <StatusBadge status={row.paymentStatus} />,
+  },
+  {
+    field: 'razorpayPaymentId',
+    headerName: 'Razorpay Payment ID',
+    width: 195,
+    valueGetter: (_, order) => order.razorpayPaymentId ?? '',
   },
   {
     field: 'orderStatus',
@@ -188,6 +194,7 @@ function Orders() {
                 shipment: false,
                 phone: false,
                 email: false,
+                razorpayPaymentId: false,
                 ...(isPhone && {
                   id: false,
                   createdAt: false,
