@@ -10,6 +10,17 @@ export interface RazorpayPayment {
   amount: number; // paise
   currency: string;
   status: 'created' | 'authorized' | 'captured' | 'refunded' | 'failed';
+  method?: string;
+  fee?: number; // paise
+  tax?: number; // paise
+  email?: string;
+  contact?: string;
+  bank?: string | null;
+  wallet?: string | null;
+  vpa?: string | null;
+  card?: { network?: string; last4?: string; type?: string } | null;
+  error_description?: string | null;
+  created_at?: number;
 }
 
 export interface RazorpayRefund {
@@ -87,6 +98,10 @@ export async function fetchOrderPayments(razorpayOrderId: string) {
     `/orders/${encodeURIComponent(razorpayOrderId)}/payments`
   );
   return result.items;
+}
+
+export function fetchPayment(paymentId: string) {
+  return request<RazorpayPayment>('GET', `/payments/${encodeURIComponent(paymentId)}`);
 }
 
 /** Collects an approved payment. Fine to call if it has already been collected. */

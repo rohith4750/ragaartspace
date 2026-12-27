@@ -58,6 +58,37 @@ export default function OrderPanel({ order }: { order: Order }) {
   /** The question on screen. For a refund it is the id of the refund. */
   const [asking, setAsking] = useState<'paid' | 'cancel' | { refundId: string } | null>(null);
   const [reason, setReason] = useState('Out of stock');
+  const [rzpInfo, setRzpInfo] = useState<{
+    method: string;
+    detail: string | null;
+    fee: number;
+    tax: number;
+    netSettlement: number;
+    status: string;
+  } | null>(null);
+  const [rzpLoading, setRzpLoading] = useState(false);
+  const [rzpError, setRzpError] = useState('');
+
+  const loadRazorpayDetails = async () => {
+    setRzpError('');
+    setRzpLoading(true);
+    try {
+      const response = await fetch(`/api/payments/${order.id}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'Could not load Razorpay details');
+      setRzpInfo(data);
+    } catch (error) {
+      setRzpError(error instanceof Error ? error.message : 'Could not load Razorpay details');
+    } finally {
+      setRzpLoading(false);
+    }
+  };
+
+  const phoneDigits = order.phone.replace(/\D/g, '');
+  const whatsappNumber = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
+  const whatsappMessage = encodeURIComponent(
+    `Hi ${order.customerName}, we noticed your Raaga Artspace order #${order.id.slice(0, 8).toUpperCase()} (${formatRupees(order.amount)}) wasn't completed. Let us know if you need any help finishing your order!`
+  );
 
   const wasPaid = isPaid(order.paymentStatus);
   const canUpdate =
@@ -160,6 +191,54 @@ export default function OrderPanel({ order }: { order: Order }) {
               </Typography>
             </Stack>
           )}
+          {rzpInfo && (
+            <>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+                <Typography sx={{ color: 'text.secondary' }}>Method</Typography>
+                <Typography sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
+                  {rzpInfo.method}
+                  {rzpInfo.detail ? ` (${rzpInfo.detail})` : ''}
+                </Typography>
+              </Stack>
+              <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                <Typography sx={{ color: 'text.secondary' }}>Razorpay fee (incl. tax)</Typography>
+                <Typography>{formatRupees(rzpInfo.fee)}</Typography>
+              </Stack>
+              <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                <Typography sx={{ color: 'text.secondary' }}>Estimated settlement</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{formatRupees(rzpInfo.netSettlement)}</Typography>
+              </Stack>
+            </>
+          )}
+          {rzpError && <Alert severity="warning">{rzpError}</Alert>}
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', pt: 0.5 }}>
+            {isAdmin && order.razorpayPaymentId && (
+              <Button size="small" variant="outlined" onClick={loadRazorpayDetails} loading={rzpLoading}>
+                {rzpInfo ? 'Refresh Razorpay details' : 'Fetch method & fee'}
+              </Button>
+            )}
+            <Button
+              size="small"
+              variant="outlined"
+              component={NextLink}
+              href={`/dashboard/orders/packing-slip?ids=${order.id}`}
+            >
+              Packing slip
+            </Button>
+            {!wasPaid && whatsappNumber.length >= 10 && (
+              <Button
+                size="small"
+                variant="outlined"
+                color="success"
+                component="a"
+                href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp reminder
+              </Button>
+            )}
+          </Stack>
         </Stack>
       </Section>
 

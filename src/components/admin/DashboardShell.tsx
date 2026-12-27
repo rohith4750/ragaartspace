@@ -108,10 +108,10 @@ export default function DashboardShell({ user, children }: Props) {
                     '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main' },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'secondary.main' }}>
+                  <ListItemIcon sx={{ color: 'secondary.main', minWidth: 32 }}>
                     <Icon fontSize="small" />
                   </ListItemIcon>
-                  <ListItemText primary={label} />
+                  <ListItemText primary={label} slotProps={{ primary: { noWrap: true, sx: { fontSize: '0.9rem' } } }} />
                   {href === '/dashboard/custom-orders' && <NewCount />}
                 </ListItemButton>
               </ListItem>
@@ -129,7 +129,14 @@ export default function DashboardShell({ user, children }: Props) {
         position="fixed"
         color="inherit"
         elevation={0}
-        sx={{ borderBottom: 1, borderColor: 'divider', left: { xs: 0, lg: MENU_WIDTH }, right: 0, width: 'auto' }}
+        sx={{
+          borderBottom: 1,
+          borderColor: 'divider',
+          left: { xs: 0, lg: MENU_WIDTH },
+          right: 0,
+          width: 'auto',
+          '@media print': { display: 'none' },
+        }}
       >
         <Toolbar sx={{ gap: 1, minHeight: { xs: BAR_HEIGHT, sm: BAR_HEIGHT }, px: { xs: 2, sm: 2 } }}>
           <IconButton
@@ -206,7 +213,7 @@ export default function DashboardShell({ user, children }: Props) {
 
       <Drawer
         variant="permanent"
-        sx={{ display: { xs: 'none', lg: 'block' } }}
+        sx={{ display: { xs: 'none', lg: 'block' }, '@media print': { display: 'none' } }}
         slotProps={{ paper: { sx: menuPaper } }}
       >
         {menu}
@@ -214,14 +221,21 @@ export default function DashboardShell({ user, children }: Props) {
       <Drawer
         open={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
-        sx={{ display: { lg: 'none' } }}
+        sx={{ display: { lg: 'none' }, '@media print': { display: 'none' } }}
         slotProps={{ paper: { sx: menuPaper } }}
       >
         {menu}
       </Drawer>
 
-      <Box sx={{ ml: { lg: `${MENU_WIDTH}px` }, pt: `${BAR_HEIGHT}px`, pb: { xs: 9, md: 2 } }}>
-        <Box sx={{ maxWidth: 1680, mx: 'auto', p: { xs: 2, md: 3 } }}>{children}</Box>
+      <Box
+        sx={{
+          ml: { lg: `${MENU_WIDTH}px` },
+          pt: `${BAR_HEIGHT}px`,
+          pb: { xs: 9, md: 2 },
+          '@media print': { ml: 0, pt: 0, pb: 0 },
+        }}
+      >
+        <Box sx={{ maxWidth: 1680, mx: 'auto', p: { xs: 2, md: 3 }, '@media print': { maxWidth: 'none', p: 0 } }}>{children}</Box>
       </Box>
 
       <Paper
@@ -236,6 +250,7 @@ export default function DashboardShell({ user, children }: Props) {
           bottom: 0,
           zIndex: 'appBar',
           pb: 'env(safe-area-inset-bottom)',
+          '@media print': { display: 'none' },
         }}
       >
         <BottomNavigation showLabels value={bottomLinks.find(({ href }) => isCurrent(href))?.href ?? false}>

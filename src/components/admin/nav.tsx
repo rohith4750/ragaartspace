@@ -3,10 +3,13 @@ import AssignmentReturn from '@mui/icons-material/AssignmentReturn';
 import Brush from '@mui/icons-material/Brush';
 import Dashboard from '@mui/icons-material/Dashboard';
 import Group from '@mui/icons-material/Group';
+import History from '@mui/icons-material/History';
+import LocalOffer from '@mui/icons-material/LocalOffer';
 import LocalShipping from '@mui/icons-material/LocalShipping';
 import Movie from '@mui/icons-material/Movie';
 import Palette from '@mui/icons-material/Palette';
 import Payments from '@mui/icons-material/Payments';
+import Settings from '@mui/icons-material/Settings';
 import ShoppingBag from '@mui/icons-material/ShoppingBag';
 import { canOpen } from '@/lib/roles';
 
@@ -18,6 +21,7 @@ const NAV_GROUPS = [
     links: [
       { href: '/dashboard', label: 'Overview', icon: Dashboard },
       { href: '/dashboard/artworks', label: 'Products', icon: Palette },
+      { href: '/dashboard/coupons', label: 'Coupons', icon: LocalOffer },
       { href: '/dashboard/reels', label: 'Videos', icon: Movie },
     ],
   },
@@ -35,6 +39,8 @@ const NAV_GROUPS = [
     title: 'Account',
     links: [
       { href: '/dashboard/users', label: 'Users & roles', icon: Group },
+      { href: '/dashboard/settings', label: 'Shop settings', icon: Settings },
+      { href: '/dashboard/audit', label: 'Audit log', icon: History },
       { href: '/dashboard/profile', label: 'Profile', icon: AccountCircle },
     ],
   },

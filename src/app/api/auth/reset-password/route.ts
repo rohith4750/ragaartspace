@@ -7,8 +7,8 @@ import { prisma } from '@/lib/prisma';
 export async function POST(request: Request) {
   try {
     const { token, password } = await request.json();
-    if (typeof password !== 'string' || password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters long' }, { status: 400 });
+    if (typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters long' }, { status: 400 });
     }
 
     const user = typeof token === 'string' ? await findUserByResetToken(token) : null;

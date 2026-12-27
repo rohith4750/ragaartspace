@@ -12,14 +12,14 @@ export const authOptions: NextAuthOptions = {
   },
   providers: [
     // Google makes an account for anyone, so the admin website does not have it.
-    ...(IS_ADMIN_ONLY
-      ? []
-      : [
+    ...(!IS_ADMIN_ONLY && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? [
           GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID || 'mock_google_id',
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET || 'mock_google_secret',
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
           }),
-        ]),
+        ]
+      : []),
     CredentialsProvider({
       name: 'Credentials',
       credentials: {

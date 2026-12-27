@@ -122,7 +122,7 @@ export const adminTheme = createTheme({
     },
     MuiDialogContent: { styleOverrides: { root: { padding: '16px 20px' } } },
     MuiAvatar: square,
-    MuiChip: { styleOverrides: { root: { borderRadius: ADMIN_RADIUS, fontWeight: 600 } } },
+    MuiChip: { styleOverrides: { root: { borderRadius: ADMIN_RADIUS, fontWeight: 600, whiteSpace: 'nowrap' } } },
     MuiToggleButton: square,
     MuiTextField: { defaultProps: { fullWidth: true, size: 'small' } },
     MuiFormControl: { defaultProps: { size: 'small' } },
@@ -132,14 +132,42 @@ export const adminTheme = createTheme({
     MuiInputLabel: { styleOverrides: { root: fieldText } },
     MuiFormHelperText: { styleOverrides: { root: { marginTop: 2, marginInline: 2 } } },
     MuiTabs: { styleOverrides: { root: { minHeight: 38 } } },
-    MuiTab: { styleOverrides: { root: { minHeight: 38, padding: '6px 12px' } } },
+    MuiTab: { styleOverrides: { root: { minHeight: 38, padding: '6px 12px', whiteSpace: 'nowrap' } } },
     MuiAlert: { styleOverrides: { root: { padding: '2px 12px' } } },
+    MuiTableContainer: {
+      styleOverrides: {
+        root: {
+          border: `1px solid ${EDGE}`,
+          borderRadius: 8,
+          backgroundColor: '#fff',
+          overflowX: 'auto',
+        },
+      },
+    },
     MuiDataGrid: {
       defaultProps: { density: 'compact' },
       styleOverrides: {
-        root: { borderRadius: ADMIN_RADIUS, backgroundColor: '#fff', '--DataGrid-t-color-border-base': EDGE },
-        cell: { paddingInline: 14 },
-        columnHeader: { paddingInline: 14 },
+        root: {
+          border: `1px solid ${EDGE}`,
+          borderRadius: 8,
+          overflow: 'hidden',
+          backgroundColor: '#fff',
+          '--DataGrid-t-color-border-base': EDGE,
+        },
+        cell: {
+          paddingInline: 14,
+          display: 'flex',
+          alignItems: 'center',
+          '&:focus, &:focus-within': { outline: 'none' },
+        },
+        columnHeader: {
+          paddingInline: 14,
+          '&:focus, &:focus-within': { outline: 'none' },
+        },
+        columnHeaderTitle: {
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+        },
       },
     },
   },

@@ -64,7 +64,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
                 autoComplete="new-password"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                helperText={field.id === 'new-password' ? 'At least 6 characters' : undefined}
+                helperText={field.id === 'new-password' ? 'At least 8 characters' : undefined}
                 slotProps={{ htmlInput: { minLength: 6 } }}
               />
             ))}

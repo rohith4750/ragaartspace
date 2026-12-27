@@ -51,7 +51,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const isSameState = order.state === invoice.sellerState;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-8 pt-5 md:px-8 lg:pt-9 print:max-w-none print:p-0">
+    <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 md:px-6 lg:pt-8 print:max-w-none print:p-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <MuiLink
           component={NextLink}
@@ -67,36 +67,45 @@ export default async function InvoicePage({ params, searchParams }: Props) {
         <PrintButton />
       </div>
 
+      <style>{`@page { size: A4; margin: 12mm; } @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`}</style>
+
       <Paper
         component="article"
         variant="outlined"
-        className="space-y-6 rounded-3xl p-4 text-[0.9375rem] md:p-8 print:border-0 print:p-0"
+        className="overflow-hidden rounded-[8px] border-[1.5px] border-black bg-white text-[0.9375rem] text-black print:rounded-none print:border-black"
       >
-        <header className="flex flex-col sm:flex-row sm:justify-between gap-6 border-b border-edge pb-6">
-          <div className="space-y-1">
-            <Typography variant="h4" component="h1">
-              {gstRate === null ? 'Invoice' : 'Tax Invoice'}
-            </Typography>
-            <p>Invoice no: <strong>{invoice.number}</strong></p>
-            <p>Invoice date: {formatDate(invoice.issuedAt)}</p>
-            <p>Order: #{orderNumber(order.id)}, {formatDate(order.createdAt)}</p>
+        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b-2 border-black bg-white px-6 py-5 text-black">
+          <div className="space-y-0.5">
+            <p className="text-xl font-extrabold tracking-[0.18em]">{invoice.sellerName.toUpperCase()}</p>
+            <p className="text-sm font-semibold">{gstRate === null ? 'Invoice' : 'Tax Invoice'}</p>
           </div>
-          <div className="sm:text-right space-y-1">
-            <p className="font-semibold">{invoice.sellerName}</p>
-            {invoice.sellerAddress && <p className="max-w-xs whitespace-pre-line">{invoice.sellerAddress}</p>}
-            {invoice.gstin && <p>GSTIN: {invoice.gstin}</p>}
+          <div className="sm:text-right text-sm space-y-0.5">
+            <p className="text-base font-extrabold">{invoice.number}</p>
+            <p>Date: {formatDate(invoice.issuedAt)}</p>
+            <p>Order: #{orderNumber(order.id)}</p>
           </div>
         </header>
 
-        <section className="space-y-1">
-          <Typography component="h2" sx={{ fontWeight: 600 }}>
-            Billed and shipped to
-          </Typography>
-          <p>{order.customerName}</p>
-          <p className="max-w-md break-words">{order.address}</p>
-          <p>{order.phone}</p>
-          {gstRate !== null && <p>Place of supply: {order.state ?? order.address}</p>}
-        </section>
+        <div className="space-y-6 p-5 md:p-8">
+          <div className="flex flex-col sm:flex-row sm:justify-between gap-6 border-b border-edge pb-5">
+            <section className="space-y-1">
+              <Typography component="h2" sx={{ fontWeight: 700, fontSize: '0.75rem', letterSpacing: 1, textTransform: 'uppercase', color: 'text.secondary' }}>
+                Billed and shipped to
+              </Typography>
+              <p className="font-semibold">{order.customerName}</p>
+              <p className="max-w-md break-words">{order.address}</p>
+              <p>{order.phone}</p>
+              {gstRate !== null && <p>Place of supply: {order.state ?? order.address}</p>}
+            </section>
+            <section className="sm:text-right space-y-1">
+              <Typography component="h2" sx={{ fontWeight: 700, fontSize: '0.75rem', letterSpacing: 1, textTransform: 'uppercase', color: 'text.secondary' }}>
+                Sold by
+              </Typography>
+              <p className="font-semibold">{invoice.sellerName}</p>
+              {invoice.sellerAddress && <p className="max-w-xs whitespace-pre-line">{invoice.sellerAddress}</p>}
+              {invoice.gstin && <p>GSTIN: {invoice.gstin}</p>}
+            </section>
+          </div>
 
         <TableContainer>
           <Table size="small" sx={{ '& td, & th': { pl: 0, py: 1.25, verticalAlign: 'top' }, '& tr > :last-child': { pr: 0 } }}>
@@ -156,11 +165,12 @@ export default async function InvoicePage({ params, searchParams }: Props) {
           <dd className="font-semibold text-base border-t border-edge pt-2">{paise(sum('total'))}</dd>
         </dl>
 
-        <footer className="text-sm text-ink/75 border-t border-edge pt-4 space-y-1">
-          {gstRate !== null && <p>Tax is not payable on reverse charge.</p>}
-          {order.razorpayPaymentId && <p>Paid online with Razorpay. Payment ID: {order.razorpayPaymentId}</p>}
-          <p>This is a computer-generated invoice and does not need a signature.</p>
-        </footer>
+          <footer className="text-sm text-ink/75 border-t border-edge pt-4 space-y-1">
+            {gstRate !== null && <p>Tax is not payable on reverse charge.</p>}
+            {order.razorpayPaymentId && <p>Paid online with Razorpay. Payment ID: {order.razorpayPaymentId}</p>}
+            <p>This is a computer-generated invoice and does not need a signature.</p>
+          </footer>
+        </div>
       </Paper>
     </div>
   );

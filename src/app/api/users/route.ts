@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { logAudit } from '@/lib/audit';
 import { getAdminSession } from '@/lib/auth';
 import bcrypt from 'bcrypt';
 
@@ -57,8 +58,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid user role specified' }, { status: 400 });
     }
 
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters long' }, { status: 400 });
+    if (typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters long' }, { status: 400 });
     }
 
     // Check if email already registered
@@ -81,6 +82,13 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
         role,
       },
+    });
+
+    await logAudit(session.user, {
+      action: 'user.create',
+      entityType: 'User',
+      entityId: user.id,
+      summary: `Created user ${user.email} (${user.role})`,
     });
 
     return NextResponse.json({

@@ -19,6 +19,35 @@ if (isCloudinaryConfigured) {
   });
 }
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+function detectImageExtension(buffer: Buffer): 'jpg' | 'png' | 'webp' | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'jpg';
+  }
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'png';
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'webp';
+  }
+  return null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     if (!(await getSessionOf(MANAGERS))) {
@@ -26,25 +55,35 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get('file') as File;
+    const file = formData.get('file');
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+    }
+    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: 'Image must be smaller than 5 MB' }, { status: 400 });
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    const ext = detectImageExtension(buffer);
+    if (!ext) {
+      return NextResponse.json(
+        { error: 'Only JPEG, PNG, and WebP images are allowed' },
+        { status: 400 }
+      );
+    }
 
     if (isCloudinaryConfigured) {
       // Stream buffer directly to Cloudinary
-      const uploadResult = await new Promise<any>((resolve, reject) => {
+      const uploadResult = await new Promise<{ secure_url: string }>((resolve, reject) => {
         cloudinary.uploader.upload_stream(
-          { folder: 'ragaartspace_uploads' },
+          { folder: 'ragaartspace_uploads', resource_type: 'image', format: ext },
           (error, result) => {
-            if (error) {
-              reject(error);
+            if (error || !result?.secure_url) {
+              reject(error ?? new Error('Upload failed'));
             } else {
-              resolve(result);
+              resolve({ secure_url: result.secure_url });
             }
           }
         ).end(buffer);
@@ -53,24 +92,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ imageUrl: uploadResult.secure_url });
     } else {
       // Fallback: local disk storage for development only
-if (process.env.NODE_ENV === "production") {
-  // In production, we cannot write to the filesystem. Require Cloudinary.
-  return NextResponse.json(
-    { error: "File upload not supported in production without Cloudinary configuration" },
-    { status: 500 }
-  );
-}
-const uploadDir = join(process.cwd(), "public", "uploads");
-await mkdir(uploadDir, { recursive: true });
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'File upload not supported in production without Cloudinary configuration' },
+          { status: 500 }
+        );
+      }
+      const uploadDir = join(process.cwd(), 'public', 'uploads');
+      await mkdir(uploadDir, { recursive: true });
 
-const timestamp = Date.now();
-const cleanFileName = file.name.replace(/[^a-zA-Z0-9.]/g, "_");
-const uniqueFileName = `${timestamp}_${cleanFileName}`;
-const filePath = join(uploadDir, uniqueFileName);
+      const uniqueFileName = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${ext}`;
+      const filePath = join(uploadDir, uniqueFileName);
 
-await writeFile(filePath, buffer);
+      await writeFile(filePath, buffer);
 
-return NextResponse.json({ imageUrl: `/uploads/${uniqueFileName}` });
+      return NextResponse.json({ imageUrl: `/uploads/${uniqueFileName}` });
     }
   } catch (error: any) {
     console.error('Error uploading file:', error);

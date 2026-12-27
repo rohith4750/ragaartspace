@@ -54,15 +54,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    const parsedPrice = Number(price);
+    const parsedStock = Number(stock);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 1) {
+      return NextResponse.json({ error: 'Price must be at least ₹1' }, { status: 400 });
+    }
+    if (!Number.isInteger(parsedStock) || parsedStock < 0) {
+      return NextResponse.json({ error: 'Stock must be a whole number of 0 or more' }, { status: 400 });
+    }
+
     const artwork = await prisma.artwork.create({
       data: {
         title,
         description: description || '',
-        price: parseFloat(price),
+        price: parsedPrice,
         category,
         imageUrl,
         images: readTextList(images, MAX_PRODUCT_PHOTOS - 1),
-        stock: parseInt(stock),
+        stock: parsedStock,
         dimensions,
         material: material || '',
         choices: readTextList(choices, MAX_CHOICES),

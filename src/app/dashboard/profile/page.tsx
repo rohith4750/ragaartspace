@@ -62,8 +62,8 @@ export default function ProfilePage() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (newPassword.length < 6) {
-      setErrorMsg('New password must be at least 6 characters');
+    if (newPassword.length < 8) {
+      setErrorMsg('New password must be at least 8 characters');
       return;
     }
 
@@ -128,7 +128,7 @@ export default function ProfilePage() {
     },
   ];
 
-  const isTooShort = newPassword !== '' && newPassword.length < 6;
+  const isTooShort = newPassword !== '' && newPassword.length < 8;
   const isDifferent = confirmPassword !== '' && newPassword !== confirmPassword;
 
   return (
@@ -197,7 +197,7 @@ export default function ProfilePage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 error={isTooShort}
-                helperText="At least 6 characters"
+                helperText="At least 8 characters"
               />
               <PasswordField
                 label="New password again"

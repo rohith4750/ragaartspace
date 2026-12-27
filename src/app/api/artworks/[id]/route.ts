@@ -43,10 +43,22 @@ export async function PUT(
     const updatedData: any = {};
     if (title !== undefined) updatedData.title = title;
     if (description !== undefined) updatedData.description = description;
-    if (price !== undefined) updatedData.price = parseFloat(price);
+    if (price !== undefined) {
+      const parsedPrice = Number(price);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 1) {
+        return NextResponse.json({ error: 'Price must be at least ₹1' }, { status: 400 });
+      }
+      updatedData.price = parsedPrice;
+    }
     if (category !== undefined) updatedData.category = category;
     if (imageUrl !== undefined) updatedData.imageUrl = imageUrl;
-    if (stock !== undefined) updatedData.stock = parseInt(stock);
+    if (stock !== undefined) {
+      const parsedStock = Number(stock);
+      if (!Number.isInteger(parsedStock) || parsedStock < 0) {
+        return NextResponse.json({ error: 'Stock must be a whole number of 0 or more' }, { status: 400 });
+      }
+      updatedData.stock = parsedStock;
+    }
     if (dimensions !== undefined) updatedData.dimensions = dimensions;
     if (images !== undefined) updatedData.images = readTextList(images, MAX_PRODUCT_PHOTOS - 1);
     if (material !== undefined) updatedData.material = material;

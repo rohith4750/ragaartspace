@@ -201,7 +201,7 @@ function CombinedLoginPageContent() {
               autoComplete={isLogin ? 'current-password' : 'new-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              helperText={isLogin ? undefined : 'At least 6 characters'}
+              helperText={isLogin ? undefined : 'At least 8 characters'}
               slotProps={{ htmlInput: { minLength: isLogin ? undefined : 6 } }}
             />
             {!isLogin && (

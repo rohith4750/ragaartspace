@@ -6,25 +6,34 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Seeding database...');
 
-  // Create admin user
-  const adminEmail = 'admin@raagaartspace.com';
-  const existingAdmin = await prisma.user.findUnique({
-    where: { email: adminEmail },
-  });
+  // Create admin user only when explicitly configured via environment variables
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 
-  if (!existingAdmin) {
-    const hashedPassword = await bcrypt.hash('admin123', 10);
-    const admin = await prisma.user.create({
-      data: {
-        email: adminEmail,
-        name: 'Raaga Admin',
-        password: hashedPassword,
-        role: 'ADMIN',
-      },
+  if (adminEmail && adminPassword) {
+    if (adminPassword.length < 8) {
+      throw new Error('SEED_ADMIN_PASSWORD must be at least 8 characters long.');
+    }
+    const existingAdmin = await prisma.user.findUnique({
+      where: { email: adminEmail },
     });
-    console.log(`Created admin user: ${admin.email}`);
+
+    if (!existingAdmin) {
+      const hashedPassword = await bcrypt.hash(adminPassword, 10);
+      const admin = await prisma.user.create({
+        data: {
+          email: adminEmail,
+          name: process.env.SEED_ADMIN_NAME?.trim() || 'Raaga Admin',
+          password: hashedPassword,
+          role: 'ADMIN',
+        },
+      });
+      console.log(`Created admin user: ${admin.email}`);
+    } else {
+      console.log('Admin user already exists.');
+    }
   } else {
-    console.log('Admin user already exists.');
+    console.log('Skipping admin user seed: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD to create one.');
   }
 
   // Seed default artworks

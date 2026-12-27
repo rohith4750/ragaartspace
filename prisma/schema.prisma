@@ -237,3 +237,52 @@ model Reel {
   views       String   @default("0 views")
   createdAt   DateTime @default(now())
 }
+
+/// Editable shop configuration managed from /dashboard/settings.
+model ShopSetting {
+  id                String   @id @default("default")
+  legalName         String   @default("Raaga Artspace")
+  address           String?
+  state             String?
+  whatsapp          String?
+  gstin             String?
+  hsnCode           String?
+  gstRate           Float?
+  announcementText  String?
+  freeShippingAbove Float?
+  shippingFee       Float    @default(0)
+  updatedAt         DateTime @updatedAt
+}
+
+/// Discount codes managed from /dashboard/coupons.
+model Coupon {
+  id             String    @id @default(uuid())
+  code           String    @unique
+  /// "percent" or "flat"
+  discountType   String    @default("percent")
+  value          Float
+  minOrderAmount Float     @default(0)
+  maxUses        Int?
+  usedCount      Int       @default(0)
+  expiresAt      DateTime?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+
+  @@index([isActive])
+}
+
+/// Who did what in the admin dashboard.
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actorEmail String
+  actorRole  String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}

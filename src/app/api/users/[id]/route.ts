@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { logAudit } from '@/lib/audit';
 import { getAdminSession } from '@/lib/auth';
 
 // PUT to update a user (ADMIN only)
@@ -50,6 +51,13 @@ export async function PUT(
       },
     });
 
+    await logAudit(session.user, {
+      action: 'user.update',
+      entityType: 'User',
+      entityId: updatedUser.id,
+      summary: `Updated user ${updatedUser.email} role to ${updatedUser.role}`,
+    });
+
     return NextResponse.json(updatedUser);
   } catch (error: any) {
     console.error('Error updating user:', error);
@@ -85,6 +93,13 @@ export async function DELETE(
 
     await prisma.user.delete({
       where: { id },
+    });
+
+    await logAudit(session.user, {
+      action: 'user.delete',
+      entityType: 'User',
+      entityId: id,
+      summary: `Deleted user ${existingUser.email} (${existingUser.role})`,
     });
 
     return NextResponse.json({ message: 'User deleted successfully' });

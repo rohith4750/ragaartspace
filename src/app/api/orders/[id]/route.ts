@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-error';
+import { logAudit } from '@/lib/audit';
 import { getSessionOf } from '@/lib/auth';
 import { getOrderAccess } from '@/lib/order-access';
 import { DISPATCHED_STATUSES } from '@/lib/order-status';
@@ -61,9 +62,23 @@ export async function PUT(
       return NextResponse.json({ error: 'Your account is not allowed to do this.' }, { status: 403 });
     }
 
-    if (markPaid === true) await recordPayment(id, null);
+    if (markPaid === true) {
+      await recordPayment(id, null);
+      await logAudit(session.user, {
+        action: 'order.mark_paid',
+        entityType: 'Order',
+        entityId: id,
+        summary: `Marked order #${id.slice(0, 8).toUpperCase()} as paid manually`,
+      });
+    }
     if (orderStatus || shipmentStatus) {
       await updateFulfilment(id, { orderStatus, shipmentStatus, courierPartner, trackingId });
+      await logAudit(session.user, {
+        action: 'order.update',
+        entityType: 'Order',
+        entityId: id,
+        summary: `Updated order #${id.slice(0, 8).toUpperCase()} (${orderStatus ?? shipmentStatus}${trackingId ? ` · ${trackingId}` : ''})`,
+      });
     }
 
     return NextResponse.json({ success: true });

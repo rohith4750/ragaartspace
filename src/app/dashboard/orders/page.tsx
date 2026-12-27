@@ -1,8 +1,10 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Close from '@mui/icons-material/Close';
+import LocalShipping from '@mui/icons-material/LocalShipping';
+import ReceiptLong from '@mui/icons-material/ReceiptLong';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -16,7 +18,7 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import { DataGrid, type GridColDef, type GridRowSelectionModel } from '@mui/x-data-grid';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import StatusBadge from '@/components/orders/StatusBadge';
 import { useAdminOrders } from '@/hooks/useAdminOrders';
@@ -145,13 +147,34 @@ function Orders() {
   const wanted = params.get('status') ?? 'All';
   const filter = FILTERS.includes(wanted) ? wanted : 'All';
   const open = orders.find(({ id }) => id === params.get('order'));
+  const [selection, setSelection] = useState<GridRowSelectionModel>({ type: 'include', ids: new Set() });
+  const visibleRows = orders.filter((order) => matchesFilter(order, filter));
+  const selectedIds =
+    selection.type === 'exclude'
+      ? visibleRows.map((row) => row.id).filter((id) => !selection.ids.has(id))
+      : [...selection.ids].map(String);
+  const printHref = (mode: 'bill' | 'label') => {
+    const query = new URLSearchParams();
+    if (mode === 'label') query.set('mode', 'label');
+    if (selectedIds.length > 0) query.set('ids', selectedIds.join(','));
+    return `/dashboard/orders/packing-slip${query.size > 0 ? `?${query}` : ''}`;
+  };
 
   return (
     <>
       <AdminPageHeader
         title="Orders"
-        text="Open an order to see what to pack, ship it, cancel it or follow up a refund."
-      />
+        text="Select orders to print bills or box address labels (10/A4, 12/Legal)."
+      >
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+          <Button variant="outlined" component="a" href={printHref('label')} startIcon={<LocalShipping />}>
+            {selectedIds.length > 0 ? `Print ${selectedIds.length} labels` : 'Address labels'}
+          </Button>
+          <Button variant="contained" component="a" href={printHref('bill')} startIcon={<ReceiptLong />}>
+            {selectedIds.length > 0 ? `Print ${selectedIds.length} bills` : 'Bills / slips'}
+          </Button>
+        </Stack>
+      </AdminPageHeader>
 
       <Tabs
         value={filter}
@@ -179,11 +202,14 @@ function Orders() {
         <DataGrid
           // Starts again with the columns that fit when the screen changes.
           key={String(isPhone)}
-          rows={orders.filter((order) => matchesFilter(order, filter))}
+          rows={visibleRows}
           columns={COLUMNS}
           loading={isLoading}
           showToolbar
           autoHeight
+          checkboxSelection
+          rowSelectionModel={selection}
+          onRowSelectionModelChange={setSelection}
           disableRowSelectionOnClick
           getRowHeight={() => 'auto'}
           pageSizeOptions={[10, 25, 50, 100]}

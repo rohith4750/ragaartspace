@@ -22,6 +22,19 @@ const nextConfig: NextConfig = {
     // The covers of our YouTube videos, and the photos uploaded in the control room.
     remotePatterns: [new URL("https://i.ytimg.com/vi/**"), new URL("https://res.cloudinary.com/**")],
   },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
